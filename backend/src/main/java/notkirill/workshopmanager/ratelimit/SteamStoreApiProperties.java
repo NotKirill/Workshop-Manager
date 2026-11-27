@@ -17,7 +17,7 @@ public record SteamStoreApiProperties(
         // From defaults to parsed
         profile = ApiProfile.builder()
                 .baseUrl(URI.create("https://store.steampowered.com"))
-                .quota(QuotaProfile.builder().maxRequests(150).window(Duration.ofMinutes(5)).build())
+                .quota(QuotaProfile.builder().maxRequests(30).window(Duration.ofMinutes(1)).build())
                 .circuitBreaker(CircuitBreakerProfile.builder()
                                         .minimumCalls(3).windowSize(5).halfOpenCalls(1).openDuration(
                                 Duration.ofMinutes(10)).build())

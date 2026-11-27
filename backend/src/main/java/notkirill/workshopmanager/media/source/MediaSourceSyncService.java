@@ -14,6 +14,7 @@ import notkirill.workshopmanager.media.models.MediaLink;
 import notkirill.workshopmanager.media.models.MediaSourceSync;
 import notkirill.workshopmanager.media.repositories.MediaSourceSyncRepository;
 import notkirill.workshopmanager.modspace.ModspaceType;
+import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -130,6 +131,8 @@ public class MediaSourceSyncService {
             Source source = readSource(state);
             reconcile(state.getEntity(), state.getEntityId(), source.entries(), source.provider());
             markSynced(state);
+        } catch (RateLimitExceededException e) {
+            postpone(state, e);
         } catch (RuntimeException e) {
             markFailed(state, e);
         }
@@ -240,6 +243,13 @@ public class MediaSourceSyncService {
                 }));
         if (failures >= properties.syncMaxFailures()) givenUpCounter.increment();
         else failedCounter.increment();
+    }
+
+    private void postpone(MediaSourceSync state, RateLimitExceededException error) {
+        log.info("Source media of {} {} postponed: {}", state.getEntity(), state.getEntityId(), error.getMessage());
+        MediaSourceSync.CompositeId id = new MediaSourceSync.CompositeId(state.getEntity(), state.getEntityId());
+        transactionTemplate.executeWithoutResult(status -> repository.findById(id)
+                .ifPresent(found -> found.setDueAt(OffsetDateTime.now(clock).plus(properties.syncRetryBaseDelay()))));
     }
 
     private record Source(@Nullable SourceMediaProvider provider, List<SourceMedia> entries) {

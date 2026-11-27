@@ -17,7 +17,7 @@ public record SteamWebApiProperties(
         // From defaults to parsed
         profile = ApiProfile.builder()
                 .baseUrl(URI.create("https://api.steampowered.com"))
-                .quota(QuotaProfile.builder().maxRequests(100_000).window(Duration.ofDays(1)).build())
+                .quota(QuotaProfile.builder().maxRequests(3500).window(Duration.ofHours(1)).build())
                 .override(profile)
                 .build();
     }

@@ -57,6 +57,9 @@ public class ThirdPartyRateLimitService {
             throw new RateLimitExceededException(
                     "THIRD_PARTY_RATE_LIMIT", "Only the reserved quota of " + api.getBeanName() + " is left");
         }
+        meterRegistry.counter(
+                "workshop.ratelimit.acquired", "api", api.getBeanName(), "priority", CallPriority.current().name()
+        ).increment();
     }
 
     public List<Status> getBucketStatuses() {

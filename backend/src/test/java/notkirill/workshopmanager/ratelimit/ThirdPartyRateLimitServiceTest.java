@@ -95,6 +95,20 @@ class ThirdPartyRateLimitServiceTest {
     }
 
     @Test
+    void takenTokensAreCountedByPriorityWithoutRefusals() {
+        CallPriority.BACKGROUND.run(() -> {
+            for (int i = 0; i < 7; i++) {
+                service.acquire(WEB);
+            }
+            assertThatThrownBy(() -> service.acquire(WEB)).isInstanceOf(RateLimitExceededException.class);
+        });
+        service.acquire(WEB);
+
+        assertThat(acquired("BACKGROUND")).isEqualTo(7);
+        assertThat(acquired("INTERACTIVE")).isEqualTo(1);
+    }
+
+    @Test
     void apisHaveSeparateQuotas() {
         for (int i = 0; i < 10; i++) {
             service.acquire(WEB);
@@ -111,6 +125,10 @@ class ThirdPartyRateLimitServiceTest {
 
     private double refusals(String reason) {
         return meterRegistry.counter("workshop.ratelimit.refusals", "api", "webApi", "reason", reason).count();
+    }
+
+    private double acquired(String priority) {
+        return meterRegistry.counter("workshop.ratelimit.acquired", "api", "webApi", "priority", priority).count();
     }
 
     record TestApi(String beanName, ApiProfile profile) implements ThirdPartyApi {

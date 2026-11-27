@@ -134,7 +134,7 @@ application:
     sync:
       enabled: true
       cron: "0 0 */6 * * ? *"
-      stale-after: 24h
+      stale-after: 7d
       batch-size: 500
     cleanup:
       enabled: true

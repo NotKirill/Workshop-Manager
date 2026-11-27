@@ -25,7 +25,7 @@ public record ItemSyncProperties(
             cron = "0 0 */6 * * ? *";
         }
         if (staleAfter == null) {
-            staleAfter = Duration.ofHours(24);
+            staleAfter = Duration.ofDays(7);
         }
         if (batchSize == null || batchSize <= 0) {
             batchSize = 500;

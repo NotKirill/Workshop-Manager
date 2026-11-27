@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.media.source;
 
+import notkirill.workshopmanager.ratelimit.CallPriority;
 import org.jspecify.annotations.NonNull;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
@@ -21,7 +22,7 @@ public class MediaSourceSyncJob extends QuartzJobBean {
 
     @Override
     protected void executeInternal(@NonNull JobExecutionContext context) {
-        int synced = syncService.syncDue();
+        int synced = CallPriority.BACKGROUND.call(syncService::syncDue);
         if (synced > 0) {
             log.info("Source media sync handled {} entit(y/ies)", synced);
         }

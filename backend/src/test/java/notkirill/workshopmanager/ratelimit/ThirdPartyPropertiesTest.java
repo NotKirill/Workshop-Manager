@@ -60,7 +60,7 @@ class ThirdPartyPropertiesTest {
         assertThat(web.connectTimeout()).isEqualTo(Duration.ofSeconds(20));
         assertThat(web.baseUrl()).isEqualTo(URI.create("https://api.steampowered.com"));
         assertThat(store.quotaProfile().maxRequests()).isEqualTo(10);
-        assertThat(store.quotaProfile().window()).isEqualTo(Duration.ofMinutes(5));
+        assertThat(store.quotaProfile().window()).isEqualTo(Duration.ofMinutes(1));
         assertThat(store.circuitBreakerProfile().openDuration()).isEqualTo(Duration.ofMinutes(2));
         assertThat(store.circuitBreakerProfile().minimumCalls()).isEqualTo(3);
         assertThat(store.circuitBreakerProfile().windowSize()).isEqualTo(5);

@@ -1392,6 +1392,55 @@
         }
       ],
       "description": "QUOTA: used up; RESERVE: a scheduled job left the rest for users; LIMITER_UNAVAILABLE: Redis down"
+    },
+    {
+      "type": "timeseries",
+      "title": "External calls per hour (quota tokens taken)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "id": 31,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 52
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 60,
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (api, priority) (increase(workshop_ratelimit_acquired_total[1h]))",
+          "legendFormat": "{{api}} {{priority}}"
+        }
+      ],
+      "description": "Every attempt sent to an external API takes one token, retries included. INTERACTIVE: users and admins; BACKGROUND: scheduled jobs"
     }
   ],
   "templating": {
