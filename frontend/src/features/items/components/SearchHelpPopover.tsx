@@ -11,6 +11,7 @@ const groupOf = (tag: string): string => {
     return modspaceLabels[prefix.toUpperCase() as ModspaceType] ?? prefix;
 };
 
+// Changed: sortable fields listed under "Sort with order:" instead of a " ↕" mark, which looked like ":" in badges
 export const SearchHelpPopover = ({onExample}: { onExample: (query: string) => void }) => {
     const {data} = useSearchHelp();
     const groups = new Map<string, SearchHelpField[]>();
@@ -18,6 +19,7 @@ export const SearchHelpPopover = ({onExample}: { onExample: (query: string) => v
         const group = groupOf(field.tag);
         groups.set(group, [...(groups.get(group) ?? []), field]);
     }
+    const sortable = (data?.fields ?? []).filter(field => field.sortable);
     return (
         <Popover.Root positioning={{placement: "bottom-end"}}>
             <Popover.Trigger asChild>
@@ -43,12 +45,22 @@ export const SearchHelpPopover = ({onExample}: { onExample: (query: string) => v
                                             {fields.map(field => (
                                                 <Badge key={field.tag} variant="surface"
                                                        title={field.values.length > 0 ? field.values.join(", ") : field.type}>
-                                                    {field.tag}{field.sortable ? " ↕" : ""}
+                                                    {field.tag}
                                                 </Badge>
                                             ))}
                                         </Wrap>
                                     </Box>
                                 ))}
+                                {sortable.length > 0 && (
+                                    <Box>
+                                        <Text fontWeight="semibold" mb="1">Sort with order:</Text>
+                                        <Wrap gap="1">
+                                            {sortable.map(field => (
+                                                <Badge key={field.tag} variant="surface">{field.tag}</Badge>
+                                            ))}
+                                        </Wrap>
+                                    </Box>
+                                )}
                                 <Box>
                                     <Text fontWeight="semibold" mb="1">Examples (click to try)</Text>
                                     <Stack gap="1">
