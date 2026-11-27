@@ -186,6 +186,19 @@ public class ContentJobService {
         }));
     }
 
+    public void requeue(long jobId, String note) {
+        transactionTemplate.executeWithoutResult(tx -> repository.findById(jobId).ifPresent(job -> {
+            if (job.getStatus() == ContentJobStatus.RUNNING) {
+                job.setStatus(ContentJobStatus.PENDING);
+                job.setAttempts((short) Math.max(0, job.getAttempts() - 1));
+                job.setNextAttemptAt(OffsetDateTime.now(clock));
+                job.setNote(note);
+                repository.save(job);
+                log.info("Content job {} put back in the queue: {}", jobId, note);
+            }
+        }));
+    }
+
     public void retry(long jobId) {
         transactionTemplate.executeWithoutResult(tx -> repository.findById(jobId).ifPresent(job -> {
             if (job.getStatus() == ContentJobStatus.FAILED || job.getStatus() == ContentJobStatus.CANCELLED) {

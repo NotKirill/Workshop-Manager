@@ -16,7 +16,8 @@ import java.time.Duration;
 
 @Configuration
 public class RateLimitRedisConfig {
-    @Bean
+    // The connection factory's stop already closed it (a warning before)
+    @Bean(destroyMethod = "")
     public StatefulRedisConnection<String, byte[]> rateLimitRedisConnection(LettuceConnectionFactory factory) {
         if (!(factory.getRequiredNativeClient() instanceof RedisClient client)) {
             throw new IllegalStateException("Rate limits need a standalone Redis (no cluster client)");

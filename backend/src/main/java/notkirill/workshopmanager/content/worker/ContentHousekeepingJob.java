@@ -18,19 +18,25 @@ public class ContentHousekeepingJob extends QuartzJobBean {
     private final ContentJobService contentJobService;
     private final ContentUploadService contentUploadService;
     private final ContentProperties properties;
+    private final ContentJobProcessor processor;
 
     @Autowired
     public ContentHousekeepingJob(ContentJobService contentJobService, ContentUploadService contentUploadService,
-                                  ContentProperties properties) {
+                                  ContentProperties properties, ContentJobProcessor processor) {
         this.contentJobService = contentJobService;
         this.contentUploadService = contentUploadService;
         this.properties = properties;
+        this.processor = processor;
     }
 
     @Override
     protected void executeInternal(@NonNull JobExecutionContext context) {
         int pruned = contentJobService.pruneFinished(properties.jobs().historyRetention());
         int abandoned = contentUploadService.deleteAbandoned();
-        log.info("Content housekeeping: {} old job(s) pruned, {} abandoned upload(s) deleted", pruned, abandoned);
+        int leftovers = processor.deleteLeftovers();
+        log.info(
+                "Content housekeeping: {} old job(s) pruned, {} abandoned upload(s) deleted, {} leftover folder(s) deleted",
+                pruned, abandoned, leftovers
+        );
     }
 }

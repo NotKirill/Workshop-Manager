@@ -26,6 +26,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 
 @Component
 public class SteamContentFetcher implements ContentFetcher {
@@ -88,6 +89,11 @@ public class SteamContentFetcher implements ContentFetcher {
         } finally {
             Directories.deleteRecursively(downloaded);
         }
+    }
+
+    @Override
+    public int deleteLeftovers(String prefix, Instant olderThan) {
+        return Directories.deleteOlderThan(properties.steamcmd().downloadsDir(), prefix, olderThan);
     }
 
     private String timedDownload(SteamWorkshopItem item, String folder) throws IOException {

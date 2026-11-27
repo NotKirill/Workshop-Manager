@@ -22,10 +22,13 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.*;
 
 @Service
 public class ContentJobProcessor {
+    private static final String WORK_DIR_PREFIX = "job-";
+
     private final ContentJobService jobService;
     private final ContentRevisionService revisionService;
     private final ItemInternalService internalService;
@@ -59,13 +62,15 @@ public class ContentJobProcessor {
             if (job.isEmpty()) {
                 break;
             }
-            execute(job.get());
             processed++;
+            if (!execute(job.get())) {
+                break;
+            }
         }
         return processed;
     }
 
-    private void execute(ContentJob job) {
+    private boolean execute(ContentJob job) {
         try {
             JobResult result = switch (job.getType()) {
                 case BACKUP -> runBackup(job);
@@ -79,11 +84,28 @@ public class ContentJobProcessor {
                 }
             };
             jobService.complete(job.getId(), result.status(), result.note());
-        } catch (ContentFetchException e) {
-            jobService.fail(job, e, e.getError(), e.isRetryable());
         } catch (RuntimeException e) {
-            jobService.fail(job, e, ContentJobError.INTERNAL_ERROR, true);
+            if (Thread.interrupted()) {
+                jobService.requeue(job.getId(), "Interrupted by shutdown");
+                return false;
+            }
+            if (e instanceof ContentFetchException fetchException) {
+                jobService.fail(job, e, fetchException.getError(), fetchException.isRetryable());
+            } else {
+                jobService.fail(job, e, ContentJobError.INTERNAL_ERROR, true);
+            }
         }
+
+        return !Thread.interrupted();
+    }
+
+    public int deleteLeftovers() {
+        Instant before = Instant.now().minus(properties.jobs().runningTimeout());
+        int deleted = Directories.deleteOlderThan(properties.tempDir(), WORK_DIR_PREFIX, before);
+        for (ContentFetcher fetcher : fetchers.values()) {
+            deleted += fetcher.deleteLeftovers(WORK_DIR_PREFIX, before);
+        }
+        return deleted;
     }
 
     private JobResult runBackup(ContentJob job) {
@@ -112,7 +134,7 @@ public class ContentJobProcessor {
             return JobResult.done("Up to date (source version " + sourceVersion.get() + ")");
         }
 
-        Path workDir = properties.tempDir().resolve("job-" + job.getId() + "-" + UUID.randomUUID());
+        Path workDir = properties.tempDir().resolve(WORK_DIR_PREFIX + job.getId() + "-" + UUID.randomUUID());
         try {
             Files.createDirectories(workDir);
             FetchedContent fetched = fetcher.fetch(internal.get().getOriginalId(), workDir);

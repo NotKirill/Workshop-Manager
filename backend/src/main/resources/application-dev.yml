@@ -23,6 +23,8 @@ management:
 spring:
   application:
     name: workshop-manager-backend-dev
+  lifecycle:
+    timeout-per-shutdown-phase: 45s
   config:
     import: optional:file:.env[.properties]
   datasource:
