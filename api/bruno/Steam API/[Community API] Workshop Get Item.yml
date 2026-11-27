@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: https://api.steampowered.com/IPublishedFileService/GetDetails/v1/?key={{webCommunityApiKey}}&publishedfileids[0]=105982362&publishedfileids[1]=2795637227&publishedfileids[2]=175931428&publishedfileids[3]=180925247&publishedfileids[4]=2169435993&publishedfileids[5]=3644548946&publishedfileids[6]=1113677966&publishedfileids[7]=3473911205&publishedfileids[8]=3483273863&publishedfileids[9]=2870296319&includechildren=true&includekvtags=true&includevotes=true
+  url: https://api.steampowered.com/IPublishedFileService/GetDetails/v1/?key={{webCommunityApiKey}}&publishedfileids[0]=105982362&publishedfileids[1]=2795637227&publishedfileids[2]=175931428&publishedfileids[3]=180925247&publishedfileids[4]=2169435993&publishedfileids[5]=3644548946&publishedfileids[6]=1113677966&publishedfileids[7]=3473911205&publishedfileids[8]=3483273863&publishedfileids[9]=2870296319&publishedfileids[10]=3737256675&publishedfileids[11]=3743384572&publishedfileids[12]=3505102338&includechildren=true&includekvtags=true&includevotes=true&includeadditionalpreviews=true
   params:
     - name: key
       value: "{{webCommunityApiKey}}"
@@ -40,6 +40,15 @@ http:
     - name: publishedfileids[9]
       value: "2870296319"
       type: query
+    - name: publishedfileids[10]
+      value: "3737256675"
+      type: query
+    - name: publishedfileids[11]
+      value: "3743384572"
+      type: query
+    - name: publishedfileids[12]
+      value: "3505102338"
+      type: query
     - name: includechildren
       value: "true"
       type: query
@@ -49,11 +58,17 @@ http:
     - name: includevotes
       value: "true"
       type: query
+    - name: includeadditionalpreviews
+      value: "true"
+      type: query
   body:
     type: form-urlencoded
   auth: inherit
 
 runtime:
+  variables:
+    - name: webCommunityApiKey
+      value: 1A08552A06DD68239602129D6A84279A
   scripts:
     - type: tests
       code: |-
@@ -61,14 +76,14 @@ runtime:
           expect(res.getStatus()).to.equal(200);
         });
 
-        test("Steam API returned all 10 requested items", function() {
+        test("Steam API returned all 13 requested items", function() {
           const data = res.getBody().response;
-          expect(data.publishedfiledetails).to.be.an("array").with.lengthOf(10);
+          expect(data.publishedfiledetails).to.be.an("array").with.lengthOf(13);
         });
 
-        test("Verify all 10 items match documented properties and metadata", function() {
+        test("Verify all 13 items match documented properties and metadata", function() {
           const details = res.getBody().response.publishedfiledetails;
-          expect(details).to.be.an("array").with.lengthOf(10);
+          expect(details).to.be.an("array").with.lengthOf(13);
 
         const expectedCases = [
             { id: "105982362", result: 1, consumer_appid: 4000, visibility: 0 },
@@ -80,7 +95,10 @@ runtime:
             { id: "1113677966", result: 1, consumer_appid: 4000, visibility: 0, hasDescriptors: true },
             { id: "3473911205", result: 1, consumer_appid: 4000, visibility: 0, hasChildren: false },
             { id: "3483273863", result: 1, consumer_appid: 4000, visibility: 0, hasChildren: true },
-            { id: "2870296319", result: 1, consumer_appid: 4000, visibility: 0, hasKvtags: true }
+            { id: "2870296319", result: 1, consumer_appid: 4000, visibility: 0, hasKvtags: true },
+            { id: "3737256675", result: 1, consumer_appid: 4000, visibility: 0, isCollection: true, hasChildren: true, nestedCollections: [], hasPreviews: true, hasTags: true, hasDescriptors: true },
+            { id: "3743384572", result: 1, consumer_appid: 4000, visibility: 0, isCollection: true, hasChildren: true, nestedCollections: ["3734261168"], hasPreviews: false, hasTags: false },
+            { id: "3505102338", result: 1, consumer_appid: 4000, visibility: 0, isCollection: true, hasChildren: false, hasPreviews: true, hasTags: false }
           ];
 
         expectedCases.forEach((expected, idx) => {
@@ -97,11 +115,43 @@ runtime:
               expect(item.visibility, `Item ${expected.id} visibility`).to.equal(expected.visibility);
             }
 
+            if (expected.isCollection) {
+              expect(item.file_type, `Item ${expected.id} should be a collection`).to.equal(2);
+              expect(item.filename, `Collection ${expected.id} should have no filename`).to.equal("");
+              expect(item.file_url, `Collection ${expected.id} should have no file_url`).to.equal("");
+              expect(item.file_size, `Collection ${expected.id} should have no file_size`).to.equal("0");
+              expect(item.hcontent_file, `Collection ${expected.id} should have no hcontent_file`).to.equal("18446744073709551615");
+              expect(item.preview_url, `Collection ${expected.id} should have no preview_url`).to.equal("");
+              expect(item.can_subscribe, `Collection ${expected.id} can_subscribe`).to.equal(false);
+              expect(item.subscriptions, `Collection ${expected.id} subscriptions`).to.equal(0);
+            } else if (expected.result === 1) {
+              expect(item.file_type, `Item ${expected.id} should be a normal item`).to.equal(0);
+            }
+
             if (expected.hasChildren === true) {
               expect(item.children, `Item ${expected.id} should have children`).to.be.an("array").that.is.not.empty;
               expect(item.children[0]).to.be.an("object");
+              expect(item.children, `Item ${expected.id} children should match num_children`).to.have.lengthOf(item.num_children);
             } else if (expected.hasChildren === false) {
               expect(item.children, `Item ${expected.id} should not have children`).to.be.undefined;
+              expect(item.num_children, `Item ${expected.id} num_children`).to.equal(0);
+            }
+
+            if (expected.nestedCollections !== undefined) {
+              const nested = item.children.filter(child => child.file_type === 2).map(child => child.publishedfileid);
+              expect(nested, `Item ${expected.id} nested collections`).to.deep.equal(expected.nestedCollections);
+            }
+
+            if (expected.hasPreviews === true) {
+              expect(item.previews, `Item ${expected.id} should have previews`).to.be.an("array").that.is.not.empty;
+            } else if (expected.hasPreviews === false) {
+              expect(item.previews, `Item ${expected.id} should not have previews`).to.be.undefined;
+            }
+
+            if (expected.hasTags === true) {
+              expect(item.tags, `Item ${expected.id} should have tags`).to.be.an("array").that.is.not.empty;
+            } else if (expected.hasTags === false) {
+              expect(item.tags, `Item ${expected.id} should not have tags`).to.be.undefined;
             }
 
             if (expected.hasKvtags) {
@@ -147,7 +197,14 @@ docs: |-
     Reasoning: this item have parent, Community API can expose that using "includechildren=true"
   - 2870296319: available (Game ID: 4000) --- Must be available  
     Reasoning: this item have link-tags for social media or sources (like youtube, sketchfab, reddit). Community API can expose that using "includekvtags=true"
+  - 3737256675: collection (Game ID: 4000) --- Must be available  
+    Reasoning: "file_type": 2, items of the collection are in "children". No file and no "preview_url", the image is only in "previews"
+  - 3743384572: collection (Game ID: 4000) --- Must be available  
+    Reasoning: has a collection inside, and that one has this one inside. "children" isn't sorted, use "sortorder"
+  - 3505102338: collection (Game ID: 4000) --- Must be available  
+    Reasoning: empty collection, no "children"
 
   Sources:
 
   - [Community-based Steam API Docs (GetDetails)](https://steamapi.xpaw.me/IPublishedFileService#GetDetails)
+  - [Steamworks Docs (EWorkshopFileType, 2 = collection)](https://partner.steamgames.com/doc/api/ISteamRemoteStorage#EWorkshopFileType)

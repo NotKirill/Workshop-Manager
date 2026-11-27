@@ -10,7 +10,7 @@ http:
     type: form-urlencoded
     data:
       - name: itemcount
-        value: "10"
+        value: "13"
       - name: publishedfileids[0]
         value: "105982362"
       - name: publishedfileids[1]
@@ -31,6 +31,12 @@ http:
         value: "3483273863"
       - name: publishedfileids[9]
         value: "2870296319"
+      - name: publishedfileids[10]
+        value: "3737256675"
+      - name: publishedfileids[11]
+        value: "3743384572"
+      - name: publishedfileids[12]
+        value: "3505102338"
   auth: inherit
 
 runtime:
@@ -41,14 +47,14 @@ runtime:
           expect(res.getStatus()).to.equal(200);
         });
 
-        test("Steam API returned all 10 requested items", function() {
+        test("Steam API returned all 13 requested items", function() {
           const data = res.getBody().response;
-          expect(data.publishedfiledetails).to.be.an("array").with.lengthOf(10);
+          expect(data.publishedfiledetails).to.be.an("array").with.lengthOf(13);
         });
 
-        test("Verify all 10 items match documented availability", function() {
+        test("Verify all 13 items match documented availability", function() {
           const details = res.getBody().response.publishedfiledetails;
-          expect(details).to.be.an("array").with.lengthOf(10);
+          expect(details).to.be.an("array").with.lengthOf(13);
 
           const expectedCases = [
             { id: "105982362", result: 1, appId: 4000 },
@@ -60,7 +66,10 @@ runtime:
             { id: "1113677966", result: 1, appId: 4000 },
             { id: "3473911205", result: 1, appId: 4000 },
             { id: "3483273863", result: 1, appId: 4000 },
-            { id: "2870296319", result: 1, appId: 4000 }
+            { id: "2870296319", result: 1, appId: 4000 },
+            { id: "3737256675", result: 1, appId: 4000, isCollection: true },
+            { id: "3743384572", result: 1, appId: 4000, isCollection: true },
+            { id: "3505102338", result: 1, appId: 4000, isCollection: true }
           ];
 
           expectedCases.forEach((expected, idx) => {
@@ -70,6 +79,20 @@ runtime:
 
             if (expected.appId !== undefined) {
               expect(item.consumer_app_id, `Item ${expected.id} app ID`).to.equal(expected.appId);
+            }
+
+            if (expected.result === 1) {
+              expect(item.file_type, `Item ${expected.id} file_type`).to.be.undefined;
+              expect(item.children, `Item ${expected.id} children`).to.be.undefined;
+            }
+
+            if (expected.isCollection) {
+              expect(item.filename, `Collection ${expected.id} should have no filename`).to.equal("");
+              expect(item.file_url, `Collection ${expected.id} should have no file_url`).to.equal("");
+              expect(item.file_size, `Collection ${expected.id} should have no file_size`).to.equal("0");
+              expect(item.hcontent_file, `Collection ${expected.id} should have no hcontent_file`).to.equal("18446744073709551615");
+              expect(item.preview_url, `Collection ${expected.id} should have no preview_url`).to.equal("");
+              expect(item.subscriptions, `Collection ${expected.id} subscriptions`).to.equal(0);
             }
           });
         });
@@ -104,6 +127,12 @@ docs: |-
     Reasoning: this item have parent, Public API can't expose that for some reason
   - 2870296319: available (Game ID: 4000) --- Must be available  
     Reasoning: this item have link-tags for social media or sources (like youtube, sketchfab, reddit). Public API can't expose that
+  - 3737256675: collection (Game ID: 4000) --- Must be available  
+    Reasoning: Public API can't show that it's a collection (no "file_type", no items). Only by empty file: "file_size": "0"
+  - 3743384572: collection (Game ID: 4000) --- Must be available  
+    Reasoning: has a collection inside, Public API can't expose that
+  - 3505102338: collection (Game ID: 4000) --- Must be available  
+    Reasoning: empty collection, looks the same as others
 
   Sources:
 
