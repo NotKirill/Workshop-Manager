@@ -101,7 +101,7 @@ public class ItemSyncService {
             if (outcome.sourceChanged()) {
                 meterRegistry.counter("workshop.items.source_changes", "modspace", modspace.name()).increment();
                 if (personalService.hasAutoBackupUsers(outcome.internalId())) {
-                    contentJobService.requestBackup(outcome.internalId(), null);
+                    contentJobService.requestAutomaticBackup(outcome.internalId(), null);
                 }
             }
             if (outcome.dependenciesChanged()) {

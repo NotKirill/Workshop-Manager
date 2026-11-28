@@ -42,6 +42,7 @@ const CODE_MESSAGES: Record<string, string> = {
     BACKUP_NOT_SUPPORTED: "Local items are backed up by uploading files",
     EMPTY_UPLOAD: "The file is empty",
     UPLOAD_TOO_LARGE: "The file is too large",
+    CONTENT_QUOTA_EXCEEDED: "Your backup storage is full. Delete backups or ask an administrator for more space",
     UNSUPPORTED_MEDIA: "Only PNG, JPEG, GIF, WebP and AVIF images are allowed",
     UNSUPPORTED_EMBED: "Only YouTube and Sketchfab links are supported",
     INVALID_MEDIA_PURPOSE: "Unknown media purpose",

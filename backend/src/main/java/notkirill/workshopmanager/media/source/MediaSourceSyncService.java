@@ -9,6 +9,7 @@ import notkirill.workshopmanager.media.ImageFormat;
 import notkirill.workshopmanager.media.MediaItemService;
 import notkirill.workshopmanager.media.MediaLinkService;
 import notkirill.workshopmanager.media.MediaProperties;
+import notkirill.workshopmanager.media.MediaPurposes;
 import notkirill.workshopmanager.media.enums.EntityType;
 import notkirill.workshopmanager.media.models.MediaLink;
 import notkirill.workshopmanager.media.models.MediaSourceSync;
@@ -26,10 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -145,7 +143,19 @@ public class MediaSourceSyncService {
         SourceMediaProvider provider = providers.get(state.getSourceModspace());
         return provider == null
                 ? Source.NONE
-                : new Source(provider, provider.describe(state.getEntity(), state.getSourceOriginalId()));
+                : new Source(provider, limitFiles(provider.describe(state.getEntity(), state.getSourceOriginalId())));
+    }
+
+    private List<SourceMedia> limitFiles(List<SourceMedia> entries) {
+        List<SourceMedia> files = entries.stream()
+                .filter(entry -> entry.content() instanceof SourceMedia.RemoteFile)
+                .sorted(Comparator.comparing((SourceMedia entry) -> !MediaPurposes.isSingle(entry.purpose()))
+                                .thenComparingInt(SourceMedia::sortOrder))
+                .limit(properties.syncMaxPerItem())
+                .toList();
+        return entries.stream()
+                .filter(entry -> !(entry.content() instanceof SourceMedia.RemoteFile) || files.contains(entry))
+                .toList();
     }
 
     private void reconcile(EntityType entity, long entityId, List<SourceMedia> entries,

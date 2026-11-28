@@ -14,6 +14,7 @@ import {AdminLayout} from "@/features/layout/AdminLayout.tsx";
 import {AdminUsersPage} from "@/features/users/components/AdminUsersPage.tsx";
 import {AdminGamesPage} from "@/features/games/components/AdminGamesPage.tsx";
 import {AdminMaintenancePage} from "@/features/maintenance/components/AdminMaintenancePage.tsx";
+import {AdminStoragePage} from "@/features/storage/components/AdminStoragePage.tsx";
 
 export const router = createBrowserRouter([
     {
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
                         children: [
                             {path: "users", element: <AdminUsersPage/>},
                             {path: "games", element: <AdminGamesPage/>},
+                            {path: "storage", element: <AdminStoragePage/>},
                             {path: "maintenance", element: <AdminMaintenancePage/>},
                         ],
                     },

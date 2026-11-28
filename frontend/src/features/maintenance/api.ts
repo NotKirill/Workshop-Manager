@@ -1,6 +1,6 @@
 import {privateApi} from "@/app/axios.ts";
 import type {ContentJobStatus} from "@/lib/apiTypes.ts";
-import type {AuthorRefreshRun, FailedCleanup, GameLookupRun, MaintenanceContentJob, MaintenanceOverview, MediaSync, SyncRun} from "@/features/maintenance/types.ts";
+import type {AuthorRefreshRun, ContentOrphanRun, FailedCleanup, GameLookupRun, MaintenanceContentJob, MaintenanceOverview, MediaSync, SyncRun} from "@/features/maintenance/types.ts";
 
 export const maintenanceApi = {
     overview: async (): Promise<MaintenanceOverview> =>
@@ -46,6 +46,10 @@ export const maintenanceApi = {
     runMediaSyncs: async (): Promise<{ processed: number }> =>
         (await privateApi.post<{ processed: number }>("/admin/maintenance/media-syncs/run", null,
             {timeout: 0})).data,
+
+    runContentOrphans: async (): Promise<ContentOrphanRun> =>
+        (await privateApi.post<ContentOrphanRun>("/admin/maintenance/content-orphans/run", null,
+            {timeout: 120000})).data,
 
     runContentJobs: async (): Promise<{ processed: number }> =>
         (await privateApi.post<{ processed: number }>("/admin/maintenance/content-jobs/run", null,

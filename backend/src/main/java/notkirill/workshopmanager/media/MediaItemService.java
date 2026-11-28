@@ -16,6 +16,7 @@ import notkirill.workshopmanager.media.source.SourceMedia;
 import notkirill.workshopmanager.security.SignedUrlService;
 import notkirill.workshopmanager.storage.ObjectStorage;
 import notkirill.workshopmanager.storage.StoredObject;
+import notkirill.workshopmanager.storage.UserBytes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -206,6 +207,17 @@ public class MediaItemService {
     }
 
     @Transactional(readOnly = true)
+    public StorageTotals storageTotals() {
+        return new StorageTotals(fileRepository.sumSourceBytes(), fileRepository.sumOwnBytes());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> ownBytesPerUser() {
+        return fileRepository.sumOwnPerUser().stream()
+                .collect(Collectors.toMap(UserBytes::userId, UserBytes::bytes));
+    }
+
+    @Transactional(readOnly = true)
     public Map<Long, MediaItemDetails> describe(Collection<Long> mediaItemIds) {
         Map<Long, MediaFile> files = fileRepository.findAllById(mediaItemIds).stream()
                 .collect(Collectors.toMap(MediaFile::getMediaItemId, Function.identity()));
@@ -278,5 +290,8 @@ public class MediaItemService {
                 }
             }
         });
+    }
+
+    public record StorageTotals(long sourceBytes, long ownBytes) {
     }
 }

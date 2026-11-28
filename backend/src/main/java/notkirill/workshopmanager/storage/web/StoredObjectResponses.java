@@ -19,7 +19,7 @@ public final class StoredObjectResponses {
 
     public static ResponseEntity<InputStreamResource> inline(StoredObject object, long maxAgeSeconds) {
         HttpHeaders headers = new HttpHeaders();
-        headers.setCacheControl("private, max-age=" + maxAgeSeconds);
+        headers.setCacheControl("private, max-age=" + maxAgeSeconds + ", immutable");
         return build(object, ContentDisposition.inline(), headers);
     }
 

@@ -39,6 +39,10 @@ public class ItemInternalService {
         return repository.findById(id);
     }
 
+    public List<Long> findIdsOfGame(long gameId) {
+        return repository.findIdsByGameId(gameId);
+    }
+
     public Map<Long, ItemMetadataInternal> findAll(Collection<Long> ids) {
         return repository.findAllById(ids).stream()
                 .collect(Collectors.toMap(ItemMetadataInternal::getId, Function.identity()));

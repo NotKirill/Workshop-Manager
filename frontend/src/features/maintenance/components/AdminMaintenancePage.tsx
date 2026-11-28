@@ -13,6 +13,7 @@ import {
     useRunAuthorRefresh,
     useRunCleanup,
     useRunContentJobs,
+    useRunContentOrphans,
     useRunGameLookup,
     useRunMediaSyncs,
     useRunSync
@@ -80,6 +81,7 @@ export const AdminMaintenancePage = () => {
     const runGameLookup = useRunGameLookup();
     const runJobs = useRunContentJobs();
     const runMediaSyncs = useRunMediaSyncs();
+    const runOrphans = useRunContentOrphans();
     const retryMediaSync = useRetryMediaSync();
     const retryCleanup = useRetryCleanup();
     const retryJob = useRetryContentJob();
@@ -100,6 +102,9 @@ export const AdminMaintenancePage = () => {
                                report={r => `${r.processed} content job(s) processed`}/>
                     <RunButton label="Copy modspace media" icon={<FiPlay/>} mutation={runMediaSyncs}
                                report={r => `Media copied for ${r.processed} item(s)`}/>
+                    <RunButton label="Delete unkept backups" icon={<FiPlay/>} mutation={runOrphans}
+                               confirm="Shared backups that nobody has kept for the whole grace period get deletion jobs. Items kept again stop waiting. The scheduled job does the same on its own."
+                               report={r => `Unkept backups: ${r.marked} marked, ${r.revived} kept again, ${r.deletedRevisions} revision(s) of ${r.deletedItems} item(s) queued for deletion`}/>
                     <RunButton label="Run cleanup" icon={<FiPlay/>} mutation={runCleanup}
                                confirm="Items that are in nobody's library anymore are deleted once their grace period is over, together with their backups and the media copied from the modspace. The scheduled cleanup does the same on its own."
                                report={r => `Cleanup: ${r.marked} marked, ${r.deleted} deleted, ${r.failed} failed`}/>

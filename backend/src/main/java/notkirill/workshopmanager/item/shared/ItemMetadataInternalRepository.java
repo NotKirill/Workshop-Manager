@@ -40,6 +40,9 @@ public interface ItemMetadataInternalRepository extends JpaRepository<ItemMetada
             """)
     List<Long> findUnreferencedIds(ItemLifecycleState state, Pageable pageable);
 
+    @Query("SELECT i.id FROM ItemMetadataInternal i WHERE i.gameId = :gameId")
+    List<Long> findIdsByGameId(long gameId);
+
     @Query(value = """
             SELECT i.* FROM item_metadata_internal i
             JOIN item_cleanups c ON c.internal_metadata_id = i.id

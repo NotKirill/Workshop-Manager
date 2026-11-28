@@ -355,7 +355,7 @@ public class ItemRegistrationService {
                 );
             });
             if (attachment.created() && backup) {
-                contentJobService.requestBackup(internalId, userId);
+                contentJobService.requestAutomaticBackup(internalId, userId);
             }
             return result(
                     modspace, originalId,

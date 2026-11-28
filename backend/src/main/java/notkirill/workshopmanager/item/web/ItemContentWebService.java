@@ -42,6 +42,10 @@ public class ItemContentWebService {
         return contentResponseMapper.toSummary(itemContentService.getSummary(principal.getUserId(), id));
     }
 
+    public void setKeepBackups(long id, boolean keepBackups, UserPrincipal principal) {
+        itemContentService.setKeepBackups(principal.getUserId(), id, keepBackups);
+    }
+
     public ContentUploadResponse startUpload(long id, ContentUploadRequest request, UserPrincipal principal) {
         ContentUpload upload = itemContentService.startUpload(
                 principal.getUserId(), id, request.fileName(),

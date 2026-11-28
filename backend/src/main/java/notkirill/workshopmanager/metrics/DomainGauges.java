@@ -5,11 +5,13 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import notkirill.workshopmanager.author.refresh.AuthorRefreshService;
 import notkirill.workshopmanager.content.ContentJobService;
+import notkirill.workshopmanager.content.ContentStorageService;
 import notkirill.workshopmanager.content.ContentUploadService;
 import notkirill.workshopmanager.content.enums.ContentJobStatus;
 import notkirill.workshopmanager.game.lookup.GameLookupService;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
+import notkirill.workshopmanager.media.MediaItemService;
 import notkirill.workshopmanager.media.source.MediaSourceSyncService;
 import notkirill.workshopmanager.ratelimit.ThirdPartyApi;
 import notkirill.workshopmanager.ratelimit.ThirdPartyRateLimitService;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 @Component
 public class DomainGauges implements MeterBinder {
@@ -34,6 +37,8 @@ public class DomainGauges implements MeterBinder {
     private final GameLookupService gameLookupService;
     private final MediaSourceSyncService mediaSourceSyncService;
     private final ThirdPartyRateLimitService rateLimitService;
+    private final ContentStorageService contentStorageService;
+    private final MediaItemService mediaItemService;
     private final List<ThirdPartyApi> apis;
 
     @Autowired
@@ -41,6 +46,7 @@ public class DomainGauges implements MeterBinder {
                         ContentUploadService contentUploadService, UserService userService,
                         AuthorRefreshService authorRefreshService, GameLookupService gameLookupService,
                         MediaSourceSyncService mediaSourceSyncService, ThirdPartyRateLimitService rateLimitService,
+                        ContentStorageService contentStorageService, MediaItemService mediaItemService,
                         List<ThirdPartyApi> apis) {
         this.internalService = internalService;
         this.contentJobService = contentJobService;
@@ -50,6 +56,8 @@ public class DomainGauges implements MeterBinder {
         this.gameLookupService = gameLookupService;
         this.mediaSourceSyncService = mediaSourceSyncService;
         this.rateLimitService = rateLimitService;
+        this.contentStorageService = contentStorageService;
+        this.mediaItemService = mediaItemService;
         this.apis = apis;
     }
 
@@ -82,9 +90,25 @@ public class DomainGauges implements MeterBinder {
         Gauge.builder("workshop.media.syncs.given_up", mediaSourceSyncService::countGivenUp)
                 .description("Copies of modspace media that failed too often")
                 .register(registry);
+        bindStorage(registry);
         for (ThirdPartyApi api : apis) {
             bindQuota(registry, api);
         }
+    }
+
+    private void bindStorage(MeterRegistry registry) {
+        storageGauge(registry, "shared_backups", () -> contentStorageService.totals().sharedBytes());
+        storageGauge(registry, "uploads", () -> contentStorageService.totals().uploadBytes());
+        storageGauge(registry, "source_media", () -> mediaItemService.storageTotals().sourceBytes());
+        storageGauge(registry, "own_media", () -> mediaItemService.storageTotals().ownBytes());
+    }
+
+    private void storageGauge(MeterRegistry registry, String kind, Supplier<Number> bytes) {
+        Gauge.builder("workshop.storage", bytes)
+                .description("Bytes stored in object storage per kind")
+                .baseUnit("bytes")
+                .tag("kind", kind)
+                .register(registry);
     }
 
     private void bindQuota(MeterRegistry registry, ThirdPartyApi api) {

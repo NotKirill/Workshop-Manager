@@ -45,6 +45,12 @@ public class UserService {
         return Arrays.stream(user.getPermissions()).sorted().toList();
     }
 
+    @Transactional(readOnly = true)
+    public boolean anyHasPermission(Collection<Long> userIds, PermissionEnum permission) {
+        return repository.findAllById(userIds).stream()
+                .anyMatch(user -> Arrays.asList(user.getPermissions()).contains(permission));
+    }
+
     public long count() {
         return repository.count();
     }

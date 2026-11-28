@@ -9,6 +9,7 @@ import notkirill.workshopmanager.content.web.DownloadLinkResponse;
 import notkirill.workshopmanager.item.web.dto.BulkResultResponse;
 import notkirill.workshopmanager.item.web.dto.ContentSettingsRequest;
 import notkirill.workshopmanager.item.web.dto.ItemIdsRequest;
+import notkirill.workshopmanager.item.web.dto.KeepBackupsRequest;
 import notkirill.workshopmanager.security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -49,6 +50,14 @@ public class ItemContentController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void requestBackup(@PathVariable long id, @AuthenticationPrincipal UserPrincipal principal) {
         contentWebService.requestBackup(List.of(id), principal);
+    }
+
+    @PutMapping("/{id}/content/keep")
+    @PreAuthorize("hasAuthority('ITEMS_WRITE')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setKeepBackups(@PathVariable long id, @Valid @RequestBody KeepBackupsRequest request,
+                               @AuthenticationPrincipal UserPrincipal principal) {
+        contentWebService.setKeepBackups(id, request.keepBackups(), principal);
     }
 
     @PostMapping("/{id}/content/uploads")

@@ -68,6 +68,15 @@ public class ContentJobService {
     }
 
     @Transactional
+    public boolean requestAutomaticBackup(long internalId, @Nullable Long requestedByUserId) {
+        if (!properties.autoBackupEnabled()) {
+            return false;
+        }
+        requestBackup(internalId, requestedByUserId);
+        return true;
+    }
+
+    @Transactional
     public void requestDeleteAll(long internalId, Long requestedByUserId) {
         if (repository.findFirstByInternalMetadataIdAndTypeAndStatusIn(
                 internalId, ContentJobType.DELETE_ALL, ACTIVE_STATUSES).isPresent()) {

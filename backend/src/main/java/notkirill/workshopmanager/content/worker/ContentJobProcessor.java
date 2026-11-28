@@ -3,6 +3,7 @@ package notkirill.workshopmanager.content.worker;
 import notkirill.workshopmanager.common.Directories;
 import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.content.ContentProperties;
+import notkirill.workshopmanager.content.ContentQuotaService;
 import notkirill.workshopmanager.content.ContentRevisionService;
 import notkirill.workshopmanager.content.enums.ContentJobError;
 import notkirill.workshopmanager.content.enums.ContentJobStatus;
@@ -14,6 +15,8 @@ import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
 import notkirill.workshopmanager.item.shared.ItemMetadataInternal;
+import notkirill.workshopmanager.item.shared.ItemMetadataProjection;
+import notkirill.workshopmanager.item.shared.ItemProjectionService;
 import notkirill.workshopmanager.modspace.ModspaceType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -33,17 +36,22 @@ public class ContentJobProcessor {
     private final ContentRevisionService revisionService;
     private final ItemInternalService internalService;
     private final PersonalItemService personalService;
+    private final ItemProjectionService projectionService;
+    private final ContentQuotaService quotaService;
     private final ContentProperties properties;
     private final Map<ModspaceType, ContentFetcher> fetchers;
 
     @Autowired
     public ContentJobProcessor(ContentJobService jobService, ContentRevisionService revisionService,
                                ItemInternalService internalService, PersonalItemService personalService,
+                               ItemProjectionService projectionService, ContentQuotaService quotaService,
                                ContentProperties properties, List<ContentFetcher> fetchers) {
         this.jobService = jobService;
         this.revisionService = revisionService;
         this.internalService = internalService;
         this.personalService = personalService;
+        this.projectionService = projectionService;
+        this.quotaService = quotaService;
         this.properties = properties;
         Map<ModspaceType, ContentFetcher> map = new EnumMap<>(ModspaceType.class);
         fetchers.forEach(fetcher -> map.put(fetcher.type(), fetcher));
@@ -116,8 +124,15 @@ public class ContentJobProcessor {
         if (!internalService.supportsBackup(internal.get())) {
             return JobResult.cancelled("Local items are backed up by uploading files, collections have no files");
         }
+        if (job.getRequestedByUserId() == null && !properties.autoBackupEnabled()) {
+            return JobResult.cancelled("Automatic backups are turned off");
+        }
         if (job.getRequestedByUserId() == null && !personalService.hasAutoBackupUsers(internal.get().getId())) {
             return JobResult.cancelled("Nobody wants automatic backups of this item");
+        }
+        List<Long> keepers = personalService.findKeeperIds(internal.get().getId());
+        if (keepers.isEmpty()) {
+            return JobResult.cancelled("Nobody keeps backups of this item");
         }
         ContentFetcher fetcher = fetchers.get(internal.get().getSourceModspace());
         if (fetcher == null || !fetcher.isAvailable()) {
@@ -134,10 +149,15 @@ public class ContentJobProcessor {
             return JobResult.done("Up to date (source version " + sourceVersion.get() + ")");
         }
 
+        long sourceSize = projectionService.find(internal.get().getId())
+                .map(ItemMetadataProjection::getFileSize).orElse(0L);
+        checkStorage(internal.get().getId(), keepers, sourceSize);
+
         Path workDir = properties.tempDir().resolve(WORK_DIR_PREFIX + job.getId() + "-" + UUID.randomUUID());
         try {
             Files.createDirectories(workDir);
             FetchedContent fetched = fetcher.fetch(internal.get().getOriginalId(), workDir);
+            checkStorage(internal.get().getId(), keepers, Files.size(fetched.file()));
             revisionService.storeRevision(
                     internal.get().getId(), fetched.file(), fetched.fileName(),
                     sourceVersion.orElse(null), null
@@ -147,6 +167,22 @@ public class ContentJobProcessor {
             throw new UncheckedIOException(e);
         } finally {
             Directories.deleteRecursively(workDir);
+        }
+    }
+
+    private void checkStorage(long internalId, List<Long> keepers, long size) {
+        long maxSize = properties.limits().maxBackupSize().toBytes();
+        if (size > maxSize) {
+            throw new ContentFetchException(
+                    ContentJobError.BACKUP_TOO_LARGE,
+                    "Backup of " + size + " bytes is larger than the limit of " + maxSize + " bytes", false
+            );
+        }
+        long added = size - revisionService.bytesFreedByNextSharedBackup(internalId);
+        if (!quotaService.anyHasRoom(keepers, Math.max(0, added))) {
+            throw new ContentFetchException(
+                    ContentJobError.QUOTA_EXCEEDED, "Backup storage of every user keeping the item is full", false
+            );
         }
     }
 

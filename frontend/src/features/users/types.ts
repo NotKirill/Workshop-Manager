@@ -49,3 +49,11 @@ export interface UpdateUserRequest {
     account_non_locked?: boolean | null;
     permissions?: Permission[] | null;
 }
+
+export interface StorageUsage {
+    upload_bytes: number;
+    kept_bytes: number;
+    dropped_bytes: number;
+    used_bytes: number;
+    quota_bytes: number;
+}

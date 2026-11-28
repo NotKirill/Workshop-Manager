@@ -122,15 +122,26 @@ application:
       max-size: 4GB
       chunk-size: 16MB
       expiry: 24h
+    auto-backup-enabled: false
+    limits:
+      max-backup-size: 1GB
+      max-revisions: 3
+      default-user-quota: 1GB
+    orphans:
+      enabled: true
+      cron: "0 45 * * * ? *"
+      grace-period: 7d
+      batch-size: 50
   media:
     max-image-size: 20MB
-    download-link-ttl: 1h
+    download-link-ttl: 1d
     sync-enabled: true
     sync-interval: 1m
     sync-batch-size: 20
     sync-max-failures: 5
     sync-retry-base-delay: 5m
     download-timeout: 30s
+    sync-max-per-item: 30
   items:
     max-dependency-depth: 3
     max-dependency-items: 500

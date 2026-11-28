@@ -37,6 +37,7 @@ public class ContentUploadService {
 
     private final ContentUploadRepository repository;
     private final ContentRevisionService revisionService;
+    private final ContentQuotaService quotaService;
     private final ContentProperties properties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -46,10 +47,11 @@ public class ContentUploadService {
 
     @Autowired
     public ContentUploadService(ContentUploadRepository repository, ContentRevisionService revisionService,
-                                ContentProperties properties, Clock clock,
+                                ContentQuotaService quotaService, ContentProperties properties, Clock clock,
                                 PlatformTransactionManager transactionManager, MeterRegistry meterRegistry) {
         this.repository = repository;
         this.revisionService = revisionService;
+        this.quotaService = quotaService;
         this.properties = properties;
         this.clock = clock;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
@@ -80,6 +82,7 @@ public class ContentUploadService {
                     "Backups are limited to " + properties.uploads().maxSize().toGigabytes() + " GB"
             );
         }
+        quotaService.requireRoom(userId, size);
         return repository.save(
                 new ContentUpload(internalId, userId, ContentRevisionService.sanitizeFileName(fileName), size));
     }

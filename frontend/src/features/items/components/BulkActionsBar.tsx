@@ -9,6 +9,7 @@ import {formatNumber} from "@/lib/format.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import type {CollectionKind} from "@/features/collections/types.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
+import {useAutoBackupEnabled} from "@/features/settings/queries.ts";
 import type {LibrarySelection} from "@/features/items/components/library/useLibrarySelection.ts";
 
 // Removing more items than this asks confirmation
@@ -32,6 +33,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
     const can = usePermissions();
     const canWrite = can("ITEMS_WRITE");
     const canImport = can("CONTENT_IMPORT");
+    const autoBackupEnabled = useAutoBackupEnabled();
     const [picker, setPicker] = useState<{ kind: CollectionKind; mode: "add" | "remove" } | null>(null);
 
     const unregister = useBulkUnregister();
@@ -108,7 +110,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
                             </Menu.Positioner>
                         </Portal>
                     </Menu.Root>}
-                    {(canWrite || canImport) && <Menu.Root>
+                    {(canImport || (canWrite && autoBackupEnabled)) && <Menu.Root>
                         <Menu.Trigger asChild>
                             <Button size="sm" variant="outline" loading={autoBackup.isPending || backup.isPending}
                                     aria-label="Backups" title="Backups">
@@ -125,15 +127,15 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
                                             })}>
                                                 Back up now
                                             </Menu.Item>
-                                            {canWrite && <Menu.Separator/>}
+                                            {canWrite && autoBackupEnabled && <Menu.Separator/>}
                                         </>
                                     )}
-                                    {canWrite && canImport && (
+                                    {canWrite && canImport && autoBackupEnabled && (
                                         <Menu.Item value="auto-on" onClick={() => changeAutoBackup(true)}>
                                             Turn on automatic backups (local items are skipped)
                                         </Menu.Item>
                                     )}
-                                    {canWrite && (
+                                    {canWrite && autoBackupEnabled && (
                                         <Menu.Item value="auto-off" onClick={() => changeAutoBackup(false)}>
                                             Turn off automatic backups
                                         </Menu.Item>

@@ -1,6 +1,7 @@
 import {Checkbox} from "@chakra-ui/react";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {Field} from "@/features/shared/Field.tsx";
+import {useAutoBackupEnabled} from "@/features/settings/queries.ts";
 
 interface AutoBackupCheckboxProps {
     checked: boolean;
@@ -9,6 +10,8 @@ interface AutoBackupCheckboxProps {
 
 export const AutoBackupCheckbox = ({checked, onChange}: AutoBackupCheckboxProps) => {
     const can = usePermissions();
+    const enabled = useAutoBackupEnabled();
+    if (!enabled) return null;
     // Without the permission it can only be switched off (an item may already be backed up automatically)
     const disabled = !checked && !can("CONTENT_IMPORT");
     return (

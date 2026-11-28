@@ -2,6 +2,7 @@ package notkirill.workshopmanager.item.library;
 
 import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.content.ContentService;
+import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.item.lifecycle.ItemLifecycleService;
 import notkirill.workshopmanager.item.organization.group.GroupService;
@@ -38,6 +39,7 @@ public class ItemCommandService {
     private final ContentService contentService;
     private final ContentJobService contentJobService;
     private final MediaLinkService mediaLinkService;
+    private final ContentOrphanService orphanService;
     private final TransactionTemplate transactionTemplate;
 
     @Autowired
@@ -46,7 +48,8 @@ public class ItemCommandService {
                               RelationService relationService,
                               ItemLifecycleService lifecycleService, ItemSyncService syncService,
                               ContentService contentService, ContentJobService contentJobService,
-                              MediaLinkService mediaLinkService, PlatformTransactionManager transactionManager) {
+                              MediaLinkService mediaLinkService, ContentOrphanService orphanService,
+                              PlatformTransactionManager transactionManager) {
         this.personalService = personalService;
         this.internalService = internalService;
         this.tagService = tagService;
@@ -58,6 +61,7 @@ public class ItemCommandService {
         this.contentService = contentService;
         this.contentJobService = contentJobService;
         this.mediaLinkService = mediaLinkService;
+        this.orphanService = orphanService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -78,7 +82,7 @@ public class ItemCommandService {
         personalService.save(personal);
 
         if (turnedOn) {
-            contentJobService.requestBackup(internal.getId(), userId);
+            contentJobService.requestAutomaticBackup(internal.getId(), userId);
         }
     }
 
@@ -95,7 +99,7 @@ public class ItemCommandService {
             personal.setAutoBackup(effective);
         }
         personalService.saveAll(personals);
-        backups.forEach(internalId -> contentJobService.requestBackup(internalId, userId));
+        backups.forEach(internalId -> contentJobService.requestAutomaticBackup(internalId, userId));
         return personals.size();
     }
 
@@ -104,6 +108,8 @@ public class ItemCommandService {
         List<Long> ids = personals.stream().map(ItemMetadataPersonal::getId).toList();
         Set<Long> internalIds = personals.stream().map(ItemMetadataPersonal::getInternalMetadataId)
                 .collect(Collectors.toSet());
+        List<Long> kept = personals.stream().filter(ItemMetadataPersonal::isKeepBackups)
+                .map(ItemMetadataPersonal::getInternalMetadataId).toList();
 
         transactionTemplate.executeWithoutResult(status -> {
             groupService.deleteOfItems(ids);
@@ -115,6 +121,7 @@ public class ItemCommandService {
             personalService.deleteAll(personals);
         });
         internalIds.forEach(lifecycleService::onPersonalRemoved);
+        kept.forEach(internalId -> orphanService.onDropped(internalId, userId));
         return personals.size();
     }
 

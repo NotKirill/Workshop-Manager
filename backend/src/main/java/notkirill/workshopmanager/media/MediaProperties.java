@@ -20,5 +20,6 @@ public record MediaProperties(
         @Name("sync-batch-size") @NotNull @Min(1) Integer syncBatchSize,
         @Name("sync-max-failures") @NotNull @Min(1) Short syncMaxFailures,
         @Name("sync-retry-base-delay") @NotNull Duration syncRetryBaseDelay,
-        @Name("download-timeout") @NotNull @DurationMin(seconds = 1) Duration downloadTimeout) {
+        @Name("download-timeout") @NotNull @DurationMin(seconds = 1) Duration downloadTimeout,
+        @Name("sync-max-per-item") @NotNull @Min(1) Integer syncMaxPerItem) {
 }

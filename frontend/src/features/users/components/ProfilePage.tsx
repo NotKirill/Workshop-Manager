@@ -27,6 +27,7 @@ import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
 import {redirectErrorMessage} from "@/features/auth/redirectErrors.ts";
 import {Field} from "@/features/shared/Field.tsx";
 import {PasswordCard} from "@/features/users/components/PasswordCard.tsx";
+import {StorageCard} from "@/features/users/components/StorageCard.tsx";
 
 const IdentityRow = ({profile, provider, label}: { profile: Profile; provider: AuthSource; label: string }) => {
     const current = profile.identities.find(identity => identity.provider === provider);
@@ -118,6 +119,8 @@ export const ProfilePage = () => {
                         </HStack>
                     </Card.Body>
                 </Card.Root>
+
+                <StorageCard/>
 
                 <PasswordCard key={String(profile.has_password)} hasPassword={profile.has_password}/>
             </Stack>

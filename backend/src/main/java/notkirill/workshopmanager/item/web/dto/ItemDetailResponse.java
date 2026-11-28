@@ -51,6 +51,7 @@ public record ItemDetailResponse(
             @JsonProperty("description") String description,
             @JsonProperty("user_commentary") String userCommentary,
             @JsonProperty("auto_backup") boolean autoBackup,
+            @JsonProperty("keep_backups") boolean keepBackups,
             @JsonProperty("time_registered") OffsetDateTime timeRegistered,
             // null: dependencies are not tracked
             @JsonProperty("dependencies_need_review") Boolean dependenciesNeedReview

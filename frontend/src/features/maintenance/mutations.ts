@@ -36,6 +36,13 @@ export const useRunGameLookup = () =>
         onError: error => notifyError(error),
     });
 
+export const useRunContentOrphans = () =>
+    useMutation({
+        mutationFn: maintenanceApi.runContentOrphans,
+        onSuccess: invalidateMaintenance,
+        onError: error => notifyError(error),
+    });
+
 export const useRunContentJobs = () =>
     useMutation({
         mutationFn: maintenanceApi.runContentJobs,

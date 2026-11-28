@@ -2,12 +2,14 @@ package notkirill.workshopmanager.content.worker;
 
 import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.content.ContentProperties;
+import notkirill.workshopmanager.content.ContentQuotaService;
 import notkirill.workshopmanager.content.ContentRevisionService;
 import notkirill.workshopmanager.content.enums.ContentJobError;
 import notkirill.workshopmanager.content.enums.ContentJobType;
 import notkirill.workshopmanager.content.models.ContentJob;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
+import notkirill.workshopmanager.item.shared.ItemProjectionService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,12 +33,12 @@ class ContentJobProcessorTest {
         jobService = mock(ContentJobService.class);
         revisionService = mock(ContentRevisionService.class);
         ContentProperties properties = new ContentProperties(
-                null, null, null, null,
-                new ContentProperties.Jobs(null, null, 3, null, null, null, Duration.ofDays(30)), null
+                null, null, null, null, null,
+                new ContentProperties.Jobs(null, null, 3, null, null, null, Duration.ofDays(30)), null, null
         );
         processor = new ContentJobProcessor(
                 jobService, revisionService, mock(ItemInternalService.class), mock(PersonalItemService.class),
-                properties, List.of()
+                mock(ItemProjectionService.class), mock(ContentQuotaService.class), properties, List.of()
         );
     }
 

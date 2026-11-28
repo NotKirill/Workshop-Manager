@@ -119,6 +119,10 @@ export const itemsApi = {
         await privateApi.delete(`/items/${id}/content`);
     },
 
+    setKeepBackups: async (id: number, keepBackups: boolean): Promise<void> => {
+        await privateApi.put(`/items/${id}/content/keep`, {keep_backups: keepBackups});
+    },
+
     setMaxRevisions: async (id: number, maxRevisions: number): Promise<void> => {
         await privateApi.put(`/items/${id}/content/settings`, {max_revisions: maxRevisions});
     },

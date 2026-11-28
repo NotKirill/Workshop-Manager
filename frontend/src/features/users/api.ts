@@ -1,9 +1,11 @@
 import {privateApi} from "@/app/axios.ts";
 import tokenStorage from "@/app/tokenStorage.ts";
-import type {AdminUser, AuthSource, CreateUserRequest, PermissionInfo, Profile, UpdateUserRequest} from "@/features/users/types.ts";
+import type {AdminUser, AuthSource, CreateUserRequest, PermissionInfo, Profile, StorageUsage, UpdateUserRequest} from "@/features/users/types.ts";
 
 export const profileApi = {
     get: async (): Promise<Profile> => (await privateApi.get<Profile>("/users/me")).data,
+
+    storage: async (): Promise<StorageUsage> => (await privateApi.get<StorageUsage>("/users/me/storage")).data,
 
     rename: async (name: string): Promise<Profile> => (await privateApi.patch<Profile>("/users/me", {name})).data,
 

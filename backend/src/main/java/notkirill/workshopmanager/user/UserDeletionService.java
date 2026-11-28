@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.user;
 
+import notkirill.workshopmanager.content.ContentQuotaService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.item.library.ItemCommandService;
 import notkirill.workshopmanager.item.organization.group.GroupService;
@@ -18,19 +19,21 @@ public class UserDeletionService {
     private final GroupService groupService;
     private final RefreshTokenService refreshTokenService;
     private final UserSecurityCache securityCache;
+    private final ContentQuotaService quotaService;
     private final TransactionTemplate transactionTemplate;
 
     @Autowired
     public UserDeletionService(UserService userService, ItemCommandService itemCommandService,
                                TagService tagService, GroupService groupService,
                                RefreshTokenService refreshTokenService, UserSecurityCache securityCache,
-                               PlatformTransactionManager transactionManager) {
+                               ContentQuotaService quotaService, PlatformTransactionManager transactionManager) {
         this.userService = userService;
         this.itemCommandService = itemCommandService;
         this.tagService = tagService;
         this.groupService = groupService;
         this.refreshTokenService = refreshTokenService;
         this.securityCache = securityCache;
+        this.quotaService = quotaService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -44,6 +47,7 @@ public class UserDeletionService {
             tagService.deleteAllOfUser(userId);
             groupService.deleteAllOfUser(userId);
             refreshTokenService.deleteAllByUserId(userId);
+            quotaService.deleteQuotaOf(userId);
             userService.delete(userId);
         });
         securityCache.evict(userId);

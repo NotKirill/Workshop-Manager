@@ -84,6 +84,11 @@ public class ContentRevisionService {
     }
 
     @Transactional(readOnly = true)
+    public List<ItemContent> findContentsById(Collection<Long> contentIds) {
+        return contentRepository.findAllById(contentIds);
+    }
+
+    @Transactional(readOnly = true)
     public List<ItemContent> findContents(Collection<Long> internalIds) {
         return contentRepository.findByInternalMetadataIdIn(internalIds);
     }
@@ -173,10 +178,41 @@ public class ContentRevisionService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public Set<Long> internalIdsWithSharedRevisions() {
+        return new HashSet<>(revisionRepository.findInternalIdsWithSharedRevisions());
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> sharedRevisionNumbers(long internalId) {
+        return contentRepository.findByInternalMetadataId(internalId)
+                .map(content -> revisionRepository.findByItemContentIdOrderByRevisionDesc(content.getId()).stream()
+                        .filter(revision -> revision.getUploadedByUserId() == null)
+                        .map(ItemContentRevision::getRevision)
+                        .toList())
+                .orElse(List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public long bytesFreedByNextSharedBackup(long internalId) {
+        Optional<ItemContent> content = contentRepository.findByInternalMetadataId(internalId);
+        if (content.isEmpty()) {
+            return 0;
+        }
+        List<ItemContentRevision> shared = revisionRepository.findByItemContentIdOrderByRevisionDesc(
+                        content.get().getId()).stream()
+                .filter(revision -> revision.getUploadedByUserId() == null)
+                .toList();
+        int keep = content.get().getMaxRevisions() - 1;
+        return shared.size() <= keep ? 0 : shared.subList(keep, shared.size()).stream()
+                .mapToLong(ItemContentRevision::getFileSize).sum();
+    }
+
     @Transactional
     public void setMaxRevisions(long internalId, short maxRevisions) {
-        if (maxRevisions < 1 || maxRevisions > 50) {
-            throw new BadRequestException("INVALID_MAX_REVISIONS", "Max revisions must be between 1 and 50");
+        short limit = properties.limits().maxRevisions();
+        if (maxRevisions < 1 || maxRevisions > limit) {
+            throw new BadRequestException("INVALID_MAX_REVISIONS", "Max revisions must be between 1 and " + limit);
         }
         databaseLocks.lock("content:" + internalId);
         ItemContent content = getOrCreateContent(internalId);

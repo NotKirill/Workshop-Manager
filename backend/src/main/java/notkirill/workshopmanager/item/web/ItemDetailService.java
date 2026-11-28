@@ -130,7 +130,8 @@ public class ItemDetailService {
                 projection.map(p -> new ItemDetailResponse.Original(p.getTitle(), p.getDescription())).orElse(null),
                 new ItemDetailResponse.Personal(
                         personal.getTitle(), personal.getDescription(),
-                        personal.getUserCommentary(), personal.isAutoBackup(), personal.getTimeRegistered(),
+                        personal.getUserCommentary(), personal.isAutoBackup(), personal.isKeepBackups(),
+                        personal.getTimeRegistered(),
                         personal.getDependenciesNeedReview()
                 ),
                 new ItemDetailResponse.Game(game.getId(), game.getName()),

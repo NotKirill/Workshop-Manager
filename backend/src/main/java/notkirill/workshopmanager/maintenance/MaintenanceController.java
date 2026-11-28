@@ -2,6 +2,7 @@ package notkirill.workshopmanager.maintenance;
 
 import notkirill.workshopmanager.author.refresh.AuthorRefreshService;
 import notkirill.workshopmanager.content.enums.ContentJobStatus;
+import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.game.lookup.GameLookupService;
 import notkirill.workshopmanager.item.lifecycle.ItemCleanupService;
 import notkirill.workshopmanager.item.sync.ItemSyncService;
@@ -59,6 +60,11 @@ public class MaintenanceController {
     @PostMapping("/games/lookup/run")
     public GameLookupService.LookupReport runGameLookup() {
         return maintenanceWebService.runGameLookup();
+    }
+
+    @PostMapping("/content-orphans/run")
+    public ContentOrphanService.OrphanReport runContentOrphans() {
+        return maintenanceWebService.runContentOrphans();
     }
 
     @GetMapping("/content-jobs")

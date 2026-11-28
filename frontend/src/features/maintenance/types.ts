@@ -55,3 +55,10 @@ export interface GameLookupRun {
     unknown: number;
     failed: number;
 }
+
+export interface ContentOrphanRun {
+    marked: number;
+    revived: number;
+    deletedItems: number;
+    deletedRevisions: number;
+}

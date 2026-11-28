@@ -1,24 +1,27 @@
 package notkirill.workshopmanager.item.personal;
 
 import notkirill.workshopmanager.exception.NotFoundException;
+import notkirill.workshopmanager.user.UserService;
+import notkirill.workshopmanager.user.permission.PermissionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PersonalItemService {
     private final ItemMetadataPersonalRepository repository;
+    private final UserService userService;
 
     @Autowired
-    public PersonalItemService(ItemMetadataPersonalRepository repository) {
+    public PersonalItemService(ItemMetadataPersonalRepository repository, UserService userService) {
         this.repository = repository;
+        this.userService = userService;
     }
 
     public ItemMetadataPersonal requireOwned(long userId, long personalId) {
@@ -68,7 +71,39 @@ public class PersonalItemService {
     }
 
     public boolean hasAutoBackupUsers(long internalId) {
-        return repository.existsByInternalMetadataIdAndAutoBackupTrue(internalId);
+        List<Long> userIds = repository.findAutoBackupUserIds(internalId);
+        return !userIds.isEmpty() && userService.anyHasPermission(userIds, PermissionEnum.CONTENT_IMPORT);
+    }
+
+    public List<Long> findKeeperIds(long internalId) {
+        return repository.findKeeperIds(internalId);
+    }
+
+    public List<Long> findKeptOf(long userId) {
+        return repository.findKeptInternalIdsOf(userId);
+    }
+
+    public Map<Long, List<Long>> findKeptPerUser() {
+        return repository.findByKeepBackupsTrue().stream()
+                .collect(Collectors.groupingBy(ItemMetadataPersonal::getUserId,
+                                               Collectors.mapping(ItemMetadataPersonal::getInternalMetadataId,
+                                                                  Collectors.toList())));
+    }
+
+    public Set<Long> findKept(Collection<Long> internalIds) {
+        return internalIds.isEmpty() ? Set.of() : new HashSet<>(repository.findKeptInternalIds(internalIds));
+    }
+
+    public Map<Long, ItemUserCounts> countUsersAndKeepers(Collection<Long> internalIds) {
+        if (internalIds.isEmpty()) {
+            return Map.of();
+        }
+        return repository.countUsersAndKeepers(internalIds).stream()
+                .collect(Collectors.toMap(ItemUserCounts::internalId, Function.identity()));
+    }
+
+    public int disableAutoBackup(long internalId) {
+        return repository.disableAutoBackup(internalId);
     }
 
     public boolean isOnlyUser(long internalId) {

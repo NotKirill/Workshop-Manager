@@ -28,7 +28,34 @@ public interface ItemMetadataPersonalRepository extends JpaRepository<ItemMetada
 
     long countByUserId(long userId);
 
-    boolean existsByInternalMetadataIdAndAutoBackupTrue(long internalMetadataId);
+    @Query("SELECT p.userId FROM ItemMetadataPersonal p WHERE p.internalMetadataId = :internalId AND p.autoBackup")
+    List<Long> findAutoBackupUserIds(long internalId);
+
+    @Query("SELECT p.internalMetadataId FROM ItemMetadataPersonal p WHERE p.userId = :userId AND p.keepBackups")
+    List<Long> findKeptInternalIdsOf(long userId);
+
+    List<ItemMetadataPersonal> findByKeepBackupsTrue();
+
+    @Query("SELECT p.userId FROM ItemMetadataPersonal p WHERE p.internalMetadataId = :internalId AND p.keepBackups")
+    List<Long> findKeeperIds(long internalId);
+
+    @Query("""
+            SELECT DISTINCT p.internalMetadataId FROM ItemMetadataPersonal p
+            WHERE p.internalMetadataId IN :internalIds AND p.keepBackups
+            """)
+    List<Long> findKeptInternalIds(Collection<Long> internalIds);
+
+    @Query("""
+            SELECT new notkirill.workshopmanager.item.personal.ItemUserCounts(
+                p.internalMetadataId, COUNT(p), SUM(CASE WHEN p.keepBackups THEN 1L ELSE 0L END))
+            FROM ItemMetadataPersonal p WHERE p.internalMetadataId IN :internalIds GROUP BY p.internalMetadataId
+            """)
+    List<ItemUserCounts> countUsersAndKeepers(Collection<Long> internalIds);
+
+    @Transactional
+    @Modifying
+    @Query("UPDATE ItemMetadataPersonal p SET p.autoBackup = false WHERE p.internalMetadataId = :internalId")
+    int disableAutoBackup(long internalId);
 
     long countByInternalMetadataId(long internalMetadataId);
 

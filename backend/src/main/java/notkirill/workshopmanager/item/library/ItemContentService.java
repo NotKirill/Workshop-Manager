@@ -2,6 +2,7 @@ package notkirill.workshopmanager.item.library;
 
 import notkirill.workshopmanager.content.*;
 import notkirill.workshopmanager.content.models.ContentUpload;
+import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.item.personal.ItemMetadataPersonal;
@@ -25,13 +26,16 @@ public class ItemContentService {
     private final ContentRevisionService contentRevisionService;
     private final ContentDownloadService contentDownloadService;
     private final ContentUploadService contentUploadService;
+    private final ContentQuotaService quotaService;
+    private final ContentOrphanService orphanService;
 
     @Autowired
     public ItemContentService(PersonalItemService personalService, ItemInternalService internalService,
                               ContentService contentService, ContentJobService contentJobService,
                               ContentRevisionService contentRevisionService,
                               ContentDownloadService contentDownloadService,
-                              ContentUploadService contentUploadService) {
+                              ContentUploadService contentUploadService, ContentQuotaService quotaService,
+                              ContentOrphanService orphanService) {
         this.personalService = personalService;
         this.internalService = internalService;
         this.contentService = contentService;
@@ -39,21 +43,27 @@ public class ItemContentService {
         this.contentRevisionService = contentRevisionService;
         this.contentDownloadService = contentDownloadService;
         this.contentUploadService = contentUploadService;
+        this.quotaService = quotaService;
+        this.orphanService = orphanService;
     }
 
     public int requestBackup(long userId, Collection<Long> personalIds) {
         List<ItemMetadataPersonal> personals = personalService.requireOwnedAll(userId, personalIds);
         Map<Long, ItemMetadataInternal> internals = internalService.findAll(
                 personals.stream().map(ItemMetadataPersonal::getInternalMetadataId).toList());
-        int requested = 0;
-        for (ItemMetadataPersonal personal : personals) {
-            ItemMetadataInternal internal = internals.get(personal.getInternalMetadataId());
-            if (internal == null || !internalService.supportsBackup(internal)) {
-                continue;
-            }
-            contentJobService.requestBackup(internal.getId(), userId);
-            requested++;
+        List<ItemMetadataPersonal> backedUp = personals.stream()
+                .filter(personal -> supportsBackup(internals.get(personal.getInternalMetadataId())))
+                .toList();
+        if (!backedUp.isEmpty()) {
+            quotaService.requireUnderQuota(userId);
         }
+        backedUp.forEach(personal -> personal.setKeepBackups(true));
+        personalService.saveAll(backedUp);
+        for (ItemMetadataPersonal personal : backedUp) {
+            orphanService.revive(personal.getInternalMetadataId());
+            contentJobService.requestBackup(personal.getInternalMetadataId(), userId);
+        }
+        int requested = backedUp.size();
         if (requested == 0 && personals.size() == 1) {
             throw new BadRequestException(
                     "BACKUP_NOT_SUPPORTED",
@@ -61,6 +71,23 @@ public class ItemContentService {
             );
         }
         return requested;
+    }
+
+    public void setKeepBackups(long userId, long personalId, boolean keepBackups) {
+        ItemMetadataPersonal personal = personalService.requireOwned(userId, personalId);
+        if (keepBackups == personal.isKeepBackups()) {
+            return;
+        }
+        if (keepBackups) {
+            quotaService.requireUnderQuota(userId);
+        }
+        personal.setKeepBackups(keepBackups);
+        personalService.save(personal);
+        if (keepBackups) {
+            orphanService.revive(personal.getInternalMetadataId());
+        } else {
+            orphanService.onDropped(personal.getInternalMetadataId(), userId);
+        }
     }
 
     public ContentService.Summary getSummary(long userId, long personalId) {
@@ -125,5 +152,9 @@ public class ItemContentService {
                     "Other users rely on these backups; only content managers can change them"
             );
         }
+    }
+
+    private boolean supportsBackup(ItemMetadataInternal internal) {
+        return internal != null && internalService.supportsBackup(internal);
     }
 }

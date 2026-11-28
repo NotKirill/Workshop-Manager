@@ -70,7 +70,7 @@ export interface ContentJobInfo {
 }
 
 export type ContentJobError = "DOWNLOAD_UNAVAILABLE" | "NOT_DOWNLOADABLE" | "DOWNLOAD_TIMEOUT" | "DOWNLOAD_FAILED"
-    | "INTERNAL_ERROR";
+    | "BACKUP_TOO_LARGE" | "QUOTA_EXCEEDED" | "INTERNAL_ERROR";
 
 export interface ContentSummary {
     max_revisions: number;
@@ -132,6 +132,7 @@ export interface ItemDetail {
         description: string | null;
         user_commentary: string | null;
         auto_backup: boolean;
+        keep_backups: boolean;
         time_registered: string;
         dependencies_need_review: boolean | null;
     };

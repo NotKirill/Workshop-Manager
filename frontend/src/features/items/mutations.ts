@@ -8,6 +8,7 @@ import {itemQueryKey, itemsQueryKey} from "@/features/items/queries.ts";
 import {uploadResumable} from "@/features/items/resumableUpload.ts";
 import type {ItemDetail, LocalItemRequest, RelationType, UpdateItemRequest} from "@/features/items/types.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
+import {myStorageQueryKey} from "@/features/users/queries.ts";
 import {notifyError} from "@/lib/notify.ts";
 
 const invalidateItem = (id: number) => void queryClient.invalidateQueries({queryKey: itemQueryKey(id)});
@@ -176,6 +177,24 @@ export const useDeleteAllContent = (id: number) =>
     useMutation({
         mutationFn: () => itemsApi.deleteAllContent(id),
         onSuccess: () => invalidateItemAndLists(id),
+        onError: error => notifyError(error),
+    });
+
+export const useSetKeepBackups = (id: number) =>
+    useMutation({
+        mutationFn: (keepBackups: boolean) => itemsApi.setKeepBackups(id, keepBackups),
+        onSuccess: (_, keepBackups) => {
+            queryClient.setQueryData<ItemDetail>(itemQueryKey(id), item => item && {
+                ...item,
+                personal: {
+                    ...item.personal,
+                    keep_backups: keepBackups,
+                    auto_backup: keepBackups && item.personal.auto_backup,
+                },
+            });
+            invalidateItemLists();
+            void queryClient.invalidateQueries({queryKey: myStorageQueryKey});
+        },
         onError: error => notifyError(error),
     });
 

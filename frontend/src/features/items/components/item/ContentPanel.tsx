@@ -3,6 +3,7 @@ import {
     Badge,
     Box,
     Button,
+    Checkbox,
     HStack,
     IconButton,
     Input,
@@ -19,9 +20,12 @@ import {
     useDeleteRevision,
     useDownloadRevision,
     useRequestBackup,
+    useSetKeepBackups,
     useSetMaxRevisions,
 } from "@/features/items/mutations.ts";
 import {cancelUpload, type RunningUpload, startUpload, useRunningUpload} from "@/features/items/uploads.ts";
+import {useServerSettings} from "@/features/settings/queries.ts";
+import {useMyStorage} from "@/features/users/queries.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 import {formatBytes, formatDate} from "@/lib/format.ts";
 import {notifyInfo, notifySuccess} from "@/lib/notify.ts";
@@ -33,6 +37,8 @@ const jobErrorMessages: Record<ContentJobError, string> = {
     NOT_DOWNLOADABLE: "the source does not allow downloading this item (e.g. the game must be owned)",
     DOWNLOAD_TIMEOUT: "the download took too long",
     DOWNLOAD_FAILED: "the download failed",
+    BACKUP_TOO_LARGE: "the backup is larger than this server allows",
+    QUOTA_EXCEEDED: "the backup storage of everyone keeping this item is full",
     INTERNAL_ERROR: "an internal error happened, an administrator can see the details",
 };
 
@@ -84,6 +90,10 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
     const deleteRevision = useDeleteRevision(item.id);
     const deleteAll = useDeleteAllContent(item.id);
     const saveMax = useSetMaxRevisions(item.id);
+    const keep = useSetKeepBackups(item.id);
+    const storage = useMyStorage();
+    const {data: settings} = useServerSettings();
+    const autoBackupEnabled = settings?.auto_backup_enabled ?? false;
 
     return (
         <Stack gap="4">
@@ -94,8 +104,9 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                     </Text>
                 ) : (
                     <Text textStyle="hint">
-                        Automatic backups: <b>{item.personal.auto_backup ? "on" : "off"}</b>. Backups downloaded from
-                        the source are shared with everyone who has this item; your uploads are visible only to you.
+                        {autoBackupEnabled && <>Automatic backups: <b>{item.personal.auto_backup ? "on" : "off"}</b>. </>}
+                        Backups downloaded from the source are shared with everyone who has this item; your uploads
+                        are visible only to you.
                     </Text>
                 )}
                 <HStack>
@@ -122,6 +133,23 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                         </>
                     )}
                 </HStack>
+            </HStack>
+
+            <HStack justify="space-between" wrap="wrap" gap="2">
+                {item.modspace !== "LOCAL" && (
+                    <Checkbox.Root size="sm" disabled={!mayWrite}
+                                   checked={keep.isPending ? keep.variables : item.personal.keep_backups}
+                                   onCheckedChange={event => !keep.isPending && keep.mutate(event.checked === true)}>
+                        <Checkbox.HiddenInput/>
+                        <Checkbox.Control/>
+                        <Checkbox.Label>Keep the shared backups (they count towards your storage)</Checkbox.Label>
+                    </Checkbox.Root>
+                )}
+                {storage.data && (
+                    <Text textStyle="hint" color={storage.data.used_bytes >= storage.data.quota_bytes ? "fg.error" : undefined}>
+                        Your backup storage: {formatBytes(storage.data.used_bytes)} of {formatBytes(storage.data.quota_bytes)}
+                    </Text>
+                )}
             </HStack>
 
             {!canBackup && item.modspace !== "LOCAL" && (
@@ -218,7 +246,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                 <HStack justify="space-between" wrap="wrap" gap="3">
                     <HStack>
                         <Text fontSize="sm">Keep last</Text>
-                        <NumberInput.Root size="xs" w="20" min={1} max={50} value={maxRevisions}
+                        <NumberInput.Root size="xs" w="20" min={1} max={settings?.max_revisions_limit} value={maxRevisions}
                                           onValueChange={event => setMaxRevisions(event.value)}>
                             <NumberInput.Control/>
                             <NumberInput.Input/>

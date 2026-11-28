@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.item.web;
 
+import notkirill.workshopmanager.content.ContentQuotaService;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.item.library.ItemCommandService;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
@@ -21,16 +22,18 @@ public class ItemWebService {
     private final ItemDetailService detailService;
     private final ItemRegistrationService registrationService;
     private final PersonalItemService personalService;
+    private final ContentQuotaService quotaService;
 
     @Autowired
     public ItemWebService(ItemQueryService queryService, ItemCommandService commandService,
                           ItemDetailService detailService, ItemRegistrationService registrationService,
-                          PersonalItemService personalService) {
+                          PersonalItemService personalService, ContentQuotaService quotaService) {
         this.queryService = queryService;
         this.commandService = commandService;
         this.detailService = detailService;
         this.registrationService = registrationService;
         this.personalService = personalService;
+        this.quotaService = quotaService;
     }
 
     private static boolean canManageContent(UserPrincipal principal) {
@@ -63,7 +66,7 @@ public class ItemWebService {
     }
 
     public RegistrationResponse registerExternal(ExternalItemRegisteringRequest request, UserPrincipal principal) {
-        requireAutoBackupAllowed(request.autoBackup(), principal);
+        requireBackupStart(request.autoBackup(), principal);
         return toResponse(registrationService.registerExternal(principal.getUserId(), request));
     }
 
@@ -76,7 +79,7 @@ public class ItemWebService {
         var personal = personalService.requireOwned(principal.getUserId(), id);
         boolean autoBackup = request != null && request.autoBackup() != null ? request.autoBackup()
                 : personal.isAutoBackup();
-        requireAutoBackupAllowed(autoBackup, principal);
+        requireBackupStart(autoBackup, principal);
         return toResponse(registrationService.registerDependencies(principal.getUserId(), List.of(id), autoBackup));
     }
 
@@ -91,7 +94,7 @@ public class ItemWebService {
 
     public ItemDetailResponse update(long id, UpdateItemRequest request, UserPrincipal principal) {
         if (personalService.requireOwned(principal.getUserId(), id).isAutoBackup() != request.autoBackup()) {
-            requireAutoBackupAllowed(request.autoBackup(), principal);
+            requireBackupStart(request.autoBackup(), principal);
         }
         commandService.update(principal.getUserId(), id, request);
         return getItem(id, principal);
@@ -110,11 +113,18 @@ public class ItemWebService {
     }
 
     public BulkResultResponse setAutoBackup(BulkAutoBackupRequest request, UserPrincipal principal) {
-        requireAutoBackupAllowed(request.autoBackup(), principal);
+        requireBackupStart(request.autoBackup(), principal);
         return new BulkResultResponse(commandService.setAutoBackup(
                 principal.getUserId(), request.itemIds(),
                 request.autoBackup()
         ));
+    }
+
+    private void requireBackupStart(boolean autoBackup, UserPrincipal principal) {
+        requireAutoBackupAllowed(autoBackup, principal);
+        if (autoBackup) {
+            quotaService.requireUnderQuota(principal.getUserId());
+        }
     }
 
     private RegistrationResponse toResponse(List<RegistrationResult> results) {

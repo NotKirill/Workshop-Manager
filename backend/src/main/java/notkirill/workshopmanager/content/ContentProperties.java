@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.content;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import notkirill.workshopmanager.scheduler.ValidQuartzCron;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -19,9 +20,11 @@ public record ContentProperties(
         @Name("download-link-ttl") Duration downloadLinkTtl,
         @Name("default-max-revisions") Short defaultMaxRevisions,
         @Name("housekeeping-cron") @ValidQuartzCron String housekeepingCron,
+        @Name("auto-backup-enabled") Boolean autoBackupEnabled,
 
         @Name("jobs") @DefaultValue @Valid Jobs jobs,
-        @Name("uploads") @DefaultValue @Valid Uploads uploads
+        @Name("uploads") @DefaultValue @Valid Uploads uploads,
+        @Name("limits") @DefaultValue @Valid Limits limits
 ) {
     public static final String CONF_PATH = "application.content";
 
@@ -34,6 +37,9 @@ public record ContentProperties(
         }
         if (downloadLinkTtl == null) {
             downloadLinkTtl = Duration.ofMinutes(10);
+        }
+        if (autoBackupEnabled == null) {
+            autoBackupEnabled = true;
         }
         if (tempDir == null) {
             tempDir = Path.of(System.getProperty("java.io.tmpdir"), "workshop-manager", "content");
@@ -75,6 +81,13 @@ public record ContentProperties(
             @Name("max-size") @NotNull DataSize maxSize,
             @Name("chunk-size") @NotNull DataSize chunkSize,
             @Name("expiry") @NotNull Duration expiry
+    ) {
+    }
+
+    public record Limits(
+            @Name("max-backup-size") @NotNull DataSize maxBackupSize,
+            @Name("max-revisions") @NotNull @Min(1) Short maxRevisions,
+            @Name("default-user-quota") @NotNull DataSize defaultUserQuota
     ) {
     }
 }

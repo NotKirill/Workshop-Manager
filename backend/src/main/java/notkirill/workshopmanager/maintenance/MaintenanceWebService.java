@@ -4,6 +4,7 @@ import notkirill.workshopmanager.author.refresh.AuthorRefreshService;
 import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.content.enums.ContentJobStatus;
 import notkirill.workshopmanager.content.models.ContentJob;
+import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.content.worker.ContentJobProcessor;
 import notkirill.workshopmanager.game.lookup.GameLookupService;
 import notkirill.workshopmanager.item.lifecycle.ItemCleanupService;
@@ -36,13 +37,15 @@ public class MaintenanceWebService {
     private final AuthorRefreshService authorRefreshService;
     private final GameLookupService gameLookupService;
     private final MediaSourceSyncService mediaSourceSyncService;
+    private final ContentOrphanService contentOrphanService;
 
     @Autowired
     public MaintenanceWebService(ItemProjectionService projectionService, ContentJobProcessor contentJobProcessor,
                                  ContentJobService contentJobService, ItemCleanupService cleanupService,
                                  ItemLifecycleService lifecycleService, ItemSyncService syncService,
                                  SteamProperties steamProperties, AuthorRefreshService authorRefreshService,
-                                 GameLookupService gameLookupService, MediaSourceSyncService mediaSourceSyncService) {
+                                 GameLookupService gameLookupService, MediaSourceSyncService mediaSourceSyncService,
+                                 ContentOrphanService contentOrphanService) {
         this.projectionService = projectionService;
         this.contentJobProcessor = contentJobProcessor;
         this.contentJobService = contentJobService;
@@ -53,6 +56,7 @@ public class MaintenanceWebService {
         this.authorRefreshService = authorRefreshService;
         this.gameLookupService = gameLookupService;
         this.mediaSourceSyncService = mediaSourceSyncService;
+        this.contentOrphanService = contentOrphanService;
     }
 
     private static FailedCleanupResponse toCleanupResponse(ItemCleanupService.FailedItem failed) {
@@ -99,6 +103,10 @@ public class MaintenanceWebService {
 
     public GameLookupService.LookupReport runGameLookup() {
         return gameLookupService.lookUpQueued();
+    }
+
+    public ContentOrphanService.OrphanReport runContentOrphans() {
+        return contentOrphanService.run();
     }
 
     public List<ContentJobResponse> contentJobs(List<ContentJobStatus> statuses) {

@@ -43,6 +43,10 @@ public class ItemMetadataPersonal {
     private boolean autoBackup;
 
     @NotNull
+    @Column(name = "keep_backups", nullable = false)
+    private boolean keepBackups;
+
+    @NotNull
     @Column(name = "time_registered", nullable = false, updatable = false)
     @CreatedDate
     private OffsetDateTime timeRegistered;
@@ -63,6 +67,7 @@ public class ItemMetadataPersonal {
         this.description = description;
         this.userCommentary = userCommentary;
         this.autoBackup = autoBackup;
+        this.keepBackups = autoBackup;
     }
 
     public long getId() {
@@ -123,6 +128,20 @@ public class ItemMetadataPersonal {
 
     public void setAutoBackup(boolean autoBackup) {
         this.autoBackup = autoBackup;
+        if (autoBackup) {
+            this.keepBackups = true;
+        }
+    }
+
+    public boolean isKeepBackups() {
+        return keepBackups;
+    }
+
+    public void setKeepBackups(boolean keepBackups) {
+        this.keepBackups = keepBackups;
+        if (!keepBackups) {
+            this.autoBackup = false;
+        }
     }
 
     public Boolean getDependenciesNeedReview() {
