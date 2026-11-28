@@ -90,6 +90,7 @@ export interface MediaEntry {
     sort_order: number;
     owned: boolean;
     hidden: boolean;
+    shadowed: boolean;
 }
 
 export interface SteamDetails {

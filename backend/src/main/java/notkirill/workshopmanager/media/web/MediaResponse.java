@@ -15,6 +15,7 @@ public record MediaResponse(
         @JsonProperty("purpose") String purpose,
         @JsonProperty("sort_order") int sortOrder,
         @JsonProperty("owned") boolean owned,
-        @JsonProperty("hidden") boolean hidden
+        @JsonProperty("hidden") boolean hidden,
+        @JsonProperty("shadowed") boolean shadowed
 ) {
 }

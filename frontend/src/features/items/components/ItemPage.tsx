@@ -58,7 +58,7 @@ export const ItemPage = () => {
 
     const isLocal = item.modspace === "LOCAL";
     const backupCount = item.content.summary.revisions.length;
-    const mediaCount = item.media.filter(media => !media.hidden).length;
+    const mediaCount = item.media.filter(media => !media.hidden && !media.shadowed).length;
 
     return (
         <Container maxW="7xl" py="6">

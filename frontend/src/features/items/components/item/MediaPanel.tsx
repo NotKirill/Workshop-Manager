@@ -1,6 +1,21 @@
-import {AspectRatio, Badge, Box, Button, chakra, Grid, HStack, IconButton, Image, Input, Stack, Text} from "@chakra-ui/react";
+import {
+    AspectRatio,
+    Badge,
+    Box,
+    Button,
+    chakra,
+    Grid,
+    HStack,
+    IconButton,
+    Image,
+    Input,
+    Menu,
+    Portal,
+    Stack,
+    Text
+} from "@chakra-ui/react";
 import {type ReactNode, useRef, useState} from "react";
-import {FiEye, FiEyeOff, FiImage, FiLink, FiStar, FiTrash2} from "react-icons/fi";
+import {FiExternalLink, FiEye, FiEyeOff, FiImage, FiLink, FiMoreHorizontal, FiTrash2} from "react-icons/fi";
 import {
     useAddEmbed,
     useAddMediaLink,
@@ -10,7 +25,8 @@ import {
 } from "@/features/items/mutations.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
-import {MEDIA_PURPOSES} from "@/features/items/mediaPurposes.ts";
+import {IMAGE_FILE_TYPES, MEDIA_PURPOSES} from "@/features/items/mediaPurposes.ts";
+import {PreviewPicker} from "@/features/items/components/item/PreviewPicker.tsx";
 import type {ItemDetail, MediaEntry} from "@/features/items/types.ts";
 
 const Embed = ({url, title}: { url: string; title: string }) => (
@@ -19,7 +35,7 @@ const Embed = ({url, title}: { url: string; title: string }) => (
     </AspectRatio>
 );
 
-const MediaTile = ({media, actions}: { media: MediaEntry; actions?: ReactNode }) => (
+const MediaTile = ({media, badges, actions}: { media: MediaEntry; badges: ReactNode; actions?: ReactNode }) => (
     <Box position="relative" opacity={media.hidden ? 0.5 : 1}>
         {media.type === "FILE" && media.url ? (
             <a href={media.url} target="_blank" rel="noopener noreferrer">
@@ -29,20 +45,59 @@ const MediaTile = ({media, actions}: { media: MediaEntry; actions?: ReactNode })
         ) : media.url ? (
             <Embed url={media.url} title={media.provider ?? "embed"}/>
         ) : null}
-        <Badge position="absolute" top="2" left="2" variant="solid" colorPalette={media.owned ? "blue" : "gray"}>
-            {media.owned ? "Yours" : "Source"}
-        </Badge>
+        <HStack position="absolute" top="2" left="2" gap="1">{badges}</HStack>
         {actions && <HStack position="absolute" top="2" right="2" gap="1">{actions}</HStack>}
     </Box>
+);
+
+const OwnerBadge = ({media}: { media: MediaEntry }) => (
+    <Badge variant="solid" colorPalette={media.owned ? "blue" : "gray"}>{media.owned ? "Yours" : "Source"}</Badge>
 );
 
 const MediaGrid = ({children}: { children: ReactNode }) => (
     <Grid templateColumns="repeat(auto-fill, minmax(260px, 1fr))" gap="3">{children}</Grid>
 );
 
+const TileMenu = ({media, canSetPreview, onSetPreview, onRemoveOrHide}: {
+    media: MediaEntry;
+    canSetPreview: boolean;
+    onSetPreview: () => void;
+    onRemoveOrHide: () => void;
+}) => (
+    <Menu.Root positioning={{placement: "bottom-end"}}>
+        <Menu.Trigger asChild>
+            <IconButton aria-label="Media actions" size="xs" variant="solid"><FiMoreHorizontal/></IconButton>
+        </Menu.Trigger>
+        <Portal>
+            <Menu.Positioner>
+                <Menu.Content>
+                    {canSetPreview && (
+                        <Menu.Item value="preview" onClick={onSetPreview}><FiImage/> Set as preview</Menu.Item>
+                    )}
+                    {media.type === "FILE" && media.url && (
+                        <Menu.Item value="open" asChild>
+                            <a href={media.url} target="_blank" rel="noopener noreferrer">
+                                <FiExternalLink/> Open full size
+                            </a>
+                        </Menu.Item>
+                    )}
+                    {media.owned ? (
+                        <Menu.Item value="remove" color="fg.error" onClick={onRemoveOrHide}>
+                            <FiTrash2/> Remove
+                        </Menu.Item>
+                    ) : (
+                        <Menu.Item value="hide" onClick={onRemoveOrHide}><FiEyeOff/> Hide for me</Menu.Item>
+                    )}
+                </Menu.Content>
+            </Menu.Positioner>
+        </Portal>
+    </Menu.Root>
+);
+
 export const MediaPanel = ({item}: { item: ItemDetail }) => {
     const fileInput = useRef<HTMLInputElement>(null);
     const [embedUrl, setEmbedUrl] = useState("");
+    const [picking, setPicking] = useState(false);
     const can = usePermissions();
     const canWrite = can("ITEMS_WRITE");
 
@@ -52,22 +107,27 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
     const setHidden = useSetMediaHidden(item.id);
     const remove = useDeleteMedia(item.id);
 
-    const preview = item.media.find(media => media.purpose === MEDIA_PURPOSES.PREVIEW && !media.hidden);
+    const ownPreview = item.media.find(media => media.purpose === MEDIA_PURPOSES.PREVIEW && media.owned);
+    const sourcePreview = item.media.find(media => media.purpose === MEDIA_PURPOSES.PREVIEW && !media.owned);
+    const preview = ownPreview ?? (sourcePreview && !sourcePreview.hidden ? sourcePreview : undefined);
     const showcase = item.media.filter(media => media.purpose === MEDIA_PURPOSES.SHOWCASE && !media.hidden);
-    const hidden = item.media.filter(media => media.hidden);
+    const hidden = item.media.filter(media => media.hidden && !media.shadowed);
+    const candidates = [sourcePreview, ownPreview, ...showcase]
+        .filter((media): media is MediaEntry => media?.type === "FILE" && !!media.url)
+        .filter((media, index, all) => all.findIndex(other => other.media_item_id === media.media_item_id) === index);
 
-    // Own links are removed; source links are only hidden for this user
-    const removeOrHide = (media: MediaEntry, label: string) => media.owned ? (
-        <IconButton aria-label={label} size="xs" colorPalette="red" variant="solid"
-                    onClick={() => remove.mutate(media.id)}>
-            <FiTrash2/>
-        </IconButton>
-    ) : (
-        <IconButton aria-label="Hide for me" size="xs" variant="solid"
-                    onClick={() => setHidden.mutate({linkId: media.id, hidden: true})}>
-            <FiEyeOff/>
-        </IconButton>
-    );
+    const removeOrHide = (media: MediaEntry) => media.owned
+        ? remove.mutate(media.id)
+        : setHidden.mutate({linkId: media.id, hidden: true});
+
+    const restoreSourcePreview = () => {
+        if (!sourcePreview) return;
+        const unhide = () => {
+            if (sourcePreview.hidden) setHidden.mutate({linkId: sourcePreview.id, hidden: false});
+        };
+        if (ownPreview) remove.mutate(ownPreview.id, {onSuccess: unhide});
+        else unhide();
+    };
 
     return (
         <Stack gap="6">
@@ -75,11 +135,33 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                 <Text fontWeight="semibold" mb="2">Preview</Text>
                 {preview ? (
                     <MediaGrid>
-                        <MediaTile media={preview}
-                                   actions={canWrite && removeOrHide(preview, "Remove my preview")}/>
+                        <MediaTile media={preview} badges={
+                            <Badge variant="solid" colorPalette={preview.owned ? "blue" : "gray"}>
+                                {preview.owned ? "Your choice" : "From modspace"}
+                            </Badge>
+                        }/>
                     </MediaGrid>
                 ) : (
-                    <Text textStyle="hint">No preview. Use an image of the showcase as preview.</Text>
+                    <Text textStyle="hint">No preview.</Text>
+                )}
+                {canWrite && (
+                    <HStack mt="2" gap="2" wrap="wrap">
+                        <Button size="xs" variant="outline" onClick={() => setPicking(true)}>
+                            <FiImage/> {preview ? "Change…" : "Choose…"}
+                        </Button>
+                        {sourcePreview && (ownPreview !== undefined || sourcePreview.hidden) && (
+                            <Button size="xs" variant="ghost" loading={remove.isPending || setHidden.isPending}
+                                    onClick={restoreSourcePreview}>
+                                Use modspace preview
+                            </Button>
+                        )}
+                        {preview && !preview.owned && (
+                            <Button size="xs" variant="ghost" loading={setHidden.isPending}
+                                    onClick={() => setHidden.mutate({linkId: preview.id, hidden: true})}>
+                                <FiEyeOff/> Hide preview
+                            </Button>
+                        )}
+                    </HStack>
                 )}
             </Box>
 
@@ -89,7 +171,7 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                     {can("MEDIA_UPLOAD") && (
                         <HStack>
                             <Input ref={fileInput} type="file" display="none"
-                                   accept="image/png,image/jpeg,image/gif,image/webp,image/avif" onChange={event => {
+                                   accept={IMAGE_FILE_TYPES} onChange={event => {
                                 const file = event.target.files?.[0];
                                 if (file) upload.mutate({file, purpose: MEDIA_PURPOSES.SHOWCASE},
                                     {onSuccess: () => notifySuccess("Image added")});
@@ -113,20 +195,20 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                 </HStack>}
                 {showcase.length === 0 && <Text textStyle="hint">No media added yet.</Text>}
                 <MediaGrid>
-                    {showcase.map(media => (
-                        <MediaTile key={media.id} media={media} actions={canWrite && <>
-                            {media.type === "FILE" && preview?.media_item_id !== media.media_item_id && (
-                                <IconButton aria-label="Use as preview" size="xs" variant="solid"
-                                            loading={makePreview.isPending
-                                                && makePreview.variables.mediaItemId === media.media_item_id}
-                                            onClick={() => makePreview.mutate(
-                                                {mediaItemId: media.media_item_id, purpose: MEDIA_PURPOSES.PREVIEW})}>
-                                    <FiStar/>
-                                </IconButton>
-                            )}
-                            {removeOrHide(media, "Remove media")}
-                        </>}/>
-                    ))}
+                    {showcase.map(media => {
+                        const isPreview = preview?.media_item_id === media.media_item_id;
+                        return (
+                            <MediaTile key={media.id} media={media} badges={<>
+                                <OwnerBadge media={media}/>
+                                {isPreview && <Badge variant="solid" colorPalette="green">Preview</Badge>}
+                            </>} actions={canWrite && (
+                                <TileMenu media={media} canSetPreview={media.type === "FILE" && !isPreview}
+                                          onSetPreview={() => makePreview.mutate(
+                                              {mediaItemId: media.media_item_id, purpose: MEDIA_PURPOSES.PREVIEW})}
+                                          onRemoveOrHide={() => removeOrHide(media)}/>
+                            )}/>
+                        );
+                    })}
                 </MediaGrid>
             </Box>
 
@@ -135,15 +217,22 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                     <Text fontWeight="semibold" mb="2">Hidden for me</Text>
                     <MediaGrid>
                         {hidden.map(media => (
-                            <MediaTile key={media.id} media={media} actions={canWrite && (
-                                <IconButton aria-label="Show again" size="xs" variant="solid"
-                                            onClick={() => setHidden.mutate({linkId: media.id, hidden: false})}>
-                                    <FiEye/>
-                                </IconButton>
-                            )}/>
+                            <MediaTile key={media.id} media={media} badges={<OwnerBadge media={media}/>}
+                                       actions={canWrite && (
+                                           <IconButton aria-label="Show again" size="xs" variant="solid"
+                                                       onClick={() => setHidden.mutate({linkId: media.id, hidden: false})}>
+                                               <FiEye/>
+                                           </IconButton>
+                                       )}/>
                         ))}
                     </MediaGrid>
                 </Box>
+            )}
+
+            {picking && (
+                <PreviewPicker item={item} open={picking} onOpenChange={setPicking} candidates={candidates}
+                               currentId={preview?.media_item_id} sourcePreview={sourcePreview}
+                               onUseSource={restoreSourcePreview}/>
             )}
         </Stack>
     );

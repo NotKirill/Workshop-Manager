@@ -21,7 +21,8 @@ public class MediaResponseMapper {
                 entry.link().getPurpose(),
                 entry.sortOrder(),
                 entry.link().getOwnerUserId() != null,
-                entry.hidden()
+                entry.hidden(),
+                entry.shadowed()
         );
     }
 }

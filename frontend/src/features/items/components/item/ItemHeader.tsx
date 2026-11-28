@@ -21,7 +21,7 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
     const sourceUrl = itemUrl(item.modspace, item.original_id);
     const backupCount = item.content.summary.revisions.length;
     const preview = item.media.find(media => media.purpose === MEDIA_PURPOSES.PREVIEW && !media.hidden
-        && media.type === "FILE");
+        && !media.shadowed && media.type === "FILE");
 
     return (
         <Card.Root overflow="hidden">

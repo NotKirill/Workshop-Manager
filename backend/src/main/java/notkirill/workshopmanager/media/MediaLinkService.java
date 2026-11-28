@@ -46,14 +46,14 @@ public class MediaLinkService {
         List<VisibleLink> entries = new ArrayList<>();
         for (MediaLink link : links) {
             if (link.getOwnerUserId() != null) {
-                entries.add(new VisibleLink(link, link.getSortOrder(), false));
-            } else if (!ownSinglePurposes.contains(link.getPurpose())) {
+                entries.add(new VisibleLink(link, link.getSortOrder(), false, false));
+            } else {
                 MediaLinkOverride override = overrides.get(link.getId());
                 boolean hidden = override != null && override.isHidden();
                 int sortOrder = override != null && override.getSortOrder() != null
                         ? override.getSortOrder()
                         : link.getSortOrder();
-                entries.add(new VisibleLink(link, sortOrder, hidden));
+                entries.add(new VisibleLink(link, sortOrder, hidden, ownSinglePurposes.contains(link.getPurpose())));
             }
         }
         entries.sort(Comparator.comparingInt(VisibleLink::sortOrder).thenComparingLong(entry -> entry.link().getId()));
@@ -72,7 +72,7 @@ public class MediaLinkService {
         if (MediaPurposes.isSingle(purpose)) {
             removeOtherOwnLinks(userId, entity, entityId, purpose, link.getId());
         }
-        return new VisibleLink(link, sortOrder, false);
+        return new VisibleLink(link, sortOrder, false, false);
     }
 
     @Transactional
