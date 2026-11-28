@@ -100,6 +100,7 @@ public class SteamSourceMediaProvider implements SourceMediaProvider {
         if (previews == null || !previews.isArray()) {
             return media;
         }
+        boolean previewMissing = previewUrl == null;
         int position = 0;
         for (JsonNode node : previews) {
             position++;
@@ -110,8 +111,13 @@ public class SteamSourceMediaProvider implements SourceMediaProvider {
             String key = "previews/" + id;
             int sortOrder = node.path("sortorder").asInt(position);
             Optional<SourceMedia> entry = switch (node.path("preview_type").asInt(-1)) {
-                case PREVIEW_IMAGE -> Optional.ofNullable(SteamJsonUtil.text(node, "url"))
-                        .flatMap(url -> file(key, MediaPurposes.SHOWCASE, sortOrder, url));
+                case PREVIEW_IMAGE -> {
+                    String purpose = previewMissing ? MediaPurposes.PREVIEW : MediaPurposes.SHOWCASE;
+                    Optional<SourceMedia> image = Optional.ofNullable(SteamJsonUtil.text(node, "url"))
+                            .flatMap(url -> file(key, purpose, sortOrder, url));
+                    previewMissing &= image.isEmpty();
+                    yield image;
+                }
                 case PREVIEW_YOUTUBE -> embed(
                         key, sortOrder, MediaProvider.YOUTUBE,
                         SteamJsonUtil.text(node, "youtubevideoid"), YOUTUBE_ID

@@ -3,6 +3,7 @@ package notkirill.workshopmanager.item.shared;
 import notkirill.workshopmanager.common.DatabaseLocks;
 import notkirill.workshopmanager.exception.NotFoundException;
 import notkirill.workshopmanager.game.models.GameMetadata;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.modspace.ModspaceType;
@@ -86,14 +87,20 @@ public class ItemInternalService {
     }
 
     @Transactional
-    public boolean markSynced(ItemMetadataInternal internal, OffsetDateTime sourceTimeUpdated, boolean hidden) {
+    public boolean markSynced(ItemMetadataInternal internal, OffsetDateTime sourceTimeUpdated, boolean hidden,
+                              ItemKind kind) {
         boolean changed = internal.getTimeSynced() != null
                 && !Objects.equals(internal.getTimeUpdated(), sourceTimeUpdated);
         internal.setTimeUpdated(sourceTimeUpdated);
         internal.setSourceStatus(hidden ? ItemSourceStatus.HIDDEN : ItemSourceStatus.AVAILABLE);
+        internal.setKind(kind);
         internal.setTimeSynced(OffsetDateTime.now(clock));
         repository.save(internal);
         return changed;
+    }
+
+    public boolean supportsBackup(ItemMetadataInternal internal) {
+        return internal.getSourceModspace() != ModspaceType.LOCAL && internal.getKind() != ItemKind.COLLECTION;
     }
 
     @Transactional

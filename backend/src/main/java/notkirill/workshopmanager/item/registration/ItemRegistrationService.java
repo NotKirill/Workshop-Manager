@@ -6,6 +6,7 @@ import notkirill.workshopmanager.exception.ApiException;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.game.GameService;
 import notkirill.workshopmanager.item.ItemProperties;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.item.lifecycle.ItemLifecycleService;
@@ -145,7 +146,9 @@ public class ItemRegistrationService {
             )) {
                 results.add(dependency);
                 if (dependency.personalId() != null) {
-                    relationService.linkDependency(userId, personalId, dependency.personalId());
+                    if (internal.getKind() != ItemKind.COLLECTION) {
+                        relationService.linkDependency(userId, personalId, dependency.personalId());
+                    }
                     added.add(dependency.personalId());
                 }
             }
@@ -194,10 +197,14 @@ public class ItemRegistrationService {
             List<Long> next = new ArrayList<>();
             while (!parents.isEmpty() && registered < properties.maxDependencyItems()) {
                 List<Parent> chunk = takeWithinLimit(parents, properties.maxDependencyItems() - registered);
+                Set<Long> collections = new HashSet<>();
+                chunk.stream().filter(Parent::collection).forEach(parent -> collections.add(parent.personalId()));
                 for (RegistrationResult dependency : registerDependenciesOf(userId, chunk, autoBackup)) {
                     results.add(dependency);
                     if (dependency.personalId() != null) {
-                        relationService.linkDependency(userId, dependency.dependencyOf(), dependency.personalId());
+                        if (!collections.contains(dependency.dependencyOf())) {
+                            relationService.linkDependency(userId, dependency.dependencyOf(), dependency.personalId());
+                        }
                         if (dependency.status() == Status.REGISTERED) {
                             registered++;
                         }
@@ -230,7 +237,10 @@ public class ItemRegistrationService {
             }
             List<String> dependencyIds = adapter.get().getDependencies(internal.getOriginalId());
             if (!dependencyIds.isEmpty()) {
-                parents.add(new Parent(personalId, internal.getSourceModspace(), dependencyIds));
+                parents.add(new Parent(
+                        personalId, internal.getSourceModspace(), dependencyIds,
+                        internal.getKind() == ItemKind.COLLECTION
+                ));
             }
         }
         return parents;
@@ -331,6 +341,7 @@ public class ItemRegistrationService {
         }
         String title = projectionService.find(internalId).map(ItemMetadataProjection::getTitle).orElse(null);
         String reason = unavailableReason(current.get().getSourceStatus() == ItemSourceStatus.UNAVAILABLE, title);
+        boolean backup = autoBackup && internalService.supportsBackup(current.get());
         try {
             Attachment attachment = transactionTemplate.execute(status -> {
                 lifecycleService.prepareForRegistration(internalId);
@@ -340,10 +351,10 @@ public class ItemRegistrationService {
                 }
                 return new Attachment(
                         personalService.save(
-                                new ItemMetadataPersonal(userId, internalId, null, null, null, autoBackup)), true
+                                new ItemMetadataPersonal(userId, internalId, null, null, null, backup)), true
                 );
             });
-            if (attachment.created() && autoBackup) {
+            if (attachment.created() && backup) {
                 contentJobService.requestBackup(internalId, userId);
             }
             return result(
@@ -373,7 +384,7 @@ public class ItemRegistrationService {
     private record Attachment(ItemMetadataPersonal personal, boolean created) {
     }
 
-    private record Parent(long personalId, ModspaceType modspace, List<String> dependencyIds) {
+    private record Parent(long personalId, ModspaceType modspace, List<String> dependencyIds, boolean collection) {
     }
 
     private record Resolved(Map<String, Long> internalIds, Set<String> fetched, @Nullable String fetchError) {

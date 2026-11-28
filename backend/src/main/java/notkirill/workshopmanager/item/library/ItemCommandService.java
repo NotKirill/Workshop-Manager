@@ -68,7 +68,7 @@ public class ItemCommandService {
         if (internal.getSourceModspace() == ModspaceType.LOCAL && title == null) {
             throw new BadRequestException("TITLE_REQUIRED", "Local items need a title (there is no original)");
         }
-        boolean autoBackup = request.autoBackup() && internal.getSourceModspace() != ModspaceType.LOCAL;
+        boolean autoBackup = request.autoBackup() && internalService.supportsBackup(internal);
         boolean turnedOn = autoBackup && !personal.isAutoBackup();
 
         personal.setTitle(title);
@@ -88,7 +88,7 @@ public class ItemCommandService {
         List<Long> backups = new ArrayList<>();
         for (ItemMetadataPersonal personal : personals) {
             ItemMetadataInternal internal = internals.get(personal.getInternalMetadataId());
-            boolean effective = autoBackup && internal != null && internal.getSourceModspace() != ModspaceType.LOCAL;
+            boolean effective = autoBackup && internal != null && internalService.supportsBackup(internal);
             if (effective && !personal.isAutoBackup()) {
                 backups.add(personal.getInternalMetadataId());
             }

@@ -19,11 +19,14 @@ public record SteamPublishedFile(
         OffsetDateTime timeCreated,
         OffsetDateTime timeUpdated,
         short visibility,
+        boolean collection,
         int subscriptions,
         int favorited,
         int lifetimeSubscriptions,
         int lifetimeFavorited,
         List<Tag> tags,
+        short numChildren,
+        JsonNode children,
         Details details
 ) {
     public static final int RESULT_OK = 1;
@@ -32,7 +35,15 @@ public record SteamPublishedFile(
     public static SteamPublishedFile unavailable(String publishedFileId, int result) {
         return new SteamPublishedFile(
                 publishedFileId, result, null, 0, 0, null, null, null, null, null, null,
-                (short) 0, 0, 0, 0, 0, List.of(), null
+                (short) 0, false, 0, 0, 0, 0, List.of(), (short) 0, null, null
+        );
+    }
+
+    public SteamPublishedFile asCollection(JsonNode members) {
+        return new SteamPublishedFile(
+                publishedFileId, result, creator, creatorAppId, consumerAppId, fileSize, previewUrl, title,
+                description, timeCreated, timeUpdated, visibility, true, subscriptions, favorited,
+                lifetimeSubscriptions, lifetimeFavorited, tags, (short) members.size(), members, details
         );
     }
 
@@ -51,9 +62,7 @@ public record SteamPublishedFile(
             String appName,
             String shortDescription,
             String previewFileSize,
-            short numChildren,
             JsonNode previews,
-            JsonNode children,
             JsonNode kvtags,
             Votes votes,
             boolean maybeInappropriateSex,

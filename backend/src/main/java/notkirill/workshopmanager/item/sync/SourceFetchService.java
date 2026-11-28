@@ -60,7 +60,8 @@ public class SourceFetchService {
                         source.timeCreated()
                 )
         );
-        boolean sourceChanged = internalService.markSynced(internal, source.timeUpdated(), source.hidden());
+        boolean sourceChanged = internalService.markSynced(
+                internal, source.timeUpdated(), source.hidden(), source.kind());
         return new SyncOutcome(
                 source.originalId(), SyncStatus.SYNCED, internalId, sourceChanged,
                 source.dependenciesChanged()

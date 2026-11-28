@@ -11,11 +11,10 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
@@ -23,6 +22,9 @@ import static notkirill.workshopmanager.modspace.steam.SteamJsonUtil.*;
 
 @Component
 public class SteamWorkshopClient {
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+    private static final int FILE_TYPE_COLLECTION = 2;
+
     private final SteamProperties properties;
     private final RestClient webApi;
 
@@ -36,7 +38,8 @@ public class SteamWorkshopClient {
     public List<SteamPublishedFile> getPublishedFileDetails(List<String> publishedFileIds) {
         List<SteamPublishedFile> result = new ArrayList<>();
         for (List<String> batch : batches(publishedFileIds)) {
-            result.addAll(properties.hasWebApiKey() ? getDetailsWithKey(batch) : getDetailsPublic(batch));
+            result.addAll(properties.hasWebApiKey() ? getDetailsWithKey(batch)
+                                  : withCollectionMembers(getDetailsPublic(batch)));
         }
         return result;
     }
@@ -70,27 +73,68 @@ public class SteamWorkshopClient {
     }
 
     private List<SteamPublishedFile> getDetailsPublic(List<String> ids) {
+        JsonNode root = postForm("/ISteamRemoteStorage/GetPublishedFileDetails/v1/", "itemcount", ids,
+                                 "GetPublishedFileDetails");
+        return parseDetails(
+                root.path("response").path("publishedfiledetails"), ids,
+                this::fromPublishedFileDetails
+        );
+    }
+
+    private List<SteamPublishedFile> withCollectionMembers(List<SteamPublishedFile> files) {
+        List<String> candidates = files.stream()
+                .filter(file -> file.isAvailable() && Long.valueOf(0).equals(file.fileSize()))
+                .map(SteamPublishedFile::publishedFileId)
+                .toList();
+        if (candidates.isEmpty()) {
+            return files;
+        }
+        Map<String, JsonNode> members = getCollectionMembers(candidates);
+        return files.stream()
+                .map(file -> members.containsKey(file.publishedFileId())
+                        ? file.asCollection(members.get(file.publishedFileId())) : file)
+                .toList();
+    }
+
+    private Map<String, JsonNode> getCollectionMembers(List<String> ids) {
+        JsonNode root = postForm("/ISteamRemoteStorage/GetCollectionDetails/v1/", "collectioncount", ids,
+                                 "GetCollectionDetails");
+        Map<String, JsonNode> members = new HashMap<>();
+        for (JsonNode node : root.path("response").path("collectiondetails")) {
+            String id = text(node, "publishedfileid");
+            if (id == null || node.path("result").asInt() != SteamPublishedFile.RESULT_OK) {
+                continue;
+            }
+            ArrayNode children = JSON_MAPPER.createArrayNode();
+            for (JsonNode child : node.path("children")) {
+                children.addObject()
+                        .put("publishedfileid", text(child, "publishedfileid"))
+                        .put("sortorder", child.path("sortorder").asInt())
+                        .put("file_type", child.path("filetype").asInt());
+            }
+            members.put(id, sortedChildren(children));
+        }
+        return members;
+    }
+
+    private JsonNode postForm(String path, String countField, List<String> ids, String operation) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("itemcount", String.valueOf(ids.size()));
+        form.add(countField, String.valueOf(ids.size()));
         for (int i = 0; i < ids.size(); i++) {
             form.add("publishedfileids[" + i + "]", ids.get(i));
         }
         String body;
         try {
             body = webApi.post()
-                    .uri("/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
+                    .uri(path)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
                     .retrieve()
                     .body(String.class);
         } catch (RestClientException e) {
-            throw failure("GetPublishedFileDetails", e);
+            throw failure(operation, e);
         }
-        JsonNode root = parse(body, "GetPublishedFileDetails");
-        return parseDetails(
-                root.path("response").path("publishedfiledetails"), ids,
-                this::fromPublishedFileDetails
-        );
+        return parse(body, operation);
     }
 
     private List<SteamPublishedFile> parseDetails(JsonNode details, List<String> requestedIds,
@@ -131,11 +175,14 @@ public class SteamWorkshopClient {
                 epoch(n.path("time_created").asLong(0)),
                 epoch(n.path("time_updated").asLong(0)),
                 (short) n.path("visibility").asInt(0),
+                false,
                 n.path("subscriptions").asInt(0),
                 n.path("favorited").asInt(0),
                 n.path("lifetime_subscriptions").asInt(0),
                 n.path("lifetime_favorited").asInt(0),
                 tags(n, false),
+                (short) 0,
+                null,
                 null
         );
     }
@@ -155,18 +202,19 @@ public class SteamWorkshopClient {
                 epoch(n.path("time_created").asLong(0)),
                 epoch(n.path("time_updated").asLong(0)),
                 (short) n.path("visibility").asInt(0),
+                n.path("file_type").asInt(0) == FILE_TYPE_COLLECTION,
                 n.path("subscriptions").asInt(0),
                 n.path("favorited").asInt(0),
                 n.path("lifetime_subscriptions").asInt(0),
                 n.path("lifetime_favorited").asInt(0),
                 tags(n, true),
+                (short) n.path("num_children").asInt(0),
+                sortedChildren(json(n, "children")),
                 new SteamPublishedFile.Details(
                         text(n, "app_name"),
                         text(n, "short_description"),
                         text(n, "preview_file_size"),
-                        (short) n.path("num_children").asInt(0),
                         json(n, "previews"),
-                        json(n, "children"),
                         json(n, "kvtags"),
                         votes.isObject()
                                 ? new SteamPublishedFile.Votes(
@@ -190,6 +238,18 @@ public class SteamWorkshopClient {
             }
         }
         return tags;
+    }
+
+    private JsonNode sortedChildren(JsonNode children) {
+        if (children == null) {
+            return null;
+        }
+        List<JsonNode> sorted = new ArrayList<>();
+        children.forEach(sorted::add);
+        sorted.sort(Comparator.comparingInt(child -> child.path("sortorder").asInt()));
+        ArrayNode result = JSON_MAPPER.createArrayNode();
+        sorted.forEach(result::add);
+        return result;
     }
 
     private short[] contentDescriptorIds(JsonNode n) {

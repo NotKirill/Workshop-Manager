@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
@@ -60,9 +59,10 @@ public class SteamItemWriterService {
             );
         }
 
-        // Only the keyed endpoint sends these; without it, what an earlier keyed sync stored stays as it is
-        boolean dependenciesChanged = file.details() != null
-                && saveDetails(localId, file.timeUpdated(), file.details());
+        // Only the keyed endpoint sends details, and children of normal items; without it, what an earlier keyed
+        // sync stored stays as it is
+        boolean dependenciesChanged = (file.children() != null || file.details() != null)
+                && saveExtended(localId, file);
         tagService.replaceTags(localId, file.consumerAppId(), file.tags());
         return new SaveResult(dependenciesChanged, mediaChanged);
     }
@@ -78,27 +78,38 @@ public class SteamItemWriterService {
         });
     }
 
-    private boolean saveDetails(long localId, OffsetDateTime timeUpdated, SteamPublishedFile.Details details) {
+    private boolean saveExtended(long localId, SteamPublishedFile file) {
         Optional<SteamWorkshopExtended> stored = extendedRepository.findById(localId);
-        boolean dependenciesChanged = stored.isPresent()
-                && !new HashSet<>(SteamJsonUtil.childIds(stored.get().getChildren()))
-                .equals(new HashSet<>(SteamJsonUtil.childIds(details.children())));
         SteamWorkshopExtended extended = stored.orElseGet(() -> new SteamWorkshopExtended(
                 localId, null, null, (short) 0, null, null, null, false, false, new short[0], null
         ));
+        boolean dependenciesChanged = false;
+        if (file.children() != null) {
+            dependenciesChanged = stored.isPresent()
+                    && !new HashSet<>(SteamJsonUtil.childIds(stored.get().getChildren()))
+                    .equals(new HashSet<>(SteamJsonUtil.childIds(file.children())));
+            extended.setNumChildren(file.numChildren());
+            extended.setChildren(file.children());
+        }
+        if (file.details() != null) {
+            saveDetails(extended, file.details());
+        }
+        extended.setTimeUpdated(file.timeUpdated());
+        extendedRepository.save(extended);
+        return dependenciesChanged;
+    }
+
+    private void saveDetails(SteamWorkshopExtended extended, SteamPublishedFile.Details details) {
         extended.setPreviewFileSize(details.previewFileSize());
         extended.setShortDescription(details.shortDescription());
-        extended.setNumChildren(details.numChildren());
         extended.setPreviews(details.previews());
-        extended.setChildren(details.children());
         extended.setKvtags(details.kvtags());
         extended.setMaybeInappropriateSex(details.maybeInappropriateSex());
         extended.setMaybeInappropriateViolence(details.maybeInappropriateViolence());
         extended.setContentDescriptorIds(details.contentDescriptorIds());
-        extended.setTimeUpdated(timeUpdated);
-        extendedRepository.save(extended);
 
         if (details.votes() != null) {
+            long localId = extended.getLocalId();
             SteamWorkshopVoteData votes = voteRepository.findById(localId)
                     .orElseGet(() -> new SteamWorkshopVoteData(localId, 0, 0, 0));
             votes.setScore(details.votes().score());
@@ -106,7 +117,6 @@ public class SteamItemWriterService {
             votes.setVotesDown(details.votes().votesDown());
             voteRepository.save(votes);
         }
-        return dependenciesChanged;
     }
 
     public record SaveResult(boolean dependenciesChanged, boolean mediaChanged) {

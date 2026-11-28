@@ -110,7 +110,7 @@ const ExternalForm = ({onDone}: { onDone: () => void }) => {
                                onCheckedChange={event => setIncludeDependencies(event.checked === true)}>
                     <Checkbox.HiddenInput/>
                     <Checkbox.Control/>
-                    <Checkbox.Label>Also add required items (dependencies)</Checkbox.Label>
+                    <Checkbox.Label>Also add required items (dependencies) and items of collections</Checkbox.Label>
                 </Checkbox.Root>
                 {results && <ResultsList results={results}/>}
                 <HStack justify="flex-end">

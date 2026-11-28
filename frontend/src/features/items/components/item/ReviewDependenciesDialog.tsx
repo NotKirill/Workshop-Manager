@@ -6,10 +6,12 @@ import type {ItemDetail} from "@/features/items/types.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
 
 export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: ItemDetail; open: boolean; onOpenChange: (o: boolean) => void }) => {
-    const linked = item.relations.filter(r => r.direction === "OUTGOING" && r.relation === "DEPENDENCY");
+    // Items of a collection aren't linked to it
+    const collection = item.kind === "COLLECTION";
+    const linked = collection ? [] : item.relations.filter(r => r.direction === "OUTGOING" && r.relation === "DEPENDENCY");
     const linkedIds = new Set(linked.map(r => r.item_id));
     const declaredIds = new Set(item.dependencies.flatMap(dep => (dep.personal_id === null ? [] : [dep.personal_id])));
-    const declaredNew = item.dependencies.filter(dep => dep.personal_id === null || !linkedIds.has(dep.personal_id));
+    const declaredNew = item.dependencies.filter(dep => dep.personal_id === null || (!collection && !linkedIds.has(dep.personal_id)));
     const dropped = linked.filter(r => !declaredIds.has(r.item_id));
     // Following the source is preselected
     const [add, setAdd] = useState(() => new Set(declaredNew.map(dep => dep.original_id)));
@@ -23,22 +25,26 @@ export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: Ite
     const review = useReviewDependencies(item.id);
 
     return (
-        <AppDialog open={open} onOpenChange={onOpenChange} title="Review dependencies" lazy footer={<>
+        <AppDialog open={open} onOpenChange={onOpenChange} title={collection ? "Review collection" : "Review dependencies"} lazy footer={<>
             <Button variant="outline" onClick={() => onOpenChange(false)}>Later</Button>
             <Button colorPalette="brand" loading={review.isPending} onClick={() => review.mutate({add: [...add], remove: [...remove]}, {
                 onSuccess: () => {
-                    notifySuccess("Dependencies reviewed");
+                    notifySuccess(collection ? "Collection reviewed" : "Dependencies reviewed");
                     onOpenChange(false);
                 },
             })}>Done</Button>
         </>}>
             <Stack gap="4">
                 {declaredNew.length === 0 && dropped.length === 0 && (
-                    <Text textStyle="hint">Your dependencies already match the source.</Text>
+                    <Text textStyle="hint">
+                        {collection ? "Your library has all items of the collection." : "Your dependencies already match the source."}
+                    </Text>
                 )}
                 {declaredNew.length > 0 && (
                     <Stack gap="1">
-                        <Text textStyle="sectionTitle">Declared by the source, not in your list</Text>
+                        <Text textStyle="sectionTitle">
+                            {collection ? "In the collection, not in your library" : "Declared by the source, not in your list"}
+                        </Text>
                         {declaredNew.map(dep => (
                             <Checkbox.Root key={dep.original_id} size="sm" checked={add.has(dep.original_id)}
                                            onCheckedChange={() => setAdd(set => toggle(set, dep.original_id))}>

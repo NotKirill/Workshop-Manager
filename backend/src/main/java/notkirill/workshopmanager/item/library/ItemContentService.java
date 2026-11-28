@@ -8,7 +8,6 @@ import notkirill.workshopmanager.item.personal.ItemMetadataPersonal;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
 import notkirill.workshopmanager.item.shared.ItemMetadataInternal;
-import notkirill.workshopmanager.modspace.ModspaceType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -49,7 +48,7 @@ public class ItemContentService {
         int requested = 0;
         for (ItemMetadataPersonal personal : personals) {
             ItemMetadataInternal internal = internals.get(personal.getInternalMetadataId());
-            if (internal == null || internal.getSourceModspace() == ModspaceType.LOCAL) {
+            if (internal == null || !internalService.supportsBackup(internal)) {
                 continue;
             }
             contentJobService.requestBackup(internal.getId(), userId);
@@ -58,7 +57,7 @@ public class ItemContentService {
         if (requested == 0 && personals.size() == 1) {
             throw new BadRequestException(
                     "BACKUP_NOT_SUPPORTED",
-                    "Local items are backed up by uploading files"
+                    "Local items are backed up by uploading files, collections have no files"
             );
         }
         return requested;

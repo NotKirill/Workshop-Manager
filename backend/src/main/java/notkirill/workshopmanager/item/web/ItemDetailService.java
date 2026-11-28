@@ -104,7 +104,6 @@ public class ItemDetailService {
                 .map(this::toAuthor)
                 .orElse(null);
 
-        boolean external = internal.getSourceModspace() != ModspaceType.LOCAL;
         SteamDetailsResponse steam = internal.getSourceModspace() == ModspaceType.STEAM
                 ? steamItemReaderService.findStoredItem(internal.getOriginalId())
                 .map(steamDetailsMapper::toResponse)
@@ -112,7 +111,7 @@ public class ItemDetailService {
                 : null;
         ItemDetailResponse.Content content = new ItemDetailResponse.Content(
                 contentResponseMapper.toSummary(contentService.getSummary(internal.getId(), userId)),
-                external && contentJobProcessor.canFetch(internal.getSourceModspace()),
+                internalService.supportsBackup(internal) && contentJobProcessor.canFetch(internal.getSourceModspace()),
                 true,
                 canManageContent || personalService.isOnlyUser(internal.getId())
         );
@@ -123,6 +122,7 @@ public class ItemDetailService {
                 internal.getSourceModspace(),
                 internal.getOriginalId(),
                 item.sourceStatus(),
+                internal.getKind(),
                 item.title(),
                 item.description(),
                 item.titleOverridden(),

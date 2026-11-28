@@ -7,9 +7,11 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -101,12 +103,67 @@ class SteamWorkshopClientTest {
         assertThat(details.appName()).isEqualTo("Garry's Mod");
         assertThat(details.shortDescription()).isEqualTo("A big open city map.");
         assertThat(details.previewFileSize()).isEqualTo("55000");
-        assertThat(details.numChildren()).isEqualTo((short) 1);
-        assertThat(details.children().toString()).contains("180925247");
+        assertThat(file.collection()).isFalse();
+        assertThat(file.numChildren()).isEqualTo((short) 1);
+        assertThat(file.children().toString()).contains("180925247");
         assertThat(details.previews().toString()).contains("abc");
         assertThat(details.votes()).isEqualTo(new SteamPublishedFile.Votes(0.97f, 100, 3));
         assertThat(details.maybeInappropriateViolence()).isTrue();
         assertThat(details.contentDescriptorIds()).containsExactly(2, 5);
+    }
+
+    @Test
+    void keyedCollectionHasItsMembersInCollectionOrder() {
+        SteamWorkshopClient client = client(
+                "key", HttpMethod.GET, "/IPublishedFileService/GetDetails/v1/", """
+                        {"response": {"publishedfiledetails": [
+                          {"result": 1, "publishedfileid": "3743384572", "file_type": 2, "file_size": "0",
+                           "num_children": 3, "children": [
+                             {"publishedfileid": "273730928", "sortorder": 8, "file_type": 0},
+                             {"publishedfileid": "3734261168", "sortorder": 95, "file_type": 2},
+                             {"publishedfileid": "2867842930", "sortorder": 0, "file_type": 0}
+                           ]}
+                        ]}}
+                        """
+        );
+
+        SteamPublishedFile file = client.getPublishedFileDetails(List.of("3743384572")).getFirst();
+
+        assertThat(file.collection()).isTrue();
+        assertThat(file.numChildren()).isEqualTo((short) 3);
+        assertThat(SteamJsonUtil.childIds(file.children())).containsExactly("2867842930", "273730928", "3734261168");
+    }
+
+    @Test
+    void publicCollectionGetsItsMembersFromGetCollectionDetails() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(BASE_URL + "/ISteamRemoteStorage/GetPublishedFileDetails/v1/"))
+                .andRespond(withSuccess("""
+                        {"response": {"publishedfiledetails": [
+                          {"publishedfileid": "3737256675", "result": 1, "consumer_app_id": 4000, "file_size": "0"}
+                        ]}}
+                        """, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE_URL + "/ISteamRemoteStorage/GetCollectionDetails/v1/"))
+                .andExpect(content().formDataContains(Map.of("collectioncount", "1")))
+                .andRespond(withSuccess("""
+                        {"response": {"result": 1, "collectiondetails": [
+                          {"publishedfileid": "3737256675", "result": 1, "children": [
+                            {"publishedfileid": "3704708549", "sortorder": 2, "filetype": 0},
+                            {"publishedfileid": "3734753822", "sortorder": 1, "filetype": 0}
+                          ]}
+                        ]}}
+                        """, MediaType.APPLICATION_JSON));
+        SteamWorkshopClient client = new SteamWorkshopClient(
+                new SteamProperties(null, null, null, null), builder.build());
+
+        SteamPublishedFile file = client.getPublishedFileDetails(List.of("3737256675")).getFirst();
+
+        server.verify();
+        assertThat(file.collection()).isTrue();
+        assertThat(file.numChildren()).isEqualTo((short) 2);
+        assertThat(SteamJsonUtil.childIds(file.children())).containsExactly("3734753822", "3704708549");
+        assertThat(file.children().get(0).path("file_type").asInt()).isZero();
     }
 
     @Test

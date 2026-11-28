@@ -2,6 +2,7 @@ package notkirill.workshopmanager.item.web.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import notkirill.workshopmanager.content.enums.ContentJobType;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.modspace.ModspaceType;
 
@@ -21,6 +22,7 @@ public record ItemSummaryResponse(
         @JsonProperty("auto_backup") boolean autoBackup,
         @JsonProperty("rating") Short rating,
         @JsonProperty("source_status") ItemSourceStatus sourceStatus,
+        @JsonProperty("kind") ItemKind kind,
         @JsonProperty("file_size") Long fileSize,
         @JsonProperty("source_time_updated") OffsetDateTime sourceTimeUpdated,
         @JsonProperty("time_registered") OffsetDateTime timeRegistered,

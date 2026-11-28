@@ -65,7 +65,7 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
                               onChange={event => setCommentary(event.target.value)}
                               placeholder="Shown next to the description, only for you"/>
                 </Field>
-                {!isLocal && <AutoBackupCheckbox checked={autoBackup} onChange={setAutoBackup}/>}
+                {!isLocal && item.kind !== "COLLECTION" && <AutoBackupCheckbox checked={autoBackup} onChange={setAutoBackup}/>}
             </Stack>
         </AppDialog>
     );

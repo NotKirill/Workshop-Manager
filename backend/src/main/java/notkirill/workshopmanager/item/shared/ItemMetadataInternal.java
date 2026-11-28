@@ -3,6 +3,7 @@ package notkirill.workshopmanager.item.shared;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.modspace.ModspaceType;
@@ -64,6 +65,12 @@ public class ItemMetadataInternal {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "lifecycle_state", columnDefinition = "item_lifecycle_state", nullable = false)
     private ItemLifecycleState lifecycleState = ItemLifecycleState.ACTIVE;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "kind", columnDefinition = "item_kind", nullable = false)
+    private ItemKind kind = ItemKind.ITEM;
 
     protected ItemMetadataInternal() {
         // Required by JPA
@@ -143,6 +150,14 @@ public class ItemMetadataInternal {
         this.lifecycleState = lifecycleState;
     }
 
+    public ItemKind getKind() {
+        return kind;
+    }
+
+    public void setKind(ItemKind kind) {
+        this.kind = kind;
+    }
+
     @Override
     public String toString() {
         return "ItemMetadataInternal{" +
@@ -155,6 +170,7 @@ public class ItemMetadataInternal {
                 ", timeSynced=" + timeSynced +
                 ", sourceStatus=" + sourceStatus +
                 ", lifecycleState=" + lifecycleState +
+                ", kind=" + kind +
                 '}';
     }
 }

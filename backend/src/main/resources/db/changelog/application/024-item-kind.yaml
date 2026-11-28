@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: "024-types"
+      author: NotKirill
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: CREATE TYPE item_kind AS ENUM ('ITEM', 'COLLECTION')
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: DROP TYPE item_kind
+  - changeSet:
+      id: "024"
+      author: NotKirill
+      changes:
+        - addColumn:
+            tableName: item_metadata_internal
+            columns:
+              - column:
+                  name: kind
+                  type: item_kind
+                  defaultValue: ITEM
+                  constraints:
+                    nullable: false

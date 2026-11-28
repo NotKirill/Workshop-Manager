@@ -94,7 +94,10 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                 <Alert.Root status="info" size="sm">
                     <Alert.Indicator/>
                     <Alert.Description>
-                        Automatic downloads need SteamCMD on the server.{mayImport && " You can still upload files yourself."}
+                        {item.kind === "COLLECTION"
+                            ? "A collection has no files to download; its items are backed up on their own."
+                            : "Automatic downloads need SteamCMD on the server."}
+                        {mayImport && " You can still upload files yourself."}
                     </Alert.Description>
                 </Alert.Root>
             )}

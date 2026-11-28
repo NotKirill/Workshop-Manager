@@ -113,8 +113,8 @@ public class ContentJobProcessor {
         if (internal.isEmpty() || internal.get().getLifecycleState() != ItemLifecycleState.ACTIVE) {
             return JobResult.cancelled("Item is not active");
         }
-        if (internal.get().getSourceModspace() == ModspaceType.LOCAL) {
-            return JobResult.cancelled("Local items are backed up by uploading files");
+        if (!internalService.supportsBackup(internal.get())) {
+            return JobResult.cancelled("Local items are backed up by uploading files, collections have no files");
         }
         if (job.getRequestedByUserId() == null && !personalService.hasAutoBackupUsers(internal.get().getId())) {
             return JobResult.cancelled("Nobody wants automatic backups of this item");

@@ -76,6 +76,7 @@ export const ItemCard = ({item, selectable, selected, onToggle}: ItemCardProps) 
                     <HStack gap="1" wrap="wrap">
                         <Badge variant="subtle">{item.game.name}</Badge>
                         {item.modspace === "LOCAL" && <Badge variant="outline">Local</Badge>}
+                        {item.kind === "COLLECTION" && <Badge variant="outline">Collection</Badge>}
                     </HStack>
                     {snippet && <Text textStyle="hint" lineClamp={2}>{snippet}</Text>}
                     <Flex justify="space-between" align="center" mt="auto" pt="1">

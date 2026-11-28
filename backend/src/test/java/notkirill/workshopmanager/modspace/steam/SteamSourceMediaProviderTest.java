@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -60,6 +61,30 @@ class SteamSourceMediaProviderTest {
                         "previews/13", MediaPurposes.SHOWCASE, 3,
                         new SourceMedia.Embed(MediaProvider.SKETCHFAB, "0123456789abcdef0123456789abcdef")
                 )
+        );
+    }
+
+    @Test
+    void firstImageIsThePreviewWhenThereIsNoMainPreview() {
+        SteamItemReaderService reader = mock(SteamItemReaderService.class);
+        SteamWorkshopExtended extended = new SteamWorkshopExtended(
+                1, null, null, (short) 0, JsonMapper.builder().build().readTree("""
+                        [
+                          {"previewid": "10", "sortorder": 1, "preview_type": 1, "youtubevideoid": "dQw4w9WgXcQ"},
+                          {"previewid": "11", "sortorder": 2, "preview_type": 0, "url": "%s"},
+                          {"previewid": "12", "sortorder": 3, "preview_type": 0, "url": "%s"}
+                        ]""".formatted(PREVIEW, SCREENSHOT)), null, null, false, false, new short[0], null
+        );
+        when(reader.findStoredItem("42")).thenReturn(Optional.of(
+                new StoredSteamItem(new SteamWorkshopItem("42"), extended, null, List.of())));
+        SteamSourceMediaProvider provider = new SteamSourceMediaProvider(reader, mock(SteamStoreClient.class));
+
+        List<SourceMedia> media = provider.describe(EntityType.ITEM, "42");
+
+        assertThat(media).extracting(SourceMedia::key, SourceMedia::purpose).containsExactly(
+                tuple("previews/10", MediaPurposes.SHOWCASE),
+                tuple("previews/11", MediaPurposes.PREVIEW),
+                tuple("previews/12", MediaPurposes.SHOWCASE)
         );
     }
 

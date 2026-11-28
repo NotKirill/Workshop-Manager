@@ -96,6 +96,7 @@ public class ItemQueryService {
                     item.personal().isAutoBackup(),
                     item.rating(),
                     item.sourceStatus(),
+                    internal.getKind(),
                     item.fileSize(),
                     item.sourceTimeUpdated(),
                     item.personal().getTimeRegistered(),

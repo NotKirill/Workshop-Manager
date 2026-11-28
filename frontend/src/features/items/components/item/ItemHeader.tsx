@@ -37,6 +37,7 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
                     <HStack gap="2" wrap="wrap">
                         <Badge variant="subtle">{item.game.name}</Badge>
                         <Badge variant="outline">{modspaceLabels[item.modspace]}</Badge>
+                        {item.kind === "COLLECTION" && <Badge variant="outline">Collection</Badge>}
                         {item.source_status === "UNAVAILABLE" && (
                             <Badge colorPalette="red">Removed from {modspaceLabels[item.modspace]}</Badge>
                         )}

@@ -15,22 +15,24 @@ export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
     const tracked = item.personal.dependencies_need_review !== null;
     const needsReview = item.personal.dependencies_need_review === true;
     const registerDependencies = useRegisterDependencies(item.id);
+    const collection = item.kind === "COLLECTION";
 
     if (item.dependencies.length === 0 && !needsReview) return null;
     return (
         <Box>
             <HStack justify="space-between" mb="2">
-                <Text fontWeight="semibold">Required items (declared by the author)</Text>
+                <Text fontWeight="semibold">{collection ? "Items in this collection" : "Required items (declared by the author)"}</Text>
                 {!tracked && item.dependencies.length > 0 && can("ITEMS_REGISTER") && (
                     <Button size="xs" colorPalette="brand" loading={registerDependencies.isPending}
                             onClick={() => registerDependencies.mutate(undefined, {
                                 onSuccess: result => {
                                     const added = result.results.filter(r => r.status === "REGISTERED").length;
-                                    notifySuccess(
-                                        `${added} dependency item(s) added; changes by the source will be shown here`);
+                                    notifySuccess(collection
+                                        ? `${added} item(s) of the collection added; changes of the collection will be shown here`
+                                        : `${added} dependency item(s) added; changes by the source will be shown here`);
                                 },
                             })}>
-                        Add dependencies
+                        {collection ? "Add collection items" : "Add dependencies"}
                     </Button>
                 )}
             </HStack>
@@ -38,7 +40,10 @@ export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
                 <Alert.Root status="warning" size="sm" mb="2">
                     <Alert.Indicator/>
                     <Alert.Content>
-                        <Alert.Description>The source changed its dependencies since you last reviewed them.</Alert.Description>
+                        <Alert.Description>
+                            {collection ? "The collection changed since you last reviewed it."
+                                : "The source changed its dependencies since you last reviewed them."}
+                        </Alert.Description>
                     </Alert.Content>
                     {can("ITEMS_REGISTER") && (
                         <Button size="xs" variant="outline" alignSelf="center" onClick={() => setReviewing(true)}>
@@ -48,7 +53,7 @@ export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
                 </Alert.Root>
             )}
             {item.dependencies.length === 0 && (
-                <Text textStyle="hint">The source declares no dependencies anymore.</Text>
+                <Text textStyle="hint">{collection ? "The collection is empty now." : "The source declares no dependencies anymore."}</Text>
             )}
             <Stack gap="1">
                 {item.dependencies.map(dep => {

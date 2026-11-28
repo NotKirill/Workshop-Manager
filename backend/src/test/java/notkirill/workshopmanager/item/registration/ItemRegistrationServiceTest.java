@@ -4,6 +4,7 @@ import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.exception.ExternalServiceException;
 import notkirill.workshopmanager.game.GameService;
 import notkirill.workshopmanager.item.ItemProperties;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.lifecycle.ItemLifecycleService;
 import notkirill.workshopmanager.item.organization.relation.RelationService;
@@ -37,9 +38,10 @@ class ItemRegistrationServiceTest {
     private static final long USER_ID = 1;
 
     private ItemInternalService internalService;
+    private PersonalItemService personalService;
+    private RelationService relationService;
     private ModspaceAdapter steam;
     private SourceFetchService sourceFetchService;
-    private PersonalItemService personalService;
     private ItemProjectionService projectionService;
     private ItemRegistrationService service;
 
@@ -59,6 +61,7 @@ class ItemRegistrationServiceTest {
                                                                          )));
 
         personalService = mock(PersonalItemService.class);
+        relationService = mock(RelationService.class);
         when(personalService.findOfInternal(anyLong(), anyLong())).thenReturn(Optional.empty());
         when(personalService.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         projectionService = mock(ItemProjectionService.class);
@@ -199,17 +202,52 @@ class ItemRegistrationServiceTest {
         return new ItemRegistrationService(
                 new ModspaceRegistry(List.of(steam)), sourceFetchService,
                 internalService, projectionService, mock(ItemLifecycleService.class), personalService,
-                mock(RelationService.class), mock(ContentJobService.class), mock(GameService.class),
+                relationService, mock(ContentJobService.class), mock(GameService.class),
                 properties, mock(PlatformTransactionManager.class)
         );
     }
 
-    private void known(String originalId, long internalId, ItemLifecycleState state) {
+    @Test
+    void membersOfACollectionAreRegisteredButNotLinkedAsDependencies() {
+        source("500", 5, 50, ItemKind.COLLECTION);
+        known("600", 6, ItemLifecycleState.ACTIVE);
+        when(steam.getDependencies("500")).thenReturn(List.of("600"));
+
+        List<RegistrationResult> results = service.registerDependencies(USER_ID, List.of(50L), false);
+
+        assertThat(results)
+                .extracting(
+                        RegistrationResult::originalId, RegistrationResult::status, RegistrationResult::dependencyOf)
+                .containsExactly(tuple("600", RegistrationResult.Status.REGISTERED, 50L));
+        verify(relationService, never()).linkDependency(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void requiredItemsOfANormalItemAreLinkedAsDependencies() {
+        source("500", 5, 50, ItemKind.ITEM);
+        known("600", 6, ItemLifecycleState.ACTIVE);
+        when(steam.getDependencies("500")).thenReturn(List.of("600"));
+
+        service.registerDependencies(USER_ID, List.of(50L), false);
+
+        verify(relationService).linkDependency(eq(USER_ID), eq(50L), anyLong());
+    }
+
+    private ItemMetadataInternal known(String originalId, long internalId, ItemLifecycleState state) {
         ItemMetadataInternal internal = new ItemMetadataInternal(ModspaceType.STEAM, 1, originalId);
         internal.setId(internalId);
         internal.setLifecycleState(state);
         when(internalService.find(ModspaceType.STEAM, originalId)).thenReturn(Optional.of(internal));
         when(internalService.find(internalId)).thenReturn(Optional.of(internal));
+        return internal;
+    }
+
+    private void source(String originalId, long internalId, long personalId, ItemKind kind) {
+        ItemMetadataInternal internal = known(originalId, internalId, ItemLifecycleState.ACTIVE);
+        internal.setKind(kind);
+        when(internalService.require(internalId)).thenReturn(internal);
+        when(personalService.findOwned(USER_ID, personalId)).thenReturn(Optional.of(
+                new ItemMetadataPersonal(USER_ID, internalId, null, null, null, false)));
     }
 
     private List<RegistrationResult> register(String... originalIds) {

@@ -2,6 +2,7 @@ package notkirill.workshopmanager.item.web.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import notkirill.workshopmanager.content.web.ContentSummaryResponse;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.item.enums.RelationType;
 import notkirill.workshopmanager.media.web.MediaResponse;
@@ -17,6 +18,7 @@ public record ItemDetailResponse(
         @JsonProperty("modspace") ModspaceType modspace,
         @JsonProperty("original_id") String originalId,
         @JsonProperty("source_status") ItemSourceStatus sourceStatus,
+        @JsonProperty("kind") ItemKind kind,
         @JsonProperty("title") String title,
         @JsonProperty("description") String description,
         @JsonProperty("title_overridden") boolean titleOverridden,
@@ -50,7 +52,7 @@ public record ItemDetailResponse(
             @JsonProperty("user_commentary") String userCommentary,
             @JsonProperty("auto_backup") boolean autoBackup,
             @JsonProperty("time_registered") OffsetDateTime timeRegistered,
-            // null: dependencies are not tracked; true: changed since the last review
+            // null: dependencies are not tracked
             @JsonProperty("dependencies_need_review") Boolean dependenciesNeedReview
     ) {
     }

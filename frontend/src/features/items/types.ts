@@ -2,6 +2,8 @@ import type {ContentJobStatus, ContentJobType, ModspaceType, NamedRef} from "@/l
 
 export type ItemSourceStatus = "AVAILABLE" | "HIDDEN" | "UNAVAILABLE";
 
+export type ItemKind = "ITEM" | "COLLECTION";
+
 export type RelationType = "PARENT" | "ALTERNATE" | "DEPENDENCY";
 
 export interface ItemSummary {
@@ -17,6 +19,7 @@ export interface ItemSummary {
     auto_backup: boolean;
     rating: number | null;
     source_status: ItemSourceStatus;
+    kind: ItemKind;
     file_size: number | null;
     source_time_updated: string | null;
     time_registered: string;
@@ -116,6 +119,7 @@ export interface ItemDetail {
     modspace: ModspaceType;
     original_id: string;
     source_status: ItemSourceStatus;
+    kind: ItemKind;
     title: string | null;
     description: string | null;
     title_overridden: boolean;

@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.item.shared;
 
 import notkirill.workshopmanager.common.DatabaseLocks;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.modspace.ModspaceType;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,7 @@ class ItemInternalServiceTest {
 
     @Test
     void firstSyncStoresTheVersionWithoutReportingAChange() {
-        boolean changed = service.markSynced(internal, VERSION_1, false);
+        boolean changed = service.markSynced(internal, VERSION_1, false, ItemKind.ITEM);
 
         assertThat(changed).isFalse();
         assertThat(internal.getTimeUpdated()).isEqualTo(VERSION_1);
@@ -43,22 +44,22 @@ class ItemInternalServiceTest {
 
     @Test
     void sameVersionIsNoChange() {
-        service.markSynced(internal, VERSION_1, false);
+        service.markSynced(internal, VERSION_1, false, ItemKind.ITEM);
 
-        assertThat(service.markSynced(internal, VERSION_1, false)).isFalse();
+        assertThat(service.markSynced(internal, VERSION_1, false, ItemKind.ITEM)).isFalse();
     }
 
     @Test
     void newVersionIsAChange() {
-        service.markSynced(internal, VERSION_1, false);
+        service.markSynced(internal, VERSION_1, false, ItemKind.ITEM);
 
-        assertThat(service.markSynced(internal, VERSION_2, false)).isTrue();
+        assertThat(service.markSynced(internal, VERSION_2, false, ItemKind.ITEM)).isTrue();
         assertThat(internal.getTimeUpdated()).isEqualTo(VERSION_2);
     }
 
     @Test
     void unavailableItemKeepsItsVersionAndComesBackAvailable() {
-        service.markSynced(internal, VERSION_1, false);
+        service.markSynced(internal, VERSION_1, false, ItemKind.ITEM);
 
         service.markUnavailable(internal);
 
@@ -66,18 +67,36 @@ class ItemInternalServiceTest {
         assertThat(internal.getTimeUpdated()).isEqualTo(VERSION_1);
         assertThat(internal.getTimeSynced()).isEqualTo(NOW);
 
-        assertThat(service.markSynced(internal, VERSION_1, false)).isFalse();
+        assertThat(service.markSynced(internal, VERSION_1, false, ItemKind.ITEM)).isFalse();
         assertThat(internal.getSourceStatus()).isEqualTo(ItemSourceStatus.AVAILABLE);
     }
 
     @Test
     void hiddenItemGetsItsOwnStatusUntilItIsListedAgain() {
-        service.markSynced(internal, VERSION_1, true);
+        service.markSynced(internal, VERSION_1, true, ItemKind.ITEM);
 
         assertThat(internal.getSourceStatus()).isEqualTo(ItemSourceStatus.HIDDEN);
 
-        service.markSynced(internal, VERSION_1, false);
+        service.markSynced(internal, VERSION_1, false, ItemKind.ITEM);
 
         assertThat(internal.getSourceStatus()).isEqualTo(ItemSourceStatus.AVAILABLE);
+    }
+
+    @Test
+    void collectionKindIsStoredAndCollectionsAreNotBackedUp() {
+        service.markSynced(internal, VERSION_1, false, ItemKind.COLLECTION);
+
+        assertThat(internal.getKind()).isEqualTo(ItemKind.COLLECTION);
+        assertThat(service.supportsBackup(internal)).isFalse();
+    }
+
+    @Test
+    void normalSteamItemsAreBackedUpAndLocalItemsAreNot() {
+        ItemMetadataInternal local = new ItemMetadataInternal(ModspaceType.LOCAL, 1, "x");
+
+        service.markSynced(internal, VERSION_1, false, ItemKind.ITEM);
+
+        assertThat(service.supportsBackup(internal)).isTrue();
+        assertThat(service.supportsBackup(local)).isFalse();
     }
 }

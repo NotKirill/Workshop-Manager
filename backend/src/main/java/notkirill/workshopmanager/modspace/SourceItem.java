@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.modspace;
 
 import notkirill.workshopmanager.game.models.GameMetadata;
+import notkirill.workshopmanager.item.enums.ItemKind;
 
 import java.time.OffsetDateTime;
 
@@ -9,6 +10,7 @@ public record SourceItem(
         String originalId,
         boolean available,
         boolean hidden,
+        ItemKind kind,
         long gameId,
         String title,
         String description,
@@ -21,8 +23,8 @@ public record SourceItem(
 ) {
     public static SourceItem unavailable(ModspaceType modspace, String originalId) {
         return new SourceItem(
-                modspace, originalId, false, false, GameMetadata.UNKNOWN_ID, null, null, null, null, null, null,
-                false, false
+                modspace, originalId, false, false, ItemKind.ITEM, GameMetadata.UNKNOWN_ID, null, null, null, null,
+                null, null, false, false
         );
     }
 }

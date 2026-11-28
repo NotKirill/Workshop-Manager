@@ -2,6 +2,7 @@ package notkirill.workshopmanager.modspace.steam;
 
 import notkirill.workshopmanager.author.AuthorService;
 import notkirill.workshopmanager.game.GameResolutionService;
+import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.modspace.ModspaceAdapter;
 import notkirill.workshopmanager.modspace.ModspaceType;
 import notkirill.workshopmanager.modspace.SourceItem;
@@ -144,8 +145,9 @@ public class SteamModspaceAdapter implements ModspaceAdapter {
         }
 
         return new SourceItem(
-                ModspaceType.STEAM, id, true, file.isHidden(), gameId, file.title(), file.description(), authorId,
-                file.fileSize(), file.timeCreated(), file.timeUpdated(), saved.dependenciesChanged(),
+                ModspaceType.STEAM, id, true, file.isHidden(),
+                file.collection() ? ItemKind.COLLECTION : ItemKind.ITEM, gameId, file.title(), file.description(),
+                authorId, file.fileSize(), file.timeCreated(), file.timeUpdated(), saved.dependenciesChanged(),
                 saved.mediaChanged()
         );
     }
