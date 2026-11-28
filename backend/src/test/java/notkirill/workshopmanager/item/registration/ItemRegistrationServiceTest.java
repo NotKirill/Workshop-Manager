@@ -7,6 +7,7 @@ import notkirill.workshopmanager.item.ItemProperties;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.lifecycle.ItemLifecycleService;
 import notkirill.workshopmanager.item.organization.relation.RelationService;
+import notkirill.workshopmanager.item.personal.ItemMetadataPersonal;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
 import notkirill.workshopmanager.item.shared.ItemMetadataInternal;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +39,8 @@ class ItemRegistrationServiceTest {
     private ItemInternalService internalService;
     private ModspaceAdapter steam;
     private SourceFetchService sourceFetchService;
+    private PersonalItemService personalService;
+    private ItemProjectionService projectionService;
     private ItemRegistrationService service;
 
     @BeforeEach
@@ -54,18 +58,13 @@ class ItemRegistrationServiceTest {
                                                                                  "fetched"
                                                                          )));
 
-        PersonalItemService personalService = mock(PersonalItemService.class);
+        personalService = mock(PersonalItemService.class);
         when(personalService.findOfInternal(anyLong(), anyLong())).thenReturn(Optional.empty());
         when(personalService.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        ItemProjectionService projectionService = mock(ItemProjectionService.class);
+        projectionService = mock(ItemProjectionService.class);
         when(projectionService.find(anyLong())).thenReturn(Optional.empty());
 
-        service = new ItemRegistrationService(
-                new ModspaceRegistry(List.of(steam)), sourceFetchService,
-                internalService, projectionService, mock(ItemLifecycleService.class), personalService,
-                mock(RelationService.class), mock(ContentJobService.class), mock(GameService.class),
-                new ItemProperties(null, null), mock(PlatformTransactionManager.class)
-        );
+        service = newService(new ItemProperties(null, null));
     }
 
     @Test
@@ -137,6 +136,74 @@ class ItemRegistrationServiceTest {
                 );
     }
 
+    @Test
+    void dependenciesOfAllRootsAreFetchedOncePerLayer() {
+        fetchableTree();
+        when(steam.getDependencies("100")).thenReturn(List.of("110"));
+        when(steam.getDependencies("200")).thenReturn(List.of("210"));
+        when(steam.getDependencies("110")).thenReturn(List.of("111"));
+
+        List<RegistrationResult> results = registerWithDependencies("100", "200");
+
+        verify(sourceFetchService).sync(ModspaceType.STEAM, Set.of("100", "200"));
+        verify(sourceFetchService).sync(ModspaceType.STEAM, Set.of("110", "210"));
+        verify(sourceFetchService).sync(ModspaceType.STEAM, Set.of("111"));
+        verifyNoMoreInteractions(sourceFetchService);
+        assertThat(results)
+                .extracting(RegistrationResult::originalId, RegistrationResult::dependencyOf)
+                .containsExactly(
+                        tuple("100", null), tuple("200", null),
+                        tuple("110", 100L), tuple("210", 200L), tuple("111", 110L)
+                );
+    }
+
+    @Test
+    void dependencyLimitCountsAllRootsTogether() {
+        service = newService(new ItemProperties(null, 2));
+        fetchableTree();
+        when(steam.getDependencies("100")).thenReturn(List.of("110"));
+        when(steam.getDependencies("200")).thenReturn(List.of("210"));
+        when(steam.getDependencies("300")).thenReturn(List.of("310"));
+
+        List<RegistrationResult> results = registerWithDependencies("100", "200", "300");
+
+        verify(sourceFetchService).sync(ModspaceType.STEAM, Set.of("110", "210"));
+        verify(sourceFetchService, never()).sync(eq(ModspaceType.STEAM), argThat(ids -> ids.contains("310")));
+        assertThat(results).extracting(RegistrationResult::originalId)
+                .containsExactly("100", "200", "300", "110", "210");
+    }
+
+    private void fetchableTree() {
+        when(sourceFetchService.sync(eq(ModspaceType.STEAM), any())).thenAnswer(invocation -> {
+            Collection<String> ids = invocation.getArgument(1);
+            return ids.stream()
+                    .map(id -> new SyncOutcome(id, SyncStatus.SYNCED, Long.parseLong(id), false, false))
+                    .toList();
+        });
+        when(personalService.save(any())).thenAnswer(invocation -> {
+            ItemMetadataPersonal personal = invocation.getArgument(0);
+            personal.setId(personal.getInternalMetadataId());
+            return personal;
+        });
+        when(personalService.findOwned(eq(USER_ID), anyLong())).thenAnswer(invocation -> {
+            long id = invocation.getArgument(1);
+            return Optional.of(new ItemMetadataPersonal(USER_ID, id, null, null, null, false));
+        });
+        when(internalService.require(anyLong())).thenAnswer(invocation -> {
+            long id = invocation.getArgument(0);
+            return new ItemMetadataInternal(ModspaceType.STEAM, 1, String.valueOf(id));
+        });
+    }
+
+    private ItemRegistrationService newService(ItemProperties properties) {
+        return new ItemRegistrationService(
+                new ModspaceRegistry(List.of(steam)), sourceFetchService,
+                internalService, projectionService, mock(ItemLifecycleService.class), personalService,
+                mock(RelationService.class), mock(ContentJobService.class), mock(GameService.class),
+                properties, mock(PlatformTransactionManager.class)
+        );
+    }
+
     private void known(String originalId, long internalId, ItemLifecycleState state) {
         ItemMetadataInternal internal = new ItemMetadataInternal(ModspaceType.STEAM, 1, originalId);
         internal.setId(internalId);
@@ -151,6 +218,16 @@ class ItemRegistrationServiceTest {
                         List.of(new ExternalItemRegisteringRequest.ModspaceItems(
                                 ModspaceType.STEAM, List.of(originalIds))),
                         false, false
+                )
+        );
+    }
+
+    private List<RegistrationResult> registerWithDependencies(String... originalIds) {
+        return service.registerExternal(
+                USER_ID, new ExternalItemRegisteringRequest(
+                        List.of(new ExternalItemRegisteringRequest.ModspaceItems(
+                                ModspaceType.STEAM, List.of(originalIds))),
+                        false, true
                 )
         );
     }

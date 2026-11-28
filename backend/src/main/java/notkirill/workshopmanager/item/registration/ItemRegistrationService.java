@@ -111,63 +111,18 @@ public class ItemRegistrationService {
         }
 
         if (Boolean.TRUE.equals(request.includeDependencies())) {
-            List<RegistrationResult> roots = results.stream()
-                    .filter(r -> r.personalId() != null)
+            List<Long> roots = results.stream()
+                    .map(RegistrationResult::personalId)
+                    .filter(Objects::nonNull)
                     .toList();
-            Set<Long> visited = new HashSet<>();
-            for (RegistrationResult root : roots) {
-                results.addAll(registerDependencies(userId, root.personalId(), request.autoBackup(), visited));
-            }
+            results.addAll(registerDependencies(userId, roots, request.autoBackup()));
         }
         return results;
     }
 
-    public List<RegistrationResult> registerDependencies(long userId, long personalId, boolean autoBackup,
-                                                         Set<Long> visited) {
-        List<RegistrationResult> results = new ArrayList<>();
-        Deque<long[]> queue = new ArrayDeque<>();
-        queue.add(new long[]{personalId, 0});
-        int registered = 0;
-
-        while (!queue.isEmpty() && registered < properties.maxDependencyItems()) {
-            long[] current = queue.poll();
-            long sourcePersonalId = current[0];
-            int depth = (int) current[1];
-            if (!visited.add(sourcePersonalId) || depth >= properties.maxDependencyDepth()) {
-                continue;
-            }
-            Optional<ItemMetadataPersonal> source = personalService.findOwned(userId, sourcePersonalId);
-            if (source.isEmpty()) {
-                continue;
-            }
-            ItemMetadataInternal internal = internalService.require(source.get().getInternalMetadataId());
-            Optional<ModspaceAdapter> adapter = modspaceRegistry.find(internal.getSourceModspace());
-            if (adapter.isEmpty()) {
-                continue;
-            }
-            List<String> dependencyIds = adapter.get().getDependencies(internal.getOriginalId());
-            if (dependencyIds.isEmpty()) {
-                continue;
-            }
-            List<RegistrationResult> dependencyResults = registerResolved(
-                    userId, internal.getSourceModspace(),
-                    dependencyIds, autoBackup, sourcePersonalId
-            );
-            for (RegistrationResult dependency : dependencyResults) {
-                results.add(dependency);
-                if (dependency.personalId() != null) {
-                    relationService.linkDependency(userId, sourcePersonalId, dependency.personalId());
-                    if (dependency.status() == Status.REGISTERED) {
-                        registered++;
-                    }
-                    queue.add(new long[]{dependency.personalId(), depth + 1});
-                }
-            }
-        }
-        List<Long> tracked = new ArrayList<>(List.of(personalId));
-        results.stream().map(RegistrationResult::personalId).filter(Objects::nonNull).forEach(tracked::add);
-        personalService.trackDependencies(tracked);
-        return results;
+    public List<RegistrationResult> registerDependencies(long userId, Collection<Long> rootPersonalIds,
+                                                         boolean autoBackup) {
+        return registerDependencyTree(userId, rootPersonalIds, autoBackup, new HashSet<>());
     }
 
     public List<RegistrationResult> reviewDependencies(long userId, long personalId, Collection<String> add,
@@ -183,7 +138,7 @@ public class ItemRegistrationService {
                         "Only items the source declares as dependencies can be added"
                 );
             }
-            Set<Long> visited = new HashSet<>(List.of(personalId));
+            List<Long> added = new ArrayList<>();
             for (RegistrationResult dependency : registerResolved(
                     userId, internal.getSourceModspace(), add,
                     personal.isAutoBackup(), personalId
@@ -191,12 +146,11 @@ public class ItemRegistrationService {
                 results.add(dependency);
                 if (dependency.personalId() != null) {
                     relationService.linkDependency(userId, personalId, dependency.personalId());
-                    results.addAll(registerDependencies(
-                            userId, dependency.personalId(), personal.isAutoBackup(),
-                            visited
-                    ));
+                    added.add(dependency.personalId());
                 }
             }
+            results.addAll(registerDependencyTree(
+                    userId, added, personal.isAutoBackup(), new HashSet<>(Set.of(personalId))));
         }
         for (long targetId : remove) {
             relationService.unlinkDependency(userId, personalId, targetId);
@@ -229,17 +183,107 @@ public class ItemRegistrationService {
         );
     }
 
+    private List<RegistrationResult> registerDependencyTree(long userId, Collection<Long> rootPersonalIds,
+                                                            boolean autoBackup, Set<Long> visited) {
+        List<RegistrationResult> results = new ArrayList<>();
+        List<Long> layer = new ArrayList<>(rootPersonalIds);
+        int registered = 0;
+        for (int depth = 0; depth < properties.maxDependencyDepth() && !layer.isEmpty()
+                && registered < properties.maxDependencyItems(); depth++) {
+            Deque<Parent> parents = new ArrayDeque<>(parentsWithDependencies(userId, layer, visited));
+            List<Long> next = new ArrayList<>();
+            while (!parents.isEmpty() && registered < properties.maxDependencyItems()) {
+                List<Parent> chunk = takeWithinLimit(parents, properties.maxDependencyItems() - registered);
+                for (RegistrationResult dependency : registerDependenciesOf(userId, chunk, autoBackup)) {
+                    results.add(dependency);
+                    if (dependency.personalId() != null) {
+                        relationService.linkDependency(userId, dependency.dependencyOf(), dependency.personalId());
+                        if (dependency.status() == Status.REGISTERED) {
+                            registered++;
+                        }
+                        next.add(dependency.personalId());
+                    }
+                }
+            }
+            layer = next;
+        }
+        List<Long> tracked = new ArrayList<>(rootPersonalIds);
+        results.stream().map(RegistrationResult::personalId).filter(Objects::nonNull).forEach(tracked::add);
+        personalService.trackDependencies(tracked);
+        return results;
+    }
+
+    private List<Parent> parentsWithDependencies(long userId, List<Long> layer, Set<Long> visited) {
+        List<Parent> parents = new ArrayList<>();
+        for (long personalId : layer) {
+            if (!visited.add(personalId)) {
+                continue;
+            }
+            Optional<ItemMetadataPersonal> personal = personalService.findOwned(userId, personalId);
+            if (personal.isEmpty()) {
+                continue;
+            }
+            ItemMetadataInternal internal = internalService.require(personal.get().getInternalMetadataId());
+            Optional<ModspaceAdapter> adapter = modspaceRegistry.find(internal.getSourceModspace());
+            if (adapter.isEmpty()) {
+                continue;
+            }
+            List<String> dependencyIds = adapter.get().getDependencies(internal.getOriginalId());
+            if (!dependencyIds.isEmpty()) {
+                parents.add(new Parent(personalId, internal.getSourceModspace(), dependencyIds));
+            }
+        }
+        return parents;
+    }
+
+    private List<Parent> takeWithinLimit(Deque<Parent> parents, int budget) {
+        List<Parent> chunk = new ArrayList<>();
+        int planned = 0;
+        while (!parents.isEmpty() && planned < budget) {
+            Parent parent = parents.poll();
+            chunk.add(parent);
+            planned += parent.dependencyIds().size();
+        }
+        return chunk;
+    }
+
+    private List<RegistrationResult> registerDependenciesOf(long userId, List<Parent> parents, boolean autoBackup) {
+        Map<ModspaceType, List<Parent>> byModspace = new EnumMap<>(ModspaceType.class);
+        for (Parent parent : parents) {
+            byModspace.computeIfAbsent(parent.modspace(), m -> new ArrayList<>()).add(parent);
+        }
+        List<RegistrationResult> results = new ArrayList<>();
+        for (Map.Entry<ModspaceType, List<Parent>> entry : byModspace.entrySet()) {
+            Set<String> dependencyIds = new LinkedHashSet<>();
+            entry.getValue().forEach(parent -> dependencyIds.addAll(parent.dependencyIds()));
+            Resolved resolved = resolve(entry.getKey(), dependencyIds);
+            for (Parent parent : entry.getValue()) {
+                results.addAll(attachResolved(
+                        userId, entry.getKey(), resolved, parent.dependencyIds(), autoBackup,
+                        parent.personalId()
+                ));
+            }
+        }
+        return results;
+    }
+
     private List<RegistrationResult> registerResolved(long userId, ModspaceType modspace,
                                                       Collection<String> originalIds, boolean autoBackup,
                                                       Long dependencyOf) {
-        Map<String, Long> internalIds = new LinkedHashMap<>();
+        return attachResolved(
+                userId, modspace, resolve(modspace, originalIds), originalIds, autoBackup,
+                dependencyOf
+        );
+    }
+
+    private Resolved resolve(ModspaceType modspace, Collection<String> originalIds) {
+        Map<String, Long> internalIds = new HashMap<>();
         Set<String> toFetch = new LinkedHashSet<>();
         for (String originalId : new LinkedHashSet<>(originalIds)) {
             Optional<ItemMetadataInternal> internal = internalService.find(modspace, originalId);
             if (internal.isPresent() && internal.get().getLifecycleState() == ItemLifecycleState.ACTIVE) {
                 internalIds.put(originalId, internal.get().getId());
             } else {
-                internalIds.put(originalId, null);
                 toFetch.add(originalId);
             }
         }
@@ -255,16 +299,22 @@ public class ItemRegistrationService {
                 fetchError = e.getCode();
             }
         }
+        return new Resolved(internalIds, toFetch, fetchError);
+    }
 
+    private List<RegistrationResult> attachResolved(long userId, ModspaceType modspace, Resolved resolved,
+                                                    Collection<String> originalIds, boolean autoBackup,
+                                                    Long dependencyOf) {
         List<RegistrationResult> results = new ArrayList<>();
-        for (Map.Entry<String, Long> entry : internalIds.entrySet()) {
-            if (fetchError != null && toFetch.contains(entry.getKey())) {
+        for (String originalId : new LinkedHashSet<>(originalIds)) {
+            Long internalId = resolved.internalIds().get(originalId);
+            if (resolved.fetchError() != null && resolved.fetched().contains(originalId)) {
                 results.add(result(
-                        modspace, entry.getKey(), Status.FAILED, null, null, null, fetchError,
+                        modspace, originalId, Status.FAILED, null, null, null, resolved.fetchError(),
                         dependencyOf
                 ));
             } else {
-                results.add(attach(userId, modspace, entry.getKey(), entry.getValue(), autoBackup, dependencyOf));
+                results.add(attach(userId, modspace, originalId, internalId, autoBackup, dependencyOf));
             }
         }
         return results;
@@ -321,5 +371,11 @@ public class ItemRegistrationService {
     }
 
     private record Attachment(ItemMetadataPersonal personal, boolean created) {
+    }
+
+    private record Parent(long personalId, ModspaceType modspace, List<String> dependencyIds) {
+    }
+
+    private record Resolved(Map<String, Long> internalIds, Set<String> fetched, @Nullable String fetchError) {
     }
 }

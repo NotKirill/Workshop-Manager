@@ -16,7 +16,7 @@ public record ItemProperties(
             maxDependencyDepth = 3;
         }
         if (maxDependencyItems == null || maxDependencyItems < 1) {
-            maxDependencyItems = 200;
+            maxDependencyItems = 500;
         }
     }
 }

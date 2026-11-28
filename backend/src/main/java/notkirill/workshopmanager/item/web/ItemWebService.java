@@ -12,7 +12,6 @@ import notkirill.workshopmanager.user.permission.PermissionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
 import java.util.List;
 
 @Service
@@ -74,10 +73,7 @@ public class ItemWebService {
         boolean autoBackup = request != null && request.autoBackup() != null ? request.autoBackup()
                 : personal.isAutoBackup();
         requireAutoBackupAllowed(autoBackup, principal);
-        return toResponse(registrationService.registerDependencies(
-                principal.getUserId(), id, autoBackup,
-                new HashSet<>()
-        ));
+        return toResponse(registrationService.registerDependencies(principal.getUserId(), List.of(id), autoBackup));
     }
 
     public RegistrationResponse reviewDependencies(long id, ReviewDependenciesRequest request,

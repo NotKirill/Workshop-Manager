@@ -133,7 +133,7 @@ application:
     download-timeout: 30s
   items:
     max-dependency-depth: 3
-    max-dependency-items: 200
+    max-dependency-items: 500
     sync:
       enabled: true
       cron: "0 0 */6 * * ? *"
