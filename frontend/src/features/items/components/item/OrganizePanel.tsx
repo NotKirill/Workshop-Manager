@@ -13,25 +13,37 @@ import type {ItemDetail} from "@/features/items/types.ts";
 
 const CollectionEditor = ({item, kind, current}: { item: ItemDetail; kind: CollectionKind; current: NamedRef[] }) => {
     const canWrite = usePermissions()("ITEMS_WRITE");
+    const [open, setOpen] = useState(false);
+    const [draft, setDraft] = useState<Set<number>>(() => new Set());
     const [newName, setNewName] = useState("");
     const label = kind === "tags" ? "tag" : "group";
-    const {data: available} = useCollections(kind, item.game.id);
+    const {data: available} = useCollections(kind, item.game.id, open);
     const currentIds = new Set(current.map(c => c.id));
+    const changed = draft.size !== currentIds.size || [...draft].some(id => !currentIds.has(id));
 
     const save = useSetItemCollections(item.id, kind);
     const create = useCreateCollection(kind);
-    const submit = () => create.mutate({name: newName.trim(), gameId: item.game.id}, {
-        onSuccess: created => {
+
+    const changeOpen = (next: boolean) => {
+        if (next) {
+            setDraft(new Set(currentIds));
             setNewName("");
-            save.mutate([...currentIds, created.id]);
-        },
+        }
+        setOpen(next);
+    };
+
+    const toggle = (id: number) => setDraft(previous => {
+        const next = new Set(previous);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
     });
 
-    const toggle = (id: number) => {
-        const next = new Set(currentIds);
-        if (next.has(id)) next.delete(id); else next.add(id);
-        save.mutate([...next]);
-    };
+    const submitNew = () => create.mutate({name: newName.trim(), gameId: item.game.id}, {
+        onSuccess: created => {
+            setNewName("");
+            setDraft(previous => new Set(previous).add(created.id));
+        },
+    });
 
     return (
         <HStack align="start" gap="2" wrap="wrap">
@@ -39,7 +51,8 @@ const CollectionEditor = ({item, kind, current}: { item: ItemDetail; kind: Colle
             {current.map(c => (
                 <Badge key={c.id} colorPalette={kind === "tags" ? "purple" : "cyan"} variant="surface">{c.name}</Badge>
             ))}
-            {canWrite && <Popover.Root positioning={{placement: "bottom-start"}}>
+            {canWrite && <Popover.Root open={open} onOpenChange={event => changeOpen(event.open)}
+                                       positioning={{placement: "bottom-start"}}>
                 <Popover.Trigger asChild>
                     <Button size="2xs" variant="ghost"><FiEdit2/> Edit</Button>
                 </Popover.Trigger>
@@ -49,10 +62,10 @@ const CollectionEditor = ({item, kind, current}: { item: ItemDetail; kind: Colle
                             <Popover.Body>
                                 <Stack gap="2">
                                     <Text fontSize="xs" color="fg.muted">{label}s of {item.game.name}</Text>
-                                    <Stack gap="1" maxH="48" overflowY="auto">
+                                    <Stack gap="1" maxH="48" overflowY="auto" p="1" mx="-1">
+                                        {available?.length === 0 && <Text textStyle="hint">No {label}s yet</Text>}
                                         {available?.map(c => (
-                                            <Checkbox.Root key={c.id} size="sm" checked={currentIds.has(c.id)}
-                                                           disabled={save.isPending}
+                                            <Checkbox.Root key={c.id} size="sm" checked={draft.has(c.id)}
                                                            onCheckedChange={() => toggle(c.id)}>
                                                 <Checkbox.HiddenInput/>
                                                 <Checkbox.Control/>
@@ -64,10 +77,21 @@ const CollectionEditor = ({item, kind, current}: { item: ItemDetail; kind: Colle
                                         <Input size="xs" placeholder={`New ${label}`} value={newName}
                                                onChange={event => setNewName(event.target.value)}
                                                onKeyDown={event => {
-                                                   if (event.key === "Enter" && newName.trim()) submit();
+                                                   if (event.key === "Enter" && newName.trim()) submitNew();
                                                }}/>
-                                        <Button size="xs" disabled={!newName.trim()} loading={create.isPending}
-                                                onClick={submit}>Add</Button>
+                                        <Button size="xs" variant="outline" disabled={!newName.trim()}
+                                                loading={create.isPending} onClick={submitNew}>Add</Button>
+                                    </HStack>
+                                    <HStack justify="flex-end" pt="1" borderTopWidth="1px">
+                                        <Button size="xs" variant="ghost" onClick={() => changeOpen(false)}>
+                                            Cancel
+                                        </Button>
+                                        <Button size="xs" colorPalette="brand" disabled={!changed}
+                                                loading={save.isPending}
+                                                onClick={() => save.mutate([...draft],
+                                                    {onSuccess: () => setOpen(false)})}>
+                                            Save
+                                        </Button>
                                     </HStack>
                                 </Stack>
                             </Popover.Body>

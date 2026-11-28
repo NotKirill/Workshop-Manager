@@ -63,8 +63,9 @@ export const useRateItem = (id: number) =>
 export const useSetItemCollections = (id: number, kind: CollectionKind) =>
     useMutation({
         mutationFn: (ids: number[]) => kind === "tags" ? itemsApi.setTags(id, ids) : itemsApi.setGroups(id, ids),
-        onSuccess: () => {
-            invalidateItemAndLists(id);
+        onSuccess: refs => {
+            queryClient.setQueryData<ItemDetail>(itemQueryKey(id), item => item && {...item, [kind]: refs});
+            invalidateItemLists();
             void queryClient.invalidateQueries({queryKey: collectionsQueryKey(kind)});
         },
         onError: error => notifyError(error),
