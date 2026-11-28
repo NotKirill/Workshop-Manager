@@ -84,19 +84,25 @@ export const itemsApi = {
         await privateApi.post(`/items/${id}/content/backup`);
     },
 
-    startContentUpload: async (id: number, fileName: string, size: number): Promise<ContentUpload> =>
-        (await privateApi.post<ContentUpload>(`/items/${id}/content/uploads`, {file_name: fileName, size})).data,
+    startContentUpload: async (id: number, fileName: string, size: number, signal?: AbortSignal): Promise<ContentUpload> =>
+        (await privateApi.post<ContentUpload>(`/items/${id}/content/uploads`, {file_name: fileName, size},
+            {signal})).data,
 
-    contentUpload: async (id: number, uploadId: number): Promise<ContentUpload> =>
-        (await privateApi.get<ContentUpload>(`/items/${id}/content/uploads/${uploadId}`)).data,
+    contentUpload: async (id: number, uploadId: number, signal?: AbortSignal): Promise<ContentUpload> =>
+        (await privateApi.get<ContentUpload>(`/items/${id}/content/uploads/${uploadId}`, {signal})).data,
 
     uploadContentPart: async (id: number, uploadId: number, offset: number, part: Blob,
-                              onProgress?: (loaded: number) => void): Promise<ContentUpload> =>
+                              onProgress?: (loaded: number) => void, signal?: AbortSignal): Promise<ContentUpload> =>
         (await privateApi.patch<ContentUpload>(`/items/${id}/content/uploads/${uploadId}`, part, {
             headers: {"Content-Type": "application/octet-stream", "Upload-Offset": String(offset)},
             timeout: 0,
             onUploadProgress: event => onProgress?.(event.loaded),
+            signal,
         })).data,
+
+    cancelContentUpload: async (id: number, uploadId: number): Promise<void> => {
+        await privateApi.delete(`/items/${id}/content/uploads/${uploadId}`);
+    },
 
     downloadLink: async (id: number, revision: number): Promise<{ url: string; expires_at: number }> =>
         (await privateApi.post<{ url: string; expires_at: number }>(

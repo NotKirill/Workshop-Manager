@@ -40,6 +40,34 @@ privateApi.interceptors.request.use(
 
 let refreshPromise: Promise<AuthResponse> | null = null;
 
+const refreshTokens = async (refreshToken: string): Promise<AuthResponse> => {
+    refreshPromise ??= authApi.refresh({refresh_token: refreshToken}).finally(() => {
+        refreshPromise = null;
+    });
+    const tokens = await refreshPromise;
+    authService.saveAuth(tokens);
+    return tokens;
+};
+
+const expiresAt = (token: string): number | null => {
+    try {
+        const payload = JSON.parse(atob(token.split(".")[1].replaceAll("-", "+").replaceAll("_", "/"))) as {
+            exp?: number
+        };
+        return payload.exp === undefined ? null : payload.exp * 1000;
+    } catch {
+        return null;
+    }
+};
+
+export const ensureFreshAccessToken = async (minValidityMs = 60_000): Promise<void> => {
+    const token = tokenStorage.getAccessToken();
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (!token || !refreshToken) return;
+    const expiry = expiresAt(token);
+    if (expiry !== null && expiry - Date.now() < minValidityMs) await refreshTokens(refreshToken);
+};
+
 privateApi.interceptors.response.use(
     response => response,
     async (error: unknown) => {
@@ -56,12 +84,7 @@ privateApi.interceptors.response.use(
             if (!refreshToken) throw error;
 
             try {
-                refreshPromise ??= authApi.refresh({refresh_token: refreshToken}).finally(() => {
-                    refreshPromise = null;
-                });
-                const tokens = await refreshPromise;
-
-                authService.saveAuth(tokens);
+                const tokens = await refreshTokens(refreshToken);
                 originalRequest.headers.Authorization = `Bearer ${tokens.access_token}`;
 
                 return privateApi(originalRequest);

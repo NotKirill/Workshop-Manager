@@ -13,15 +13,15 @@ import {
     Text,
 } from "@chakra-ui/react";
 import {useRef, useState} from "react";
-import {FiDownload, FiHardDrive, FiTrash2, FiUpload} from "react-icons/fi";
+import {FiDownload, FiHardDrive, FiTrash2, FiUpload, FiX} from "react-icons/fi";
 import {
     useDeleteAllContent,
     useDeleteRevision,
     useDownloadRevision,
     useRequestBackup,
     useSetMaxRevisions,
-    useUploadContent
 } from "@/features/items/mutations.ts";
+import {cancelUpload, type RunningUpload, startUpload, useRunningUpload} from "@/features/items/uploads.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 import {formatBytes, formatDate} from "@/lib/format.ts";
 import {notifyInfo, notifySuccess} from "@/lib/notify.ts";
@@ -36,9 +36,40 @@ const jobErrorMessages: Record<ContentJobError, string> = {
     INTERNAL_ERROR: "an internal error happened, an administrator can see the details",
 };
 
+const uploadText = ({fileName, progress}: RunningUpload, percent: number) => {
+    if (!progress) return `Starting the upload of ${fileName}…`;
+    switch (progress.phase) {
+        case "uploading":
+            return `Uploading ${fileName}: ${percent}%`;
+        case "retrying":
+            return `Upload interrupted, retrying ${fileName} (${percent}%)…`;
+        case "storing":
+            return `Saving ${fileName}…`;
+    }
+};
+
+const UploadStatus = ({itemId, upload}: { itemId: number; upload: RunningUpload }) => {
+    const percent = upload.progress ? Math.floor((upload.progress.sent / upload.progress.size) * 100) : 0;
+    const storing = upload.progress?.phase === "storing";
+    return (
+        <Stack gap="1">
+            <HStack justify="space-between" gap="2">
+                <Text fontSize="sm" truncate>{uploadText(upload, percent)}</Text>
+                {!storing && (
+                    <Button size="2xs" variant="ghost" onClick={() => void cancelUpload(itemId)}>
+                        <FiX/> Cancel
+                    </Button>
+                )}
+            </HStack>
+            <Progress.Root value={storing || !upload.progress ? null : percent} colorPalette="brand">
+                <Progress.Track><Progress.Range/></Progress.Track>
+            </Progress.Root>
+        </Stack>
+    );
+};
+
 export const ContentPanel = ({item}: { item: ItemDetail }) => {
     const fileInput = useRef<HTMLInputElement>(null);
-    const [progress, setProgress] = useState<number | null>(null);
     const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
     const {summary, can_backup: canBackup, can_upload: canUpload, can_delete: canDelete} = item.content;
     const can = usePermissions();
@@ -48,7 +79,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
     const [maxRevisions, setMaxRevisions] = useState(String(summary.max_revisions));
 
     const backup = useRequestBackup(item.id);
-    const upload = useUploadContent(item.id);
+    const upload = useRunningUpload(item.id);
     const download = useDownloadRevision(item.id);
     const deleteRevision = useDeleteRevision(item.id);
     const deleteAll = useDeleteAllContent(item.id);
@@ -75,13 +106,10 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                         <>
                             <Input ref={fileInput} type="file" display="none" onChange={event => {
                                 const file = event.target.files?.[0];
-                                if (file) upload.mutate({file, onProgress: setProgress}, {
-                                    onSuccess: revision => notifySuccess(`Revision ${revision.revision} stored`),
-                                    onSettled: () => setProgress(null),
-                                });
+                                if (file) startUpload(item.id, file);
                                 event.target.value = "";
                             }}/>
-                            <Button size="sm" variant="outline" loading={upload.isPending}
+                            <Button size="sm" variant="outline" disabled={upload !== null}
                                     onClick={() => fileInput.current?.click()}>
                                 <FiUpload/> Upload file
                             </Button>
@@ -102,11 +130,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                 </Alert.Root>
             )}
 
-            {progress !== null && (
-                <Progress.Root value={progress} colorPalette="brand">
-                    <Progress.Track><Progress.Range/></Progress.Track>
-                </Progress.Root>
-            )}
+            {upload && <UploadStatus itemId={item.id} upload={upload}/>}
 
             {summary.active_job && (
                 <Alert.Root status="info">
