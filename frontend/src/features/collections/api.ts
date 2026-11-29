@@ -1,5 +1,6 @@
 import {privateApi} from "@/app/axios.ts";
 import type {BulkResult} from "@/lib/apiTypes.ts";
+import type {TagColor} from "@/lib/tagColors.ts";
 import {inChunks} from "@/lib/chunks.ts";
 import type {Collection, CollectionKind} from "@/features/collections/types.ts";
 
@@ -12,6 +13,9 @@ export const collectionsApi = {
 
     rename: async (kind: CollectionKind, id: number, name: string): Promise<Collection> =>
         (await privateApi.patch<Collection>(`/${kind}/${id}`, {name})).data,
+
+    setTagColor: async (id: number, color: TagColor): Promise<Collection> =>
+        (await privateApi.patch<Collection>(`/tags/${id}`, {color})).data,
 
     remove: async (kind: CollectionKind, id: number): Promise<void> => {
         await privateApi.delete(`/${kind}/${id}`);

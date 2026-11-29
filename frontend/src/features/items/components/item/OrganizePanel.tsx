@@ -9,9 +9,15 @@ import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {UNKNOWN_GAME_ID} from "@/features/games/queries.ts";
 import type {NamedRef} from "@/lib/apiTypes.ts";
+import type {TagColor} from "@/lib/tagColors.ts";
+import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
 import type {ItemDetail} from "@/features/items/types.ts";
 
-const CollectionEditor = ({item, kind, current}: { item: ItemDetail; kind: CollectionKind; current: NamedRef[] }) => {
+const CollectionEditor = ({item, kind, current}: {
+    item: ItemDetail;
+    kind: CollectionKind;
+    current: (NamedRef & { color?: TagColor })[];
+}) => {
     const canWrite = usePermissions()("ITEMS_WRITE");
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<Set<number>>(() => new Set());
@@ -49,7 +55,9 @@ const CollectionEditor = ({item, kind, current}: { item: ItemDetail; kind: Colle
         <HStack align="start" gap="2" wrap="wrap">
             {current.length === 0 && <Text textStyle="hint">No {label}s</Text>}
             {current.map(c => (
-                <Badge key={c.id} colorPalette={kind === "tags" ? "purple" : "cyan"} variant="surface">{c.name}</Badge>
+                kind === "tags"
+                    ? <TagBadge key={c.id} name={c.name} tagColor={c.color}/>
+                    : <Badge key={c.id} colorPalette="cyan" variant="surface">{c.name}</Badge>
             ))}
             {canWrite && <Popover.Root open={open} onOpenChange={event => changeOpen(event.open)}
                                        positioning={{placement: "bottom-start"}}>

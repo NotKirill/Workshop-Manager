@@ -1,6 +1,6 @@
 import {Avatar, Box, Button, Container, Flex, HStack, Menu, Portal, Spinner, Text} from "@chakra-ui/react";
 import {Link as RouterLink, NavLink, Outlet, useMatch, useNavigate} from "react-router";
-import {FiArchive, FiFolder, FiGrid, FiLogOut, FiSettings, FiUser} from "react-icons/fi";
+import {FiArchive, FiGrid, FiLogOut, FiSettings, FiTag, FiUser} from "react-icons/fi";
 import {ColorModeButton} from "@/components/ui/chakra/color-mode.tsx";
 import {useMe} from "@/features/auth/queries.ts";
 import {useLogout} from "@/features/auth/mutations.ts";
@@ -48,7 +48,7 @@ export const AppShell = () => {
                             </HStack>
                             <HStack gap="1">
                                 {canRead && <NavItem to="/library" icon={<FiGrid/>} label="Library"/>}
-                                {canRead && <NavItem to="/organize" icon={<FiFolder/>} label="Organize"/>}
+                                {canRead && <NavItem to="/organize" icon={<FiTag/>} label="Tags"/>}
                                 {isAdmin && <NavItem to="/admin" icon={<FiSettings/>} label="Admin"/>}
                             </HStack>
                         </HStack>

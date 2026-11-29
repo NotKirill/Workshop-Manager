@@ -11,15 +11,18 @@ import {
     IconButton,
     Image,
     Input,
+    Popover,
+    Portal,
+    SimpleGrid,
     Stack,
     Text,
     VStack,
 } from "@chakra-ui/react";
 import {useState} from "react";
 import {Link as RouterLink} from "react-router";
-import {FiCheck, FiEdit2, FiFolder, FiSearch, FiTrash2, FiX} from "react-icons/fi";
+import {FiCheck, FiEdit2, FiSearch, FiTag, FiTrash2, FiX} from "react-icons/fi";
 import {useCollections} from "@/features/collections/queries.ts";
-import {useCreateCollection, useDeleteCollection, useRenameCollection} from "@/features/collections/mutations.ts";
+import {useCreateCollection, useDeleteCollection, useRenameCollection, useSetTagColor} from "@/features/collections/mutations.ts";
 import type {CollectionKind} from "@/features/collections/types.ts";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
@@ -27,6 +30,40 @@ import {usePermissions} from "@/features/auth/queries.ts";
 import type {Collection} from "@/features/collections/types.ts";
 import type {Game} from "@/features/games/types.ts";
 import {quoteSearchValue} from "@/lib/search.ts";
+import {TAG_COLORS, tagPalette} from "@/lib/tagColors.ts";
+import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
+
+const TagColorPicker = ({tag}: { tag: Collection }) => {
+    const setColor = useSetTagColor(tag.id);
+    return (
+        <Popover.Root positioning={{placement: "bottom-end"}} lazyMount unmountOnExit>
+            <Popover.Trigger asChild>
+                <IconButton aria-label={`Colour of ${tag.name}`} size="xs" variant="ghost">
+                    <Box w="3" h="3" borderRadius="full" colorPalette={tagPalette(tag.color)} bg="colorPalette.solid"/>
+                </IconButton>
+            </Popover.Trigger>
+            <Portal>
+                <Popover.Positioner>
+                    <Popover.Content w="auto">
+                        <Popover.Body p="2">
+                            <SimpleGrid columns={5} gap="1">
+                                {TAG_COLORS.map(color => (
+                                    <IconButton key={color} aria-label={color.toLowerCase()} size="xs"
+                                                variant={tag.color === color ? "outline" : "ghost"}
+                                                disabled={setColor.isPending}
+                                                onClick={() => setColor.mutate(color)}>
+                                        <Box w="4" h="4" borderRadius="full" colorPalette={tagPalette(color)}
+                                             bg="colorPalette.solid"/>
+                                    </IconButton>
+                                ))}
+                            </SimpleGrid>
+                        </Popover.Body>
+                    </Popover.Content>
+                </Popover.Positioner>
+            </Portal>
+        </Popover.Root>
+    );
+};
 
 const CollectionRow = ({kind, collection}: { kind: CollectionKind; collection: Collection }) => {
     const [editing, setEditing] = useState(false);
@@ -61,7 +98,8 @@ const CollectionRow = ({kind, collection}: { kind: CollectionKind; collection: C
                 </HStack>
             ) : (
                 <HStack gap="2">
-                    <Text>{collection.name}</Text>
+                    {kind === "tags" ? <TagBadge name={collection.name} tagColor={collection.color}/>
+                        : <Text>{collection.name}</Text>}
                     <Badge size="sm" variant="subtle">{collection.item_count}</Badge>
                 </HStack>
             )}
@@ -74,6 +112,7 @@ const CollectionRow = ({kind, collection}: { kind: CollectionKind; collection: C
                     </IconButton>
                     {canWrite && (
                         <>
+                            {kind === "tags" && <TagColorPicker tag={collection}/>}
                             <IconButton aria-label="Rename" size="xs" variant="ghost" onClick={startEditing}>
                                 <FiEdit2/>
                             </IconButton>
@@ -101,7 +140,6 @@ const CollectionList = ({kind, game}: { kind: CollectionKind; game: Game }) => {
     const submit = () => create.mutate({name: newName.trim(), gameId: game.id}, {onSuccess: () => setNewName("")});
     return (
         <Stack gap="1">
-            <Heading size="sm">{kind === "tags" ? "Tags" : "Groups"}</Heading>
             {data?.length === 0 && <Text textStyle="hint">None yet.</Text>}
             {data?.map(collection => <CollectionRow key={collection.id} kind={kind} collection={collection}/>)}
             {canWrite && <HStack mt="2">
@@ -124,13 +162,15 @@ export const OrganizePage = () => {
         <Container maxW="7xl" py="6">
             <Stack gap="6">
                 <Box>
-                    <Heading size="xl">Organize</Heading>
-                    <Text color="fg.muted">Tags and groups are personal and belong to one game.</Text>
+                    <Heading size="xl">Tags</Heading>
+                    <Text color="fg.muted">
+                        Tags are personal and belong to one game. Groups are managed in the library's folder panel.
+                    </Text>
                 </Box>
                 {relevant.length === 0 && (
                     <EmptyState.Root>
                         <EmptyState.Content>
-                            <EmptyState.Indicator><FiFolder/></EmptyState.Indicator>
+                            <EmptyState.Indicator><FiTag/></EmptyState.Indicator>
                             <VStack textAlign="center">
                                 <EmptyState.Title>No games yet</EmptyState.Title>
                                 <EmptyState.Description>Add items to your library first.</EmptyState.Description>
@@ -152,10 +192,7 @@ export const OrganizePage = () => {
                                         <RouterLink to={`/library?game=${game.id}`}>{game.item_count} item(s)</RouterLink>
                                     </Button>
                                 </HStack>
-                                <Grid templateColumns={{base: "1fr", sm: "1fr 1fr"}} gap="6">
-                                    <CollectionList kind="tags" game={game}/>
-                                    <CollectionList kind="groups" game={game}/>
-                                </Grid>
+                                <CollectionList kind="tags" game={game}/>
                             </Card.Body>
                         </Card.Root>
                     ))}

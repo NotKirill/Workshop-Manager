@@ -9,6 +9,7 @@ import notkirill.workshopmanager.item.organization.tag.TagService;
 import notkirill.workshopmanager.item.organization.web.CollectionMapper;
 import notkirill.workshopmanager.item.web.dto.IdSetRequest;
 import notkirill.workshopmanager.item.web.dto.NamedRef;
+import notkirill.workshopmanager.item.web.dto.TagRef;
 import notkirill.workshopmanager.item.web.dto.RatingRequest;
 import notkirill.workshopmanager.item.web.dto.RelationRequest;
 import notkirill.workshopmanager.security.UserPrincipal;
@@ -57,7 +58,7 @@ public class ItemOrganizationController {
 
     @PutMapping("/{id}/tags")
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
-    public List<NamedRef> setTags(@PathVariable long id, @Valid @RequestBody IdSetRequest request,
+    public List<TagRef> setTags(@PathVariable long id, @Valid @RequestBody IdSetRequest request,
                                   @AuthenticationPrincipal UserPrincipal principal) {
         return collectionMapper.tagRefs(tagService.setItemTags(principal.getUserId(), id, request.ids()));
     }

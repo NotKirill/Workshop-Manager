@@ -1,4 +1,4 @@
-import type {ContentJobStatus, ContentJobType, ModspaceType, NamedRef} from "@/lib/apiTypes.ts";
+import type {ContentJobStatus, ContentJobType, ModspaceType, NamedRef, TagRef} from "@/lib/apiTypes.ts";
 
 export type ItemSourceStatus = "AVAILABLE" | "HIDDEN" | "UNAVAILABLE";
 
@@ -23,7 +23,7 @@ export interface ItemSummary {
     file_size: number | null;
     source_time_updated: string | null;
     time_registered: string;
-    tags: NamedRef[];
+    tags: TagRef[];
     groups: NamedRef[];
     backup: {
         revision_count: number;
@@ -142,7 +142,7 @@ export interface ItemDetail {
     source_time_updated: string | null;
     time_synced: string | null;
     rating: number | null;
-    tags: NamedRef[];
+    tags: TagRef[];
     groups: NamedRef[];
     relations: { item_id: number; title: string | null; relation: RelationType; direction: "OUTGOING" | "INCOMING" }[];
     dependencies: { original_id: string; personal_id: number | null; title: string | null }[];

@@ -5,6 +5,7 @@ import notkirill.workshopmanager.item.organization.group.UserGroup;
 import notkirill.workshopmanager.item.organization.tag.TagService;
 import notkirill.workshopmanager.item.organization.tag.UserTag;
 import notkirill.workshopmanager.item.web.dto.NamedRef;
+import notkirill.workshopmanager.item.web.dto.TagRef;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -23,7 +24,7 @@ public class CollectionMapper {
     }
 
     public CollectionResponse toResponse(UserTag tag, long itemCount) {
-        return new CollectionResponse(tag.getId(), tag.getDisplayName(), tag.getGameId(), itemCount);
+        return new CollectionResponse(tag.getId(), tag.getDisplayName(), tag.getGameId(), itemCount, tag.getColor());
     }
 
     public CollectionResponse toResponse(GroupService.CountedGroup counted) {
@@ -31,11 +32,14 @@ public class CollectionMapper {
     }
 
     public CollectionResponse toResponse(UserGroup group, long itemCount) {
-        return new CollectionResponse(group.getId(), group.getName(), group.getGameId(), itemCount);
+        return new CollectionResponse(group.getId(), group.getName(), group.getGameId(), itemCount, null);
     }
 
-    public List<NamedRef> tagRefs(Collection<UserTag> tags) {
-        return tags.stream().map(tag -> new NamedRef(tag.getId(), tag.getDisplayName())).sorted(BY_NAME).toList();
+    public List<TagRef> tagRefs(Collection<UserTag> tags) {
+        return tags.stream()
+                .sorted(Comparator.comparing(UserTag::getDisplayName, String.CASE_INSENSITIVE_ORDER))
+                .map(tag -> new TagRef(tag.getId(), tag.getDisplayName(), tag.getColor()))
+                .toList();
     }
 
     public List<NamedRef> groupRefs(Collection<UserGroup> groups) {

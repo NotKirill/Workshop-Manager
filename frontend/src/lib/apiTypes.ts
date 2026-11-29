@@ -1,3 +1,5 @@
+import type {TagColor} from "@/lib/tagColors.ts";
+
 export type ModspaceType = "LOCAL" | "UNKNOWN" | "STEAM";
 
 export type ContentJobType = "BACKUP" | "DELETE_REVISION" | "DELETE_ALL";
@@ -16,6 +18,10 @@ export interface ApiError {
 export interface NamedRef {
     id: number;
     name: string;
+}
+
+export interface TagRef extends NamedRef {
+    color: TagColor;
 }
 
 export interface BulkResult {

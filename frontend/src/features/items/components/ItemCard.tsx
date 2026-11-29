@@ -7,6 +7,7 @@ import {toPlainText} from "@/lib/markup.ts";
 import {descriptionFormat} from "@/features/items/modspaceReferences.ts";
 import {formatRelative} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
+import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
 import {handleSelectionClick, itemDragListeners, preventShiftTextSelection} from "@/features/items/components/library/libraryEvents.ts";
@@ -89,7 +90,7 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, showCheck
             </Flex>
             {item.tags.length > 0 && (
                 <Wrap gap="1">
-                    {item.tags.map(tag => <Badge key={tag.id} size="sm" colorPalette="purple" variant="surface">{tag.name}</Badge>)}
+                    {item.tags.map(tag => <TagBadge key={tag.id} size="sm" name={tag.name} tagColor={tag.color}/>)}
                 </Wrap>
             )}
         </Card.Body>

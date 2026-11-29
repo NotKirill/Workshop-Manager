@@ -32,7 +32,7 @@ public record ItemDetailResponse(
         @JsonProperty("source_time_updated") OffsetDateTime sourceTimeUpdated,
         @JsonProperty("time_synced") OffsetDateTime timeSynced,
         @JsonProperty("rating") Short rating,
-        @JsonProperty("tags") List<NamedRef> tags,
+        @JsonProperty("tags") List<TagRef> tags,
         @JsonProperty("groups") List<NamedRef> groups,
         @JsonProperty("relations") List<Relation> relations,
         @JsonProperty("dependencies") List<Dependency> dependencies,

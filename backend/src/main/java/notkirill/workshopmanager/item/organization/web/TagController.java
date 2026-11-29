@@ -44,9 +44,10 @@ public class TagController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
-    public CollectionResponse rename(@PathVariable long id, @Valid @RequestBody RenameRequest request,
+    public CollectionResponse update(@PathVariable long id, @Valid @RequestBody TagUpdateRequest request,
                                      @AuthenticationPrincipal UserPrincipal principal) {
-        return collectionMapper.toResponse(tagService.rename(principal.getUserId(), id, request.name()));
+        return collectionMapper.toResponse(
+                tagService.update(principal.getUserId(), id, request.name(), request.color()));
     }
 
     @DeleteMapping("/{id}")

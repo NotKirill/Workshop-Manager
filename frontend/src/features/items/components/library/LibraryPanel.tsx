@@ -1,4 +1,4 @@
-import {Badge, Box, Button, Collapsible, HStack, IconButton, Input, Menu, Portal, Separator, Stack, Text, Wrap} from "@chakra-ui/react";
+import {Box, Button, Collapsible, HStack, IconButton, Input, Menu, Portal, Separator, Stack, Text, Wrap} from "@chakra-ui/react";
 import {useDroppable} from "@dnd-kit/core";
 import {type ReactNode, useRef, useState} from "react";
 import {FiChevronDown, FiChevronRight, FiFolder, FiGrid, FiHelpCircle, FiInbox, FiMoreHorizontal, FiPlus} from "react-icons/fi";
@@ -9,6 +9,7 @@ import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import type {Game} from "@/features/games/types.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
+import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
 import {type LibraryScope, allItemsScope, sameScope} from "@/features/items/components/library/libraryQuery.ts";
 import {quoteSearchValue} from "@/lib/search.ts";
 
@@ -262,9 +263,9 @@ export const LibraryPanel = ({scope, onScope, onTag, dragGameIds}: LibraryPanelP
                     <Text fontSize="xs" fontWeight="semibold" color="fg.muted" px="2" mb="1">TAGS</Text>
                     <Wrap gap="1" px="2">
                         {tags.map(tag => (
-                            <Badge key={tag.id} colorPalette="purple" variant="surface" cursor="pointer"
-                                   title={`Search tag:${quoteSearchValue(tag.name)}`}
-                                   onClick={() => onTag(`tag:${quoteSearchValue(tag.name)}`)}>{tag.name}</Badge>
+                            <TagBadge key={tag.id} name={tag.name} tagColor={tag.color} cursor="pointer"
+                                      title={`Search tag:${quoteSearchValue(tag.name)}`}
+                                      onClick={() => onTag(`tag:${quoteSearchValue(tag.name)}`)}/>
                         ))}
                     </Wrap>
                 </>

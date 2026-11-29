@@ -54,15 +54,20 @@ public class TagService {
     }
 
     @Transactional
-    public CountedTag rename(long userId, long tagId, String name) {
+    public CountedTag update(long userId, long tagId, String name, TagColor color) {
         UserTag tag = requireTag(userId, tagId);
-        String normalized = name.strip();
-        tagRepository.findByUserIdAndGameIdAndDisplayNameIgnoreCase(userId, tag.getGameId(), normalized)
-                .filter(other -> other.getId() != tagId)
-                .ifPresent(other -> {
-                    throw new ConflictException("TAG_EXISTS", "A tag with this name already exists for the game");
-                });
-        tag.setDisplayName(normalized);
+        if (name != null) {
+            String normalized = name.strip();
+            tagRepository.findByUserIdAndGameIdAndDisplayNameIgnoreCase(userId, tag.getGameId(), normalized)
+                    .filter(other -> other.getId() != tagId)
+                    .ifPresent(other -> {
+                        throw new ConflictException("TAG_EXISTS", "A tag with this name already exists for the game");
+                    });
+            tag.setDisplayName(normalized);
+        }
+        if (color != null) {
+            tag.setColor(color);
+        }
         tagRepository.save(tag);
         return new CountedTag(tag, itemTagRepository.countByTagId(tag.getId()));
     }

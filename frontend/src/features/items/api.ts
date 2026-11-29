@@ -1,5 +1,5 @@
 import {privateApi} from "@/app/axios.ts";
-import type {BulkResult, ModspaceType, NamedRef} from "@/lib/apiTypes.ts";
+import type {BulkResult, ModspaceType, NamedRef, TagRef} from "@/lib/apiTypes.ts";
 import {inChunks} from "@/lib/chunks.ts";
 import type {ContentSummary, ContentUpload, ItemDetail, ItemIds, ItemPage, LocalItemRequest, MediaEntry, RegistrationResponse, RelationType, SearchHelp, UpdateItemRequest} from "@/features/items/types.ts";
 
@@ -66,8 +66,8 @@ export const itemsApi = {
         await privateApi.delete(`/items/${id}/rating`);
     },
 
-    setTags: async (id: number, ids: number[]): Promise<NamedRef[]> =>
-        (await privateApi.put<NamedRef[]>(`/items/${id}/tags`, {ids})).data,
+    setTags: async (id: number, ids: number[]): Promise<TagRef[]> =>
+        (await privateApi.put<TagRef[]>(`/items/${id}/tags`, {ids})).data,
 
     setGroups: async (id: number, ids: number[]): Promise<NamedRef[]> =>
         (await privateApi.put<NamedRef[]>(`/items/${id}/groups`, {ids})).data,

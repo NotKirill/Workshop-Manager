@@ -5,6 +5,7 @@ import {useDraggable} from "@dnd-kit/core";
 import {FiArchive, FiArrowDown, FiArrowUp, FiEdit2, FiLoader} from "react-icons/fi";
 import {formatBytes, formatRelative} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
+import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
 import {handleSelectionClick, itemDragListeners, preventShiftTextSelection} from "@/features/items/components/library/libraryEvents.ts";
@@ -67,7 +68,7 @@ const ItemRowCells = memo(function ItemRowCells({item, selected, onToggle}: {
         <Table.Cell hideBelow="xl">
             <HStack gap="1">
                 {item.tags.slice(0, VISIBLE_TAGS).map(tag => (
-                    <Badge key={tag.id} size="sm" colorPalette="purple" variant="surface">{tag.name}</Badge>
+                    <TagBadge key={tag.id} size="sm" name={tag.name} tagColor={tag.color}/>
                 ))}
                 {item.tags.length > VISIBLE_TAGS && (
                     <Text fontSize="xs" color="fg.muted" title={item.tags.slice(VISIBLE_TAGS).map(t => t.name).join(", ")}>

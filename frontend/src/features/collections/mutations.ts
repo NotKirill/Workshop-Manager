@@ -5,6 +5,7 @@ import {collectionsQueryKey} from "@/features/collections/queries.ts";
 import type {CollectionKind} from "@/features/collections/types.ts";
 import {itemsQueryKey} from "@/features/items/queries.ts";
 import {notifyError} from "@/lib/notify.ts";
+import type {TagColor} from "@/lib/tagColors.ts";
 
 const invalidateCollections = (kind: CollectionKind) =>
     void queryClient.invalidateQueries({queryKey: collectionsQueryKey(kind)});
@@ -25,6 +26,13 @@ export const useRenameCollection = (kind: CollectionKind, id: number) =>
     useMutation({
         mutationFn: (name: string) => collectionsApi.rename(kind, id, name),
         onSuccess: () => invalidateCollectionsAndItems(kind),
+        onError: error => notifyError(error),
+    });
+
+export const useSetTagColor = (id: number) =>
+    useMutation({
+        mutationFn: (color: TagColor) => collectionsApi.setTagColor(id, color),
+        onSuccess: () => invalidateCollectionsAndItems("tags"),
         onError: error => notifyError(error),
     });
 

@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: "026-types"
+      author: NotKirill
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: >-
+              CREATE TYPE tag_color AS ENUM
+              ('GRAY', 'RED', 'ORANGE', 'YELLOW', 'GREEN', 'TEAL', 'BLUE', 'CYAN', 'PURPLE', 'PINK')
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: DROP TYPE tag_color
+  - changeSet:
+      id: "026"
+      author: NotKirill
+      changes:
+        - addColumn:
+            tableName: user_tags
+            columns:
+              - column:
+                  name: color
+                  type: tag_color
+                  defaultValue: PURPLE
+                  constraints:
+                    nullable: false

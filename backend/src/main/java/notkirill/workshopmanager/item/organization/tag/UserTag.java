@@ -2,6 +2,8 @@ package notkirill.workshopmanager.item.organization.tag;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "user_tags")
@@ -23,6 +25,12 @@ public class UserTag {
     @NotNull
     @Column(name = "game_id", nullable = false)
     private long gameId;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "color", columnDefinition = "tag_color", nullable = false)
+    private TagColor color = TagColor.PURPLE;
 
     protected UserTag() {
         // Required by JPA
@@ -62,6 +70,14 @@ public class UserTag {
         this.gameId = gameId;
     }
 
+    public TagColor getColor() {
+        return color;
+    }
+
+    public void setColor(TagColor color) {
+        this.color = color;
+    }
+
     @Override
     public String toString() {
         return "UserTag{" +
@@ -69,6 +85,7 @@ public class UserTag {
                 ", userId=" + userId +
                 ", displayName='" + displayName + '\'' +
                 ", gameId=" + gameId +
+                ", color=" + color +
                 '}';
     }
 }
