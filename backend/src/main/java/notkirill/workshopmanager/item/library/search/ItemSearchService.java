@@ -33,12 +33,25 @@ public class ItemSearchService {
     @Transactional(readOnly = true)
     public Page<ItemMetadataPersonal> search(String rawQuery, int page, long userId) {
         page = Math.max(page, 0);
+        ParsedQuery parsed = parse(rawQuery);
+        int pageSize = parsed.size() != null
+                ? Math.min(parsed.size(), properties.maxPageSize())
+                : properties.defaultPageSize();
+        validatePageSize(pageSize);
 
+        Pageable pageable = PageRequest.of(page, pageSize, Sort.unsorted());
+        return personalService.search(toSpecification(userId, parsed), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Long> searchIds(String rawQuery, int limit, long userId) {
+        return personalService.search(toSpecification(userId, parse(rawQuery)), PageRequest.of(0, limit))
+                .map(ItemMetadataPersonal::getId);
+    }
+
+    private ParsedQuery parse(String rawQuery) {
         if (rawQuery == null || rawQuery.trim().isEmpty()) {
-            return personalService.search(
-                    toSpecification(userId, null, null, false),
-                    PageRequest.of(page, properties.defaultPageSize(), Sort.unsorted())
-            );
+            return ParsedQuery.EMPTY;
         }
 
         validateRawQuery(rawQuery);
@@ -60,24 +73,17 @@ public class ItemSearchService {
 
         ItemSearchVisitor visitor = new ItemSearchVisitor(itemSearchPredicateBuilder, properties);
         ItemSearchCriterion criterion = visitor.visit(parser.query());
-
-        int pageSize = visitor.getSize() != null
-                ? Math.min(visitor.getSize(), properties.maxPageSize())
-                : properties.defaultPageSize();
-        validatePageSize(pageSize);
-
-        Pageable pageable = PageRequest.of(page, pageSize, Sort.unsorted());
-        return personalService.search(
-                toSpecification(userId, criterion, visitor.getSortField(), visitor.getSortAsc()), pageable);
+        return new ParsedQuery(criterion, visitor.getSize(), visitor.getSortField(), visitor.getSortAsc());
     }
 
-    private Specification<ItemMetadataPersonal> toSpecification(long userId, ItemSearchCriterion criterion,
-                                                                String sortField, Boolean sortAsc) {
+    private Specification<ItemMetadataPersonal> toSpecification(long userId, ParsedQuery parsed) {
         return (root, query, cb) -> {
             ItemSearchRoots roots = ItemSearchRoots.join(root, cb);
-            itemSearchPredicateBuilder.applySorting(roots, query, cb, sortField, sortAsc);
+            itemSearchPredicateBuilder.applySorting(roots, query, cb, parsed.sortField(), parsed.sortAsc());
             Predicate ownItems = cb.equal(root.get("userId"), userId);
-            return criterion == null ? ownItems : cb.and(ownItems, criterion.toPredicate(roots, query, cb));
+            return parsed.criterion() == null
+                    ? ownItems
+                    : cb.and(ownItems, parsed.criterion().toPredicate(roots, query, cb));
         };
     }
 
@@ -92,5 +98,9 @@ public class ItemSearchService {
         if (pageSize <= 0) {
             throw new BadRequestException("INVALID_SEARCH_QUERY", "Page size must be > 0");
         }
+    }
+
+    private record ParsedQuery(ItemSearchCriterion criterion, Integer size, String sortField, Boolean sortAsc) {
+        private static final ParsedQuery EMPTY = new ParsedQuery(null, null, null, false);
     }
 }

@@ -13,7 +13,8 @@ public record ItemSyncProperties(
         @Name("enabled") Boolean enabled,
         @Name("cron") @ValidQuartzCron String cron,
         @Name("stale-after") Duration staleAfter,
-        @Name("batch-size") Integer batchSize
+        @Name("batch-size") Integer batchSize,
+        @Name("request-cron") @ValidQuartzCron String requestCron
 ) {
     public static final String CONF_PATH = "application.items.sync";
 
@@ -29,6 +30,9 @@ public record ItemSyncProperties(
         }
         if (batchSize == null || batchSize <= 0) {
             batchSize = 500;
+        }
+        if (requestCron == null || requestCron.isBlank()) {
+            requestCron = "0 * * * * ? *";
         }
     }
 }

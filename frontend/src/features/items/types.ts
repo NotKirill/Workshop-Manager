@@ -24,6 +24,7 @@ export interface ItemSummary {
     source_time_updated: string | null;
     time_registered: string;
     tags: NamedRef[];
+    groups: NamedRef[];
     backup: {
         revision_count: number;
         latest_backup_at: string | null;
@@ -197,4 +198,9 @@ export interface LocalItemRequest {
     title: string;
     description?: string | null;
     user_commentary?: string | null;
+}
+
+export interface ItemIds {
+    ids: number[];
+    total: number;
 }

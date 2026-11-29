@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class GroupService {
@@ -37,8 +38,14 @@ public class GroupService {
         List<UserGroup> groups = gameId == null
                 ? groupRepository.findByUserIdOrderByNameAsc(userId)
                 : groupRepository.findByUserIdAndGameIdOrderByNameAsc(userId, gameId);
+        if (groups.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> counts = groupItemRepository.countByUserGroupIdIn(
+                        groups.stream().map(UserGroup::getId).toList()).stream()
+                .collect(Collectors.toMap(GroupItemCount::groupId, GroupItemCount::itemCount));
         return groups.stream()
-                .map(group -> new CountedGroup(group, groupItemRepository.countByUserGroupId(group.getId())))
+                .map(group -> new CountedGroup(group, counts.getOrDefault(group.getId(), 0L)))
                 .toList();
     }
 
@@ -129,6 +136,25 @@ public class GroupService {
         List<Long> groupIds = groupItemRepository.findByItemPersonalMetadataId(personalId).stream()
                 .map(UserGroupItem::getUserGroupId).toList();
         return groupRepository.findAllById(groupIds);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<UserGroup>> getGroupsOfItems(Collection<Long> personalIds) {
+        if (personalIds.isEmpty()) {
+            return Map.of();
+        }
+        List<UserGroupItem> links = groupItemRepository.findByItemPersonalMetadataIdIn(personalIds);
+        Map<Long, UserGroup> groups = groupRepository.findAllById(
+                        links.stream().map(UserGroupItem::getUserGroupId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(UserGroup::getId, group -> group));
+        Map<Long, List<UserGroup>> result = new HashMap<>();
+        for (UserGroupItem link : links) {
+            UserGroup group = groups.get(link.getUserGroupId());
+            if (group != null) {
+                result.computeIfAbsent(link.getItemPersonalMetadataId(), id -> new ArrayList<>()).add(group);
+            }
+        }
+        return result;
     }
 
     private List<ItemMetadataPersonal> matchingGame(long userId, Collection<Long> personalIds, long gameId) {

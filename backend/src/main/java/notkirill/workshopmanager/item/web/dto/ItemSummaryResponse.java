@@ -27,6 +27,7 @@ public record ItemSummaryResponse(
         @JsonProperty("source_time_updated") OffsetDateTime sourceTimeUpdated,
         @JsonProperty("time_registered") OffsetDateTime timeRegistered,
         @JsonProperty("tags") List<NamedRef> tags,
+        @JsonProperty("groups") List<NamedRef> groups,
         @JsonProperty("backup") Backup backup,
         @JsonProperty("preview_url") String previewUrl
 ) {

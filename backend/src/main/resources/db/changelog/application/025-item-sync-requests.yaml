@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: "025"
+      author: NotKirill
+      changes:
+        - addColumn:
+            tableName: item_metadata_internal
+            columns:
+              - column:
+                  name: sync_requested_at
+                  type: TIMESTAMPTZ

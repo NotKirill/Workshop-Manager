@@ -28,6 +28,12 @@ public class ItemController {
         return itemWebService.search(query, principal);
     }
 
+    @PostMapping("/search/ids")
+    public ItemIdsResponse searchIds(@Valid @RequestBody ItemIdsSearchRequest request,
+                                     @AuthenticationPrincipal UserPrincipal principal) {
+        return itemWebService.searchIds(request, principal);
+    }
+
     @GetMapping("/search/help")
     public SearchHelpResponse searchHelp() {
         return itemWebService.searchHelp();
@@ -101,7 +107,7 @@ public class ItemController {
     @PreAuthorize("hasAuthority('ITEMS_REGISTER')")
     public BulkResultResponse bulkRefresh(@Valid @RequestBody ItemIdsRequest request,
                                           @AuthenticationPrincipal UserPrincipal principal) {
-        return itemWebService.refresh(request.itemIds(), principal);
+        return itemWebService.requestRefresh(request.itemIds(), principal);
     }
 
     @PostMapping("/bulk/auto-backup")

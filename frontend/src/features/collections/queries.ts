@@ -10,3 +10,9 @@ export const useCollections = (kind: CollectionKind, gameId: number | null | und
         queryFn: () => collectionsApi.list(kind, gameId ?? undefined),
         enabled: enabled && gameId != null,
     });
+
+export const useAllGroups = () =>
+    useQuery({
+        queryKey: [...collectionsQueryKey("groups"), "all"],
+        queryFn: () => collectionsApi.list("groups"),
+    });

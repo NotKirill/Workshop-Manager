@@ -32,6 +32,7 @@ public class SearchRegistry {
             SearchField.ofEnum("status", (r, cb) -> r.internal().get("sourceStatus"), ItemSourceStatus.class),
             SearchField.custom("tag", SearchField.TagType.USER_TAG),
             SearchField.custom("group", SearchField.TagType.USER_GROUP),
+            SearchField.custom("grouped", SearchField.TagType.GROUPED),
             SearchField.custom("backup", SearchField.TagType.HAS_BACKUP)
     );
 

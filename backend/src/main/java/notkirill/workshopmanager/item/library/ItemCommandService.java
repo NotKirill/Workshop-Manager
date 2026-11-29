@@ -140,6 +140,14 @@ public class ItemCommandService {
         return refreshed;
     }
 
+    public int requestRefresh(long userId, Collection<Long> personalIds) {
+        List<ItemMetadataPersonal> personals = personalService.requireOwnedAll(userId, personalIds);
+        return internalService.requestSync(internals(personals).values().stream()
+                .filter(internal -> internal.getSourceModspace() != ModspaceType.LOCAL)
+                .map(ItemMetadataInternal::getId)
+                .toList());
+    }
+
     private ItemMetadataInternal requireInternal(ItemMetadataPersonal personal) {
         return internalService.find(personal.getInternalMetadataId())
                 .orElseThrow(() -> new IllegalStateException("Personal item without Internal identity"));

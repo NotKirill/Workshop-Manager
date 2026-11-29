@@ -122,6 +122,7 @@ public class ItemSearchPredicateBuilder {
         return switch (field.type()) {
             case USER_TAG -> buildUserTagPredicate(roots, query, cb, value);
             case USER_GROUP -> buildUserGroupPredicate(roots, query, cb, value);
+            case GROUPED -> buildGroupedPredicate(roots, query, cb, field, value);
             case HAS_BACKUP -> buildHasBackupPredicate(roots, query, cb, field, value);
             default -> resolveTypePredicate(field.target().resolve(roots, cb), cb, ctx, field, value);
         };
@@ -163,7 +164,7 @@ public class ItemSearchPredicateBuilder {
             case DATE -> handleDateRange(path.as(OffsetDateTime.class), cb, ctx, value);
             case EXACT -> cb.equal(path, value);
             case BOOLEAN -> cb.equal(path, parseBoolean(field, value));
-            case USER_TAG, USER_GROUP, HAS_BACKUP -> throw new IllegalStateException("Handled before path resolution");
+            case USER_TAG, USER_GROUP, GROUPED, HAS_BACKUP -> throw new IllegalStateException("Handled before path resolution");
         };
     }
 
@@ -316,6 +317,17 @@ public class ItemSearchPredicateBuilder {
                 cb.equal(cb.lower(group.get("name")), value.toLowerCase(Locale.ROOT))
         );
         return cb.exists(subquery);
+    }
+
+    private Predicate buildGroupedPredicate(ItemSearchRoots roots, CriteriaQuery<?> query, CriteriaBuilder cb,
+                                            SearchField field, String value) {
+        boolean expected = parseBoolean(field, value);
+        Subquery<Integer> subquery = query.subquery(Integer.class);
+        Root<UserGroupItem> groupItem = subquery.from(UserGroupItem.class);
+        subquery.select(cb.literal(1)).where(
+                cb.equal(groupItem.get("itemPersonalMetadataId"), roots.personal().get("id"))
+        );
+        return expected ? cb.exists(subquery) : cb.not(cb.exists(subquery));
     }
 
     private Predicate buildHasBackupPredicate(ItemSearchRoots roots, CriteriaQuery<?> query, CriteriaBuilder cb,

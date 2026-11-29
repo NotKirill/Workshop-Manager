@@ -16,7 +16,7 @@ export const LibraryEmptyState = ({hasQuery, canAdd, onAdd}: LibraryEmptyStatePr
                     {hasQuery ? "Nothing matches your search" : "Your library is empty"}
                 </EmptyState.Title>
                 <EmptyState.Description>
-                    {hasQuery ? "Try other words or reset the filters."
+                    {hasQuery ? "Try other words or another folder."
                         : canAdd ? "Add Steam Workshop items by link or id, or create local items."
                             : "Your account can't add items. Ask an administrator for access."}
                 </EmptyState.Description>

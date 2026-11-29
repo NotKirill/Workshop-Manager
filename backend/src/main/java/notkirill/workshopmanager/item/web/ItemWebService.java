@@ -50,6 +50,10 @@ public class ItemWebService {
         return queryService.search(principal.getUserId(), query);
     }
 
+    public ItemIdsResponse searchIds(ItemIdsSearchRequest request, UserPrincipal principal) {
+        return queryService.searchIds(principal.getUserId(), request.searchQuery());
+    }
+
     public SearchHelpResponse searchHelp() {
         return queryService.getSearchHelp();
     }
@@ -95,6 +99,10 @@ public class ItemWebService {
 
     public BulkResultResponse unregister(List<Long> ids, UserPrincipal principal) {
         return new BulkResultResponse(commandService.unregister(principal.getUserId(), ids));
+    }
+
+    public BulkResultResponse requestRefresh(List<Long> ids, UserPrincipal principal) {
+        return new BulkResultResponse(commandService.requestRefresh(principal.getUserId(), ids));
     }
 
     public BulkResultResponse refresh(List<Long> ids, UserPrincipal principal) {

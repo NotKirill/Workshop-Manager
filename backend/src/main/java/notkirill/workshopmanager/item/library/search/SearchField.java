@@ -62,6 +62,7 @@ public record SearchField(
         BOOLEAN,
         USER_TAG,
         USER_GROUP,
+        GROUPED,
         HAS_BACKUP
     }
 

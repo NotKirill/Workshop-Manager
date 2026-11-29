@@ -65,7 +65,7 @@ class ItemSearchVisitorTest {
                 new CommonTokenStream(new ItemSearchGrammarLexer(CharStreams.fromString(query))));
         parser.setErrorHandler(new SearchQueryErrorStrategy());
         ItemSearchVisitor visitor = new ItemSearchVisitor(
-                predicateBuilder, new ItemSearchProperties(null, null, null, null));
+                predicateBuilder, new ItemSearchProperties(null, null, null, null, null));
 
         visitor.visit(parser.query()).toPredicate(null, null, mock());
     }

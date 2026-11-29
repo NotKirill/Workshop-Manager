@@ -7,8 +7,9 @@ export const itemQueryKey = (id: number) => ["item", id] as const;
 
 export const searchHelpQueryKey = ["search-help"] as const;
 
-export const useItemSearch = (query: string) =>
+export const useItemSearch = (query: string, enabled = true) =>
     useInfiniteQuery({
+        enabled,
         queryKey: [...itemsQueryKey, "search", query],
         queryFn: ({pageParam}) => itemsApi.search(query, pageParam),
         initialPageParam: 0,

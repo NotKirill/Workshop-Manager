@@ -54,6 +54,10 @@ public class ItemMetadataInternal {
     @Column(name = "time_synced", nullable = true)
     private OffsetDateTime timeSynced;
 
+    @Nullable
+    @Column(name = "sync_requested_at", nullable = true)
+    private OffsetDateTime syncRequestedAt;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -118,20 +122,31 @@ public class ItemMetadataInternal {
         return timeRegistered;
     }
 
+    @Nullable
     public OffsetDateTime getTimeUpdated() {
         return timeUpdated;
     }
 
-    public void setTimeUpdated(OffsetDateTime timeUpdated) {
+    public void setTimeUpdated(@Nullable OffsetDateTime timeUpdated) {
         this.timeUpdated = timeUpdated;
     }
 
+    @Nullable
     public OffsetDateTime getTimeSynced() {
         return timeSynced;
     }
 
-    public void setTimeSynced(OffsetDateTime timeSynced) {
+    public void setTimeSynced(@Nullable OffsetDateTime timeSynced) {
         this.timeSynced = timeSynced;
+    }
+
+    @Nullable
+    public OffsetDateTime getSyncRequestedAt() {
+        return syncRequestedAt;
+    }
+
+    public void setSyncRequestedAt(@Nullable OffsetDateTime syncRequestedAt) {
+        this.syncRequestedAt = syncRequestedAt;
     }
 
     public ItemSourceStatus getSourceStatus() {
@@ -168,6 +183,7 @@ public class ItemMetadataInternal {
                 ", timeRegistered=" + timeRegistered +
                 ", timeUpdated=" + timeUpdated +
                 ", timeSynced=" + timeSynced +
+                ", syncRequestedAt=" + syncRequestedAt +
                 ", sourceStatus=" + sourceStatus +
                 ", lifecycleState=" + lifecycleState +
                 ", kind=" + kind +

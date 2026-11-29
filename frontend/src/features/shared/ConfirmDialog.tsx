@@ -10,16 +10,18 @@ interface ConfirmDialogProps {
     confirmLabel?: string;
     destructive?: boolean;
     loading?: boolean;
+    confirmDisabled?: boolean;
     onConfirm: () => void;
 }
 
 export const ConfirmDialog = ({
                                   open, onOpenChange, title, children, confirmLabel = "Confirm", destructive = false,
-                                  loading = false, onConfirm,
+                                  loading = false, confirmDisabled = false, onConfirm,
                               }: ConfirmDialogProps) => (
     <AppDialog open={open} onOpenChange={onOpenChange} title={title} role="alertdialog" lazy footer={<>
         <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-        <Button colorPalette={destructive ? "red" : "brand"} loading={loading} onClick={onConfirm}>
+        <Button colorPalette={destructive ? "red" : "brand"} loading={loading} disabled={confirmDisabled}
+                onClick={onConfirm}>
             {confirmLabel}
         </Button>
     </>}>

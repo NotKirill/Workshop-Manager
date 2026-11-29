@@ -6,6 +6,7 @@ import notkirill.workshopmanager.modspace.ModspaceType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.OffsetDateTime;
@@ -60,4 +61,27 @@ public interface ItemMetadataInternalRepository extends JpaRepository<ItemMetada
             """)
     List<ItemMetadataInternal> findBySyncState(ModspaceType modspace, ItemLifecycleState state,
                                                OffsetDateTime syncedBefore, Pageable pageable);
+
+    @Modifying
+    @Query("""
+            UPDATE ItemMetadataInternal i SET i.syncRequestedAt = :now
+            WHERE i.id IN :ids AND i.syncRequestedAt IS NULL
+            """)
+    int requestSync(Collection<Long> ids, OffsetDateTime now);
+
+    @Query("""
+            SELECT i FROM ItemMetadataInternal i
+            WHERE i.sourceModspace = :modspace
+              AND i.lifecycleState = :state
+              AND i.syncRequestedAt IS NOT NULL
+            ORDER BY i.syncRequestedAt ASC
+            """)
+    List<ItemMetadataInternal> findSyncRequests(ModspaceType modspace, ItemLifecycleState state, Pageable pageable);
+
+    @Modifying
+    @Query("""
+            UPDATE ItemMetadataInternal i SET i.syncRequestedAt = NULL
+            WHERE i.id IN :ids AND i.syncRequestedAt <= :startedAt
+            """)
+    int clearSyncRequests(Collection<Long> ids, OffsetDateTime startedAt);
 }

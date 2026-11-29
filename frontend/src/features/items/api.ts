@@ -1,10 +1,14 @@
 import {privateApi} from "@/app/axios.ts";
 import type {BulkResult, ModspaceType, NamedRef} from "@/lib/apiTypes.ts";
-import type {ContentSummary, ContentUpload, ItemDetail, ItemPage, LocalItemRequest, MediaEntry, RegistrationResponse, RelationType, SearchHelp, UpdateItemRequest} from "@/features/items/types.ts";
+import {inChunks} from "@/lib/chunks.ts";
+import type {ContentSummary, ContentUpload, ItemDetail, ItemIds, ItemPage, LocalItemRequest, MediaEntry, RegistrationResponse, RelationType, SearchHelp, UpdateItemRequest} from "@/features/items/types.ts";
 
 export const itemsApi = {
     search: async (searchQuery: string, page: number): Promise<ItemPage> =>
         (await privateApi.post<ItemPage>("/items/search", {search_query: searchQuery, page})).data,
+
+    searchIds: async (searchQuery: string): Promise<ItemIds> =>
+        (await privateApi.post<ItemIds>("/items/search/ids", {search_query: searchQuery})).data,
 
     searchHelp: async (): Promise<SearchHelp> =>
         (await privateApi.get<SearchHelp>("/items/search/help")).data,
@@ -42,18 +46,17 @@ export const itemsApi = {
     refresh: async (id: number): Promise<ItemDetail> =>
         (await privateApi.post<ItemDetail>(`/items/${id}/refresh`, null, {timeout: 60000})).data,
 
-    bulkUnregister: async (itemIds: number[]): Promise<BulkResult> =>
-        (await privateApi.post<BulkResult>("/items/bulk/unregister", {item_ids: itemIds})).data,
+    bulkUnregister: (itemIds: number[]): Promise<BulkResult> => inChunks(itemIds, async chunk =>
+        (await privateApi.post<BulkResult>("/items/bulk/unregister", {item_ids: chunk})).data),
 
-    bulkRefresh: async (itemIds: number[]): Promise<BulkResult> =>
-        (await privateApi.post<BulkResult>("/items/bulk/refresh", {item_ids: itemIds}, {timeout: 120000})).data,
+    bulkRefresh: (itemIds: number[]): Promise<BulkResult> => inChunks(itemIds, async chunk =>
+        (await privateApi.post<BulkResult>("/items/bulk/refresh", {item_ids: chunk})).data),
 
-    bulkAutoBackup: async (itemIds: number[], autoBackup: boolean): Promise<BulkResult> =>
-        (await privateApi.post<BulkResult>("/items/bulk/auto-backup",
-            {item_ids: itemIds, auto_backup: autoBackup})).data,
+    bulkAutoBackup: (itemIds: number[], autoBackup: boolean): Promise<BulkResult> => inChunks(itemIds, async chunk =>
+        (await privateApi.post<BulkResult>("/items/bulk/auto-backup", {item_ids: chunk, auto_backup: autoBackup})).data),
 
-    bulkBackup: async (itemIds: number[]): Promise<BulkResult> =>
-        (await privateApi.post<BulkResult>("/items/bulk/backup", {item_ids: itemIds})).data,
+    bulkBackup: (itemIds: number[]): Promise<BulkResult> => inChunks(itemIds, async chunk =>
+        (await privateApi.post<BulkResult>("/items/bulk/backup", {item_ids: chunk})).data),
 
     rate: async (id: number, score: number): Promise<void> => {
         await privateApi.put(`/items/${id}/rating`, {score});

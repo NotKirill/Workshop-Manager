@@ -12,7 +12,8 @@ public record ItemSearchProperties(
         @Name("max-query-length") @Positive Integer maxQueryLength,
         @Name("default-page-size") @Positive Integer defaultPageSize,
         @Name("max-page-size") @Positive Integer maxPageSize,
-        @Name("max-depth") @Positive Integer maxDepth
+        @Name("max-depth") @Positive Integer maxDepth,
+        @Name("max-selection") @Positive Integer maxSelection
 
 ) {
     public ItemSearchProperties {
@@ -27,6 +28,9 @@ public record ItemSearchProperties(
         }
         if (maxDepth == null) {
             maxDepth = 40;
+        }
+        if (maxSelection == null) {
+            maxSelection = 5000;
         }
     }
 }

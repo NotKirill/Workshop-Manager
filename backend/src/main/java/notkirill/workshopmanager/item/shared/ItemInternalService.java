@@ -52,6 +52,20 @@ public class ItemInternalService {
         );
     }
 
+    @Transactional
+    public int requestSync(Collection<Long> ids) {
+        return ids.isEmpty() ? 0 : repository.requestSync(ids, OffsetDateTime.now(clock));
+    }
+
+    public List<ItemMetadataInternal> findSyncRequests(ModspaceType modspace, int limit) {
+        return repository.findSyncRequests(modspace, ItemLifecycleState.ACTIVE, PageRequest.of(0, limit));
+    }
+
+    @Transactional
+    public void clearSyncRequests(Collection<Long> ids, OffsetDateTime startedAt) {
+        repository.clearSyncRequests(ids, startedAt);
+    }
+
     public long countByLifecycleState(ItemLifecycleState state) {
         return repository.countByLifecycleState(state);
     }

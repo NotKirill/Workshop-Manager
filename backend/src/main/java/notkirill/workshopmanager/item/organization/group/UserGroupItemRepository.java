@@ -16,6 +16,14 @@ public interface UserGroupItemRepository extends JpaRepository<UserGroupItem, Us
 
     long countByUserGroupId(long userGroupId);
 
+    @Query("""
+            SELECT new notkirill.workshopmanager.item.organization.group.GroupItemCount(g.userGroupId, COUNT(g))
+            FROM UserGroupItem g
+            WHERE g.userGroupId IN :groupIds
+            GROUP BY g.userGroupId
+            """)
+    List<GroupItemCount> countByUserGroupIdIn(Collection<Long> groupIds);
+
     @Modifying
     @Query("DELETE FROM UserGroupItem g WHERE g.itemPersonalMetadataId IN :personalIds")
     int deleteByItemPersonalMetadataIdIn(Collection<Long> personalIds);

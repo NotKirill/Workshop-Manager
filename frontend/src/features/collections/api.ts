@@ -1,5 +1,6 @@
 import {privateApi} from "@/app/axios.ts";
 import type {BulkResult} from "@/lib/apiTypes.ts";
+import {inChunks} from "@/lib/chunks.ts";
 import type {Collection, CollectionKind} from "@/features/collections/types.ts";
 
 export const collectionsApi = {
@@ -16,11 +17,11 @@ export const collectionsApi = {
         await privateApi.delete(`/${kind}/${id}`);
     },
 
-    addItems: async (kind: CollectionKind, id: number, itemIds: number[]): Promise<BulkResult> =>
-        (await privateApi.post<BulkResult>(`/${kind}/${id}/items`, {item_ids: itemIds})).data,
+    addItems: (kind: CollectionKind, id: number, itemIds: number[]): Promise<BulkResult> => inChunks(itemIds, async chunk =>
+        (await privateApi.post<BulkResult>(`/${kind}/${id}/items`, {item_ids: chunk})).data),
 
-    removeItems: async (kind: CollectionKind, id: number, itemIds: number[]): Promise<BulkResult> =>
-        (await privateApi.post<BulkResult>(`/${kind}/${id}/items/remove`, {item_ids: itemIds})).data,
+    removeItems: (kind: CollectionKind, id: number, itemIds: number[]): Promise<BulkResult> => inChunks(itemIds, async chunk =>
+        (await privateApi.post<BulkResult>(`/${kind}/${id}/items/remove`, {item_ids: chunk})).data),
 };
 
 export default collectionsApi;

@@ -18,7 +18,7 @@ export const LibrarySearchBox = ({initialValue, onSubmit}: LibrarySearchBoxProps
 
     return (
         <>
-            <InputGroup flex="1" startElement={<FiSearch/>}
+            <InputGroup flex="1" minW="220px" startElement={<FiSearch/>}
                         endElement={text ? (
                             <IconButton aria-label="Clear" size="xs" variant="ghost" onClick={() => submit("")}>
                                 <FiX/>
