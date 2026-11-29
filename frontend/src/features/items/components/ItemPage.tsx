@@ -18,7 +18,8 @@ import {Link as RouterLink, useNavigate, useParams} from "react-router";
 import {FiArrowLeft} from "react-icons/fi";
 import {useItem} from "@/features/items/queries.ts";
 import {useUnregisterItem} from "@/features/items/mutations.ts";
-import {BBCodeView} from "@/features/shared/BBCodeView.tsx";
+import {MarkupView} from "@/features/shared/MarkupView.tsx";
+import {descriptionFormat, descriptionImageHosts} from "@/features/items/modspaceReferences.ts";
 import {formatDate} from "@/lib/format.ts";
 import {getErrorMessage} from "@/lib/errors.ts";
 import {notifySuccess} from "@/lib/notify.ts";
@@ -84,7 +85,7 @@ export const ItemPage = () => {
                                     <Card.Root variant="subtle">
                                         <Card.Body>
                                             <Text textStyle="sectionTitle" mb="1">Your notes</Text>
-                                            <Text whiteSpace="pre-wrap">{item.personal.user_commentary}</Text>
+                                            <MarkupView text={item.personal.user_commentary} format="markdown"/>
                                         </Card.Body>
                                     </Card.Root>
                                 )}
@@ -93,7 +94,8 @@ export const ItemPage = () => {
                                         <Heading size="md">Description</Heading>
                                         {item.description_overridden && !isLocal && <Badge size="sm">edited by you</Badge>}
                                     </HStack>
-                                    <BBCodeView text={item.description}/>
+                                    <MarkupView text={item.description} format={descriptionFormat(item.modspace)}
+                                                imageHosts={descriptionImageHosts(item.modspace)}/>
                                 </Box>
                                 <Stack gap="4">
                                     <RelationsPanel item={item}/>

@@ -1707,7 +1707,7 @@ COPY public.item_metadata_personal (id, user_id, internal_metadata_id, title, de
 174	2	129	\N	\N	\N	1999-12-25 23:53:56.071271+00	\N	t
 175	2	132	Copper Mines Remastered (my patched copy)	\N	Ask the server admin before enabling.	1999-12-16 23:53:56.071271+00	\N	f
 176	2	136	Festival Banner Set	Banners for the summer and winter festivals.	\N	1999-12-15 23:53:56.071271+00	\N	f
-177	2	137	Townsfolk Names List	[list]\n[*]Agnes\n[*]Bartholomew\n[*]Cuthbert\n[/list]	\N	1999-12-14 23:53:56.071271+00	\N	f
+177	2	137	Townsfolk Names List	- Agnes\n- Bartholomew\n- Cuthbert	\N	1999-12-14 23:53:56.071271+00	\N	f
 178	2	141	Garden Layout Notes	Which crops grow next to which.	\N	1999-12-10 23:53:56.071271+00	\N	f
 179	3	1	\N	\N	\N	1999-12-02 23:53:56.071271+00	\N	f
 180	3	5	\N	\N	\N	1999-11-20 23:53:56.071271+00	\N	f

@@ -1,4 +1,4 @@
-import {Button, HStack, Input, Stack, Text, Textarea} from "@chakra-ui/react";
+import {Button, HStack, Input, Stack, Text} from "@chakra-ui/react";
 import {useState} from "react";
 import {useUpdateItem} from "@/features/items/mutations.ts";
 import {AutoBackupCheckbox} from "@/features/items/components/AutoBackupCheckbox.tsx";
@@ -6,6 +6,8 @@ import {notifySuccess} from "@/lib/notify.ts";
 import type {ItemDetail} from "@/features/items/types.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
+import {MarkupEditor} from "@/features/shared/MarkupEditor.tsx";
+import {descriptionFormat, descriptionImageHosts} from "@/features/items/modspaceReferences.ts";
 
 interface ItemEditDialogProps {
     item: ItemDetail;
@@ -15,6 +17,7 @@ interface ItemEditDialogProps {
 
 export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) => {
     const isLocal = item.modspace === "LOCAL";
+    const originalDescription = item.original?.description ?? null;
     const [title, setTitle] = useState(item.personal.title ?? "");
     const [description, setDescription] = useState(item.personal.description ?? "");
     const [commentary, setCommentary] = useState(item.personal.user_commentary ?? "");
@@ -34,7 +37,7 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
     });
 
     return (
-        <AppDialog open={open} onOpenChange={onOpenChange} title="Edit item" size="lg" closeButton footer={<>
+        <AppDialog open={open} onOpenChange={onOpenChange} title="Edit item" size="xl" closeButton footer={<>
             <HStack>
                 <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button colorPalette="brand" loading={mutation.isPending}
@@ -55,15 +58,21 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
                     <Input value={title} onChange={event => setTitle(event.target.value)}
                            placeholder={item.original?.title ?? ""}/>
                 </Field>
-                <Field label="Description" helperText="Steam BBCode is supported ([b], [url=…], [list]…).">
-                    <Textarea rows={6} value={description}
-                              onChange={event => setDescription(event.target.value)}
-                              placeholder={isLocal ? "" : "Original description is used"}/>
+                <Field label="Description">
+                    {originalDescription && description.trim().length === 0 && (
+                        <Button size="xs" variant="outline" alignSelf="flex-start"
+                                onClick={() => setDescription(originalDescription)}>
+                            Start from the original text
+                        </Button>
+                    )}
+                    <MarkupEditor value={description} onChange={setDescription}
+                                  format={descriptionFormat(item.modspace)}
+                                  imageHosts={descriptionImageHosts(item.modspace)} rows={10}
+                                  placeholder={isLocal ? "" : "Original description is used"}/>
                 </Field>
                 <Field label="Your notes">
-                    <Textarea rows={3} value={commentary}
-                              onChange={event => setCommentary(event.target.value)}
-                              placeholder="Shown next to the description, only for you"/>
+                    <MarkupEditor value={commentary} onChange={setCommentary} format="markdown" rows={3}
+                                  placeholder="Shown next to the description, only for you"/>
                 </Field>
                 {!isLocal && item.kind !== "COLLECTION" && <AutoBackupCheckbox checked={autoBackup} onChange={setAutoBackup}/>}
             </Stack>

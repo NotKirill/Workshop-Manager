@@ -88,10 +88,16 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
     return (
         <Stack gap="4">
             <HStack justify="space-between" wrap="wrap" gap="2">
-                <Text textStyle="hint">
-                    Automatic backups: <b>{item.personal.auto_backup ? "on" : "off"}</b>. Backups downloaded from the
-                    source are shared with everyone who has this item; your uploads are visible only to you.
-                </Text>
+                {item.modspace === "LOCAL" ? (
+                    <Text textStyle="hint">
+                        Files you upload are kept as versions of this item and are visible only to you.
+                    </Text>
+                ) : (
+                    <Text textStyle="hint">
+                        Automatic backups: <b>{item.personal.auto_backup ? "on" : "off"}</b>. Backups downloaded from
+                        the source are shared with everyone who has this item; your uploads are visible only to you.
+                    </Text>
+                )}
                 <HStack>
                     {canBackup && mayImport && (
                         <Button size="sm" colorPalette="brand" loading={backup.isPending}

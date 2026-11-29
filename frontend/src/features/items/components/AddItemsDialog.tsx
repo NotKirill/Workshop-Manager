@@ -3,20 +3,25 @@ import {
     Box,
     Button,
     Checkbox,
+    FileUpload,
     HStack,
+    Icon,
     Input,
     Link,
     NativeSelect,
+    Progress,
     Stack,
     Tabs,
     Text,
     Textarea,
 } from "@chakra-ui/react";
 import {useState} from "react";
-import {Link as RouterLink} from "react-router";
-import {useRegisterExternalItems, useRegisterLocalItem} from "@/features/items/mutations.ts";
+import {Link as RouterLink, useNavigate} from "react-router";
+import {LuUpload} from "react-icons/lu";
+import {useRegisterExternalItems, useRegisterLocalItem, useUploadVersions} from "@/features/items/mutations.ts";
 import {AutoBackupCheckbox} from "@/features/items/components/AutoBackupCheckbox.tsx";
-import {useGames} from "@/features/games/queries.ts";
+import {GamePicker, type PickedGame} from "@/features/games/components/GamePicker.tsx";
+import {MarkupEditor} from "@/features/shared/MarkupEditor.tsx";
 import {notifySuccess} from "@/lib/notify.ts";
 import {getCodeMessage} from "@/lib/errors.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
@@ -124,58 +129,100 @@ const ExternalForm = ({onDone}: { onDone: () => void }) => {
     );
 };
 
+const titleFromFile = (file: File) => file.name.replace(/\.[^.]+$/, "").replace(/_+/g, " ").trim();
+
 const LocalForm = ({onDone}: { onDone: () => void }) => {
-    const {data: games} = useGames();
-    const [gameId, setGameId] = useState<string>("");
-    const [newGame, setNewGame] = useState("");
+    const can = usePermissions();
+    const mayUpload = can("CONTENT_IMPORT");
+    const navigate = useNavigate();
+    const [game, setGame] = useState<PickedGame | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [commentary, setCommentary] = useState("");
+    const [files, setFiles] = useState<File[]>([]);
+    const [progress, setProgress] = useState<{ index: number; percent: number } | null>(null);
 
-    const mutation = useRegisterLocalItem();
-    const create = () => mutation.mutate({
-        game_id: gameId && gameId !== "new" ? Number(gameId) : null,
-        game_name: gameId === "new" ? newGame : null,
+    const register = useRegisterLocalItem();
+    const upload = useUploadVersions();
+    const busy = register.isPending || upload.isPending;
+
+    const openItem = (id: number) => {
+        onDone();
+        void navigate(`/items/${id}`);
+    };
+
+    const create = () => register.mutate({
+        game_id: game && "id" in game ? game.id : null,
+        game_name: game && "name" in game ? game.name : null,
         title,
-        description: description || null,
-        user_commentary: commentary || null,
+        description: description.trim() || null,
+        user_commentary: commentary.trim() || null,
     }, {
-        onSuccess: () => {
-            notifySuccess("Local item created", "Open it to upload files.");
-            onDone();
+        onSuccess: data => {
+            const id = data.results[0]?.personal_id;
+            if (!id) {
+                onDone();
+                return;
+            }
+            if (files.length === 0) {
+                notifySuccess("Local item created");
+                openItem(id);
+                return;
+            }
+            upload.mutate({id, files, onProgress: (index, percent) => setProgress({index, percent})}, {
+                onSuccess: () => notifySuccess("Local item created", `${files.length} file(s) stored`),
+                onSettled: () => openItem(id),
+            });
         },
     });
 
-    const valid = title.trim().length > 0 && (gameId !== "" && (gameId !== "new" || newGame.trim().length > 0));
+    const valid = title.trim().length > 0 && game !== null;
     return (
         <Stack gap="4">
             <Field required label="Game">
-                <NativeSelect.Root>
-                    <NativeSelect.Field value={gameId} onChange={event => setGameId(event.target.value)}>
-                        <option value="">Choose a game…</option>
-                        {games?.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}
-                        <option value="new">+ New game…</option>
-                    </NativeSelect.Field>
-                    <NativeSelect.Indicator/>
-                </NativeSelect.Root>
+                <GamePicker onChange={setGame}/>
             </Field>
-            {gameId === "new" && (
-                <Field required label="New game name">
-                    <Input value={newGame} onChange={event => setNewGame(event.target.value)}/>
+            {mayUpload && (
+                <Field label="Files"
+                       helperText="Optional, you can add files later too. Each file is kept as a version of this item, oldest first. Zip folders before adding them.">
+                    <FileUpload.Root maxFiles={50} disabled={busy} onFileChange={details => {
+                        setFiles(details.acceptedFiles);
+                        const first = details.acceptedFiles[0];
+                        if (first && title.trim().length === 0) setTitle(titleFromFile(first));
+                    }}>
+                        <FileUpload.HiddenInput/>
+                        <FileUpload.Dropzone w="full" minH="20">
+                            <Icon size="lg" color="fg.muted"><LuUpload/></Icon>
+                            <FileUpload.DropzoneContent>
+                                <Box>Drop files here or click to choose</Box>
+                            </FileUpload.DropzoneContent>
+                        </FileUpload.Dropzone>
+                        <FileUpload.List showSize clearable/>
+                    </FileUpload.Root>
                 </Field>
             )}
             <Field required label="Title">
                 <Input value={title} onChange={event => setTitle(event.target.value)}/>
             </Field>
             <Field label="Description">
-                <Textarea rows={3} value={description} onChange={event => setDescription(event.target.value)}/>
+                <MarkupEditor value={description} onChange={setDescription} format="markdown" rows={4}/>
             </Field>
             <Field label="Your notes">
-                <Textarea rows={2} value={commentary} onChange={event => setCommentary(event.target.value)}/>
+                <MarkupEditor value={commentary} onChange={setCommentary} format="markdown" rows={2}/>
             </Field>
+            {upload.isPending && progress && (
+                <Stack gap="1">
+                    <Text fontSize="sm">
+                        Uploading file {progress.index + 1} of {files.length}: {progress.percent}%. Keep this window
+                        open until it finishes.
+                    </Text>
+                    <Progress.Root value={progress.percent} size="sm" colorPalette="brand">
+                        <Progress.Track><Progress.Range/></Progress.Track>
+                    </Progress.Root>
+                </Stack>
+            )}
             <HStack justify="flex-end">
-                <Button colorPalette="brand" loading={mutation.isPending} disabled={!valid}
-                        onClick={create}>
+                <Button colorPalette="brand" loading={busy} disabled={!valid} onClick={create}>
                     Create local item
                 </Button>
             </HStack>
@@ -191,7 +238,7 @@ export const AddItemsDialog = ({open, onOpenChange}: { open: boolean; onOpenChan
     <AppDialog open={open} onOpenChange={onOpenChange} title="Add items" size="lg" lazy closeButton>
         <Tabs.Root defaultValue={canRegister ? "steam" : "local"} variant="enclosed">
             <Tabs.List mb="4">
-                {canRegister && <Tabs.Trigger value="steam">From a modspace</Tabs.Trigger>}
+                {canRegister && <Tabs.Trigger value="steam">By link or ID</Tabs.Trigger>}
                 {canWrite && <Tabs.Trigger value="local">Local item</Tabs.Trigger>}
             </Tabs.List>
             <Tabs.Content value="steam">

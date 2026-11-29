@@ -1,19 +1,8 @@
-import {Box, chakra, Code, Heading, Image, Link, List, Separator, Table, Text} from "@chakra-ui/react";
+import {Box, chakra, Code, Heading, Link, List, Separator, Table, Text} from "@chakra-ui/react";
 import {type ReactNode, useState} from "react";
 import {type BBNode, parse, plainText} from "@/lib/bbcodeParser.ts";
-
-const toSafeUrl = (url: string | null): string | null => {
-    const trimmed = url?.trim();
-    if (!trimmed) return null;
-    const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
-    try {
-        const parsed = new URL(hasScheme ? trimmed : `https://${trimmed.replace(/^\/\//, "")}`);
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-        return hasScheme || parsed.hostname.includes(".") ? parsed.href : null;
-    } catch {
-        return null;
-    }
-};
+import {toSafeUrl} from "@/lib/markup.ts";
+import {ExternalImage} from "@/features/shared/ExternalImage.tsx";
 
 const Spoiler = ({children}: { children: ReactNode }) => {
     const [revealed, setRevealed] = useState(false);
@@ -44,14 +33,14 @@ const renderText = (value: string, key: string): ReactNode => {
     ));
 };
 
-const renderNodes = (nodes: BBNode[], keyPrefix: string): ReactNode[] =>
-    nodes.map((node, index) => renderNode(node, `${keyPrefix}-${index}`));
+const renderNodes = (nodes: BBNode[], keyPrefix: string, imageHosts: string[]): ReactNode[] =>
+    nodes.map((node, index) => renderNode(node, `${keyPrefix}-${index}`, imageHosts));
 
-const renderNode = (node: BBNode, key: string): ReactNode => {
+const renderNode = (node: BBNode, key: string, imageHosts: string[]): ReactNode => {
     if (node.kind === "text") {
         return renderText(node.value, key);
     }
-    const children = renderNodes(node.children, key);
+    const children = renderNodes(node.children, key, imageHosts);
     switch (node.name) {
         case "h1":
             return <Heading key={key} as="h3" size="xl" mt="4" mb="2">{children}</Heading>;
@@ -89,7 +78,7 @@ const renderNode = (node: BBNode, key: string): ReactNode => {
         case "img": {
             const src = toSafeUrl(node.arg ?? plainText(node.children));
             if (!src) return null;
-            return <Image key={key} src={src} alt="" maxW="100%" my="2" borderRadius="md" loading="lazy"/>;
+            return <ExternalImage key={key} src={src} trustedHosts={imageHosts}/>;
         }
         case "previewyoutube": {
             const id = (node.arg ?? "").split(";")[0];
@@ -140,11 +129,8 @@ const renderNode = (node: BBNode, key: string): ReactNode => {
     }
 };
 
-export const BBCodeView = ({text}: { text: string | null | undefined }) => {
-    if (!text) {
-        return <Text color="fg.muted">No description</Text>;
-    }
-    return <Box lineHeight="tall" wordBreak="break-word">{renderNodes(parse(text), "bb")}</Box>;
-};
+export const BBCodeView = ({text, imageHosts}: { text: string; imageHosts: string[] }) => (
+    <Box lineHeight="tall" wordBreak="break-word">{renderNodes(parse(text), "bb", imageHosts)}</Box>
+);
 
 export default BBCodeView;

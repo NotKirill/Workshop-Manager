@@ -1,7 +1,8 @@
 import {Badge, Box, Card, Checkbox, Flex, HStack, Image, LinkBox, LinkOverlay, Text, Wrap} from "@chakra-ui/react";
 import {Link as RouterLink} from "react-router";
 import {FiArchive, FiEdit2, FiHardDrive, FiLoader} from "react-icons/fi";
-import {bbcodeToPlainText} from "@/lib/bbcodeParser.ts";
+import {toPlainText} from "@/lib/markup.ts";
+import {descriptionFormat} from "@/features/items/modspaceReferences.ts";
 import {formatRelative} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
@@ -14,7 +15,7 @@ interface ItemCardProps {
 }
 
 export const ItemCard = ({item, selectable, selected, onToggle}: ItemCardProps) => {
-    const snippet = bbcodeToPlainText(item.description_snippet);
+    const snippet = toPlainText(item.description_snippet, descriptionFormat(item.modspace));
     const title = item.title ?? `#${item.original_id}`;
     return (
         <LinkBox asChild>
