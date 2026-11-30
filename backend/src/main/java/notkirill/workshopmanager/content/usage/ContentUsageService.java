@@ -23,6 +23,10 @@ public class ContentUsageService {
         return new Totals(revisionRepository.sumShared(), revisionRepository.sumUploads());
     }
 
+    public long countRevisions() {
+        return revisionRepository.count();
+    }
+
     @Transactional(readOnly = true)
     public List<ItemBytes> biggestItems(int limit) {
         return revisionRepository.sumPerItem(PageRequest.of(0, limit));

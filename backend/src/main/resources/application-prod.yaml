@@ -183,6 +183,12 @@ application:
         url: http://steamcmd:8095
         downloads-dir: /var/lib/workshop-manager/steam-downloads
         timeout: 30m
+  public-page:
+    enabled: ${PUBLIC_PAGE_ENABLED:true}
+    contact: ${PUBLIC_CONTACT:}
+    stats:
+      enabled: true
+      interval: 1h
   registration:
     mode: ${REGISTRATION_MODE:APPROVAL}
     steam-signup-ttl: 15m

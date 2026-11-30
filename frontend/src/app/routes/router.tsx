@@ -1,66 +1,111 @@
+import type {ComponentType} from "react";
 import {createBrowserRouter, Navigate} from "react-router";
 import PublicLayout from "@/app/routes/PublicLayout.tsx";
 import ProtectedLayout from "@/app/routes/ProtectedLayout.tsx";
 import LoginPage from "@/features/auth/components/LoginPage.tsx";
 import LoginSuccessCallback from "@/features/auth/components/LoginSuccessCallback.tsx";
-import ChangePasswordPage from "@/features/auth/components/ChangePasswordPage.tsx";
-import {RegisterPage} from "@/features/auth/components/RegisterPage.tsx";
-import {SteamRegisterPage} from "@/features/auth/components/SteamRegisterPage.tsx";
-import {PrivacyPage} from "@/features/public/components/PrivacyPage.tsx";
+import {HomeRoute} from "@/features/public/components/HomeRoute.tsx";
 import {AppShell} from "@/features/layout/AppShell.tsx";
-import {LibraryPage} from "@/features/items/components/library/LibraryPage.tsx";
-import {ItemPage} from "@/features/items/components/item/ItemPage.tsx";
-import {OrganizePage} from "@/features/organization/components/OrganizePage.tsx";
-import {ProfilePage} from "@/features/users/components/ProfilePage.tsx";
-import {LinkSteamCallback} from "@/features/users/components/LinkSteamCallback.tsx";
 import {AdminLayout} from "@/features/layout/AdminLayout.tsx";
-import {AdminUsersPage} from "@/features/users/components/AdminUsersPage.tsx";
-import {AdminGamesPage} from "@/features/games/components/AdminGamesPage.tsx";
-import {AdminMaintenancePage} from "@/features/maintenance/components/AdminMaintenancePage.tsx";
-import {AdminStoragePage} from "@/features/storage/components/AdminStoragePage.tsx";
+import {PageSpinner} from "@/features/shared/PageSpinner.tsx";
+
+const lazyPage = <T, >(load: () => Promise<T>, pick: (module: T) => ComponentType) =>
+    async () => ({Component: pick(await load())});
 
 export const router = createBrowserRouter([
-    {path: "/privacy", element: <PrivacyPage/>},
     {
-        element: <PublicLayout/>,
+        hydrateFallbackElement: <PageSpinner/>,
         children: [
-            {path: "/login", element: <LoginPage/>},
-            {path: "/login-success", element: <LoginSuccessCallback/>},
-            {path: "/change-password", element: <ChangePasswordPage/>},
-            {path: "/register", element: <RegisterPage/>},
-            {path: "/register/steam", element: <SteamRegisterPage/>},
-        ],
-    },
-    {
-        element: <ProtectedLayout/>,
-        children: [
+            {path: "/", element: <HomeRoute/>},
             {
-                element: <AppShell/>,
+                path: "/privacy",
+                lazy: lazyPage(() => import("@/features/public/components/PrivacyPage.tsx"), m => m.PrivacyPage),
+            },
+            {
+                element: <PublicLayout/>,
                 children: [
-                    {path: "/library", element: <LibraryPage/>},
-                    {path: "/items/:id", element: <ItemPage/>},
-                    {path: "/organize", element: <OrganizePage/>},
-                    {path: "/profile", element: <ProfilePage/>},
-                    {path: "/profile/link-steam", element: <LinkSteamCallback/>},
+                    {path: "/login", element: <LoginPage/>},
+                    {path: "/login-success", element: <LoginSuccessCallback/>},
                     {
-                        path: "/admin",
-                        element: <AdminLayout/>,
-                        children: [
-                            {path: "users", element: <AdminUsersPage/>},
-                            {path: "games", element: <AdminGamesPage/>},
-                            {path: "storage", element: <AdminStoragePage/>},
-                            {path: "maintenance", element: <AdminMaintenancePage/>},
-                        ],
+                        path: "/change-password",
+                        lazy: lazyPage(() => import("@/features/auth/components/ChangePasswordPage.tsx"), m => m.default),
                     },
-                    {path: "/dashboard", element: <Navigate to="/library" replace/>},
-                    {path: "/", element: <Navigate to="/library" replace/>},
+                    {
+                        path: "/register",
+                        lazy: lazyPage(() => import("@/features/auth/components/RegisterPage.tsx"), m => m.RegisterPage),
+                    },
+                    {
+                        path: "/register/steam",
+                        lazy: lazyPage(() => import("@/features/auth/components/SteamRegisterPage.tsx"),
+                                       m => m.SteamRegisterPage),
+                    },
                 ],
             },
+            {
+                element: <ProtectedLayout/>,
+                children: [
+                    {
+                        element: <AppShell/>,
+                        children: [
+                            {
+                                path: "/library",
+                                lazy: lazyPage(() => import("@/features/items/components/library/LibraryPage.tsx"),
+                                               m => m.LibraryPage),
+                            },
+                            {
+                                path: "/items/:id",
+                                lazy: lazyPage(() => import("@/features/items/components/item/ItemPage.tsx"),
+                                               m => m.ItemPage),
+                            },
+                            {
+                                path: "/organize",
+                                lazy: lazyPage(() => import("@/features/organization/components/OrganizePage.tsx"),
+                                               m => m.OrganizePage),
+                            },
+                            {
+                                path: "/profile",
+                                lazy: lazyPage(() => import("@/features/users/components/ProfilePage.tsx"),
+                                               m => m.ProfilePage),
+                            },
+                            {
+                                path: "/profile/link-steam",
+                                lazy: lazyPage(() => import("@/features/users/components/LinkSteamCallback.tsx"),
+                                               m => m.LinkSteamCallback),
+                            },
+                            {
+                                path: "/admin",
+                                element: <AdminLayout/>,
+                                children: [
+                                    {
+                                        path: "users",
+                                        lazy: lazyPage(() => import("@/features/users/components/AdminUsersPage.tsx"),
+                                                       m => m.AdminUsersPage),
+                                    },
+                                    {
+                                        path: "games",
+                                        lazy: lazyPage(() => import("@/features/games/components/AdminGamesPage.tsx"),
+                                                       m => m.AdminGamesPage),
+                                    },
+                                    {
+                                        path: "storage",
+                                        lazy: lazyPage(() => import("@/features/storage/components/AdminStoragePage.tsx"),
+                                                       m => m.AdminStoragePage),
+                                    },
+                                    {
+                                        path: "maintenance",
+                                        lazy: lazyPage(
+                                            () => import("@/features/maintenance/components/AdminMaintenancePage.tsx"),
+                                            m => m.AdminMaintenancePage),
+                                    },
+                                ],
+                            },
+                            {path: "/dashboard", element: <Navigate to="/library" replace/>},
+                        ],
+                    },
+                ],
+            },
+            {path: "*", element: <Navigate to="/" replace/>},
         ],
-    },
-    {
-        path: "*",
-        element: <Navigate to="/" replace/>,
     },
 ]);
 

@@ -55,6 +55,10 @@ public class UserService {
         return repository.count();
     }
 
+    public long countActive() {
+        return repository.countByEnabledTrueAndApprovalPendingFalse();
+    }
+
     public User save(User user) {
         return repository.save(user);
     }

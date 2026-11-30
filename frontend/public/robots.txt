@@ -1,3 +1,6 @@
-# TODO: don't forget to allow scanning when adds public page
+# Only the start, sign-up and privacy pages; the app itself needs an account
 User-agent: *
+Allow: /$
+Allow: /register$
+Allow: /privacy$
 Disallow: /

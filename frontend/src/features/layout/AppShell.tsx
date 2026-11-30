@@ -41,7 +41,7 @@ export const AppShell = () => {
                     <Flex align="center" justify="space-between" gap={{base: "2", sm: "4"}}>
                         <HStack gap={{base: "2", sm: "6"}}>
                             <HStack asChild gap="2">
-                                <RouterLink to="/library" aria-label="Workshop Manager">
+                                <RouterLink to="/" aria-label="Workshop Manager">
                                     <Box color="brand.fg"><FiArchive size={22}/></Box>
                                     <Text fontWeight="bold" fontSize="lg" hideBelow="sm">Workshop Manager</Text>
                                 </RouterLink>

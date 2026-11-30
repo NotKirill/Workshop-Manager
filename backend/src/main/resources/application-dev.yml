@@ -192,6 +192,12 @@ application:
       quota:
         max-requests: 400
         window: 1h
+  public-page:
+    enabled: ${PUBLIC_PAGE_ENABLED:true}
+    contact: ${PUBLIC_CONTACT:}
+    stats:
+      enabled: true
+      interval: 1h
   registration:
     mode: ${REGISTRATION_MODE:APPROVAL}
     steam-signup-ttl: 15m

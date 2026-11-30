@@ -55,7 +55,7 @@ export const PrivacyPage = () => (
                 </Section>
 
                 <ChakraLink asChild alignSelf="start" colorPalette="brand">
-                    <RouterLink to="/">Back</RouterLink>
+                    <RouterLink to="/">Home</RouterLink>
                 </ChakraLink>
             </Stack>
         </Container>

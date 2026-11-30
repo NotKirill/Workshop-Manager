@@ -74,6 +74,14 @@ public class ItemInternalService {
         return repository.countByLifecycleState(state);
     }
 
+    public long countActive(ModspaceType modspace) {
+        return repository.countBySourceModspaceAndLifecycleState(modspace, ItemLifecycleState.ACTIVE);
+    }
+
+    public long countGamesWithActiveItems() {
+        return repository.countGames(ItemLifecycleState.ACTIVE, GameMetadata.UNKNOWN_ID);
+    }
+
     public ItemMetadataInternal require(long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("ITEM_NOT_FOUND", "Item not found"));

@@ -30,6 +30,14 @@ public interface ItemMetadataInternalRepository extends JpaRepository<ItemMetada
 
     long countByLifecycleState(ItemLifecycleState lifecycleState);
 
+    long countBySourceModspaceAndLifecycleState(ModspaceType sourceModspace, ItemLifecycleState lifecycleState);
+
+    @Query("""
+            SELECT COUNT(DISTINCT i.gameId) FROM ItemMetadataInternal i
+            WHERE i.lifecycleState = :state AND i.gameId <> :excludedGameId
+            """)
+    long countGames(ItemLifecycleState state, long excludedGameId);
+
     List<ItemMetadataInternal> findByLifecycleStateOrderByIdAsc(ItemLifecycleState lifecycleState, Pageable pageable);
 
     @Query("""

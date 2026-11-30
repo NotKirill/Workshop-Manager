@@ -1,9 +1,9 @@
-import {Center, Spinner, Text, VStack} from "@chakra-ui/react";
 import {useEffect, useRef} from "react";
 import {useNavigate, useSearchParams} from "react-router";
 import {useLoginSuccess} from "@/features/auth/mutations.ts";
 import {getErrorCode} from "@/lib/errors.ts";
 import steamOpenIdService from "@/features/auth/providers/steam/service.ts";
+import {PageSpinner} from "@/features/shared/PageSpinner.tsx";
 
 function LoginSuccessCallback() {
     const navigate = useNavigate();
@@ -36,11 +36,7 @@ function LoginSuccessCallback() {
         });
     }, [navigate, searchParams, loginSuccess]);
 
-    return (
-        <Center h="100vh">
-            <VStack><Spinner/><Text>Signing you in…</Text></VStack>
-        </Center>
-    );
+    return <PageSpinner text="Signing you in…"/>;
 }
 
 export default LoginSuccessCallback;

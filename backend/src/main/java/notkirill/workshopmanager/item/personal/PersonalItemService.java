@@ -62,6 +62,10 @@ public class PersonalItemService {
         return repository.findAll(specification, pageable);
     }
 
+    public long countAll() {
+        return repository.count();
+    }
+
     public long countOfUser(long userId) {
         return repository.countByUserId(userId);
     }
@@ -85,9 +89,13 @@ public class PersonalItemService {
 
     public Map<Long, List<Long>> findKeptPerUser() {
         return repository.findByKeepBackupsTrue().stream()
-                .collect(Collectors.groupingBy(ItemMetadataPersonal::getUserId,
-                                               Collectors.mapping(ItemMetadataPersonal::getInternalMetadataId,
-                                                                  Collectors.toList())));
+                .collect(Collectors.groupingBy(
+                        ItemMetadataPersonal::getUserId,
+                        Collectors.mapping(
+                                ItemMetadataPersonal::getInternalMetadataId,
+                                Collectors.toList()
+                        )
+                ));
     }
 
     public Set<Long> findKept(Collection<Long> internalIds) {
