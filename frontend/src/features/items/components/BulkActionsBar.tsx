@@ -2,12 +2,12 @@ import {Box, Button, Flex, HStack, Input, Menu, Portal, Text} from "@chakra-ui/r
 import {useState} from "react";
 import {FiChevronDown, FiFolderMinus, FiFolderPlus, FiHardDrive, FiRefreshCw, FiTag, FiTrash2, FiX} from "react-icons/fi";
 import {useBulkAutoBackup, useBulkBackup, useBulkRefresh, useBulkUnregister} from "@/features/items/mutations.ts";
-import {useChangeCollectionItems} from "@/features/collections/mutations.ts";
+import {useChangeOrganizerItems} from "@/features/organization/mutations.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
-import {CollectionPickerDialog} from "@/features/collections/components/CollectionPickerDialog.tsx";
+import {OrganizerPickerDialog} from "@/features/organization/components/OrganizerPickerDialog.tsx";
 import {formatNumber} from "@/lib/format.ts";
 import {notifySuccess} from "@/lib/notify.ts";
-import type {CollectionKind} from "@/features/collections/types.ts";
+import type {OrganizerKind} from "@/features/organization/types.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {useAutoBackupEnabled} from "@/features/settings/queries.ts";
 import type {LibrarySelection} from "@/features/items/components/library/useLibrarySelection.ts";
@@ -34,13 +34,13 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
     const canWrite = can("ITEMS_WRITE");
     const canImport = can("CONTENT_IMPORT");
     const autoBackupEnabled = useAutoBackupEnabled();
-    const [picker, setPicker] = useState<{ kind: CollectionKind; mode: "add" | "remove" } | null>(null);
+    const [picker, setPicker] = useState<{ kind: OrganizerKind; mode: "add" | "remove" } | null>(null);
 
     const unregister = useBulkUnregister();
     const autoBackup = useBulkAutoBackup();
     const refresh = useBulkRefresh();
     const backup = useBulkBackup();
-    const groupItems = useChangeCollectionItems("groups");
+    const groupItems = useChangeOrganizerItems("groups");
     const changeAutoBackup = (enabled: boolean) => autoBackup.mutate({ids, enabled}, {
         onSuccess: result => notifySuccess(`Automatic backups changed for ${result.affected} item(s)`),
     });
@@ -188,7 +188,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
                 )}
             </ConfirmDialog>
             {picker && (
-                <CollectionPickerDialog open onOpenChange={open => !open && setPicker(null)} kind={picker.kind}
+                <OrganizerPickerDialog open onOpenChange={open => !open && setPicker(null)} kind={picker.kind}
                                         mode={picker.mode} gameId={gameId} itemIds={ids}/>
             )}
         </Box>

@@ -7,7 +7,7 @@ import ChangePasswordPage from "@/features/auth/components/ChangePasswordPage.ts
 import {AppShell} from "@/features/layout/AppShell.tsx";
 import {LibraryPage} from "@/features/items/components/LibraryPage.tsx";
 import {ItemPage} from "@/features/items/components/ItemPage.tsx";
-import {OrganizePage} from "@/features/collections/components/OrganizePage.tsx";
+import {OrganizePage} from "@/features/organization/components/OrganizePage.tsx";
 import {ProfilePage} from "@/features/users/components/ProfilePage.tsx";
 import {LinkSteamCallback} from "@/features/users/components/LinkSteamCallback.tsx";
 import {AdminLayout} from "@/features/layout/AdminLayout.tsx";

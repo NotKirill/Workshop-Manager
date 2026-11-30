@@ -6,8 +6,8 @@ import {ItemCard} from "@/features/items/components/ItemCard.tsx";
 import {AddItemsDialog} from "@/features/items/components/AddItemsDialog.tsx";
 import {BulkActionsBar} from "@/features/items/components/BulkActionsBar.tsx";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
-import {useAllGroups} from "@/features/collections/queries.ts";
-import type {Collection} from "@/features/collections/types.ts";
+import {useAllGroups} from "@/features/organization/queries.ts";
+import type {Organizer} from "@/features/organization/types.ts";
 import {getErrorMessage} from "@/lib/errors.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
@@ -39,7 +39,7 @@ export const LibraryPage = () => {
 
     const {data: games} = useGames();
     const groups = useAllGroups();
-    const group: Collection | null = scope.groupId === null ? null
+    const group: Organizer | null = scope.groupId === null ? null
         : groups.data?.find(candidate => candidate.id === scope.groupId) ?? null;
     const groupPending = scope.groupId !== null && groups.isPending;
 

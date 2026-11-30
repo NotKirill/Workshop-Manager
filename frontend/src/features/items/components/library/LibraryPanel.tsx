@@ -2,14 +2,14 @@ import {Box, Button, Collapsible, HStack, IconButton, Input, Menu, Portal, Separ
 import {useDroppable} from "@dnd-kit/core";
 import {type ReactNode, useRef, useState} from "react";
 import {FiChevronDown, FiChevronRight, FiFolder, FiGrid, FiHelpCircle, FiInbox, FiMoreHorizontal, FiPlus} from "react-icons/fi";
-import {useAllGroups, useCollections} from "@/features/collections/queries.ts";
-import {useCreateCollection, useDeleteCollection, useRenameCollection} from "@/features/collections/mutations.ts";
-import type {Collection} from "@/features/collections/types.ts";
+import {useAllGroups, useOrganizers} from "@/features/organization/queries.ts";
+import {useCreateOrganizer, useDeleteOrganizer, useRenameOrganizer} from "@/features/organization/mutations.ts";
+import type {Organizer} from "@/features/organization/types.ts";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import type {Game} from "@/features/games/types.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
-import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
+import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import {type LibraryScope, allItemsScope, sameScope} from "@/features/items/components/library/libraryQuery.ts";
 import {quoteSearchValue} from "@/lib/search.ts";
 
@@ -59,7 +59,7 @@ const FolderRow = ({icon, label, count, active, onClick, indent = 0, dropRef, dr
 );
 
 const GroupRow = ({group, active, onOpen, onDeleted, dragGameIds}: {
-    group: Collection;
+    group: Organizer;
     active: boolean;
     onOpen: () => void;
     onDeleted: () => void;
@@ -69,8 +69,8 @@ const GroupRow = ({group, active, onOpen, onDeleted, dragGameIds}: {
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState(group.name);
     const [confirm, setConfirm] = useState(false);
-    const rename = useRenameCollection("groups", group.id);
-    const remove = useDeleteCollection("groups", group.id);
+    const rename = useRenameOrganizer("groups", group.id);
+    const remove = useDeleteOrganizer("groups", group.id);
     const accepts = dragGameIds == null || dragGameIds.has(group.game_id);
     const {setNodeRef, isOver} = useDroppable({
         id: `group-${group.id}`, data: {group}, disabled: !canWrite || !accepts,
@@ -148,7 +148,7 @@ const GroupRow = ({group, active, onOpen, onDeleted, dragGameIds}: {
 
 const NewGroupInput = ({game, onDone}: { game: Game; onDone: () => void }) => {
     const [name, setName] = useState("");
-    const create = useCreateCollection("groups");
+    const create = useCreateOrganizer("groups");
     const submitting = useRef(false);
     const submit = () => {
         if (submitting.current) return;
@@ -189,7 +189,7 @@ export const LibraryPanel = ({scope, onScope, onTag, dragGameIds}: LibraryPanelP
     const {data: games} = useGames();
     const {data: groups} = useAllGroups();
     const organizable = scope.gameId !== null && scope.gameId !== UNKNOWN_GAME_ID;
-    const {data: tags} = useCollections("tags", scope.gameId, organizable);
+    const {data: tags} = useOrganizers("tags", scope.gameId, organizable);
     const [expanded, setExpanded] = useState<number[]>(readExpanded);
     const [creatingIn, setCreatingIn] = useState<number | null>(null);
 

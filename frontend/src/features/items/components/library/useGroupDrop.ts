@@ -9,8 +9,8 @@ import {
     useSensor,
     useSensors,
 } from "@dnd-kit/core";
-import {useChangeCollectionItems} from "@/features/collections/mutations.ts";
-import type {Collection} from "@/features/collections/types.ts";
+import {useChangeOrganizerItems} from "@/features/organization/mutations.ts";
+import type {Organizer} from "@/features/organization/types.ts";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import {besideCursor} from "@/features/items/components/library/libraryEvents.ts";
@@ -28,7 +28,7 @@ export interface GroupDrag {
 
 export const useGroupDrop = (selection: LibrarySelection) => {
     const [drag, setDrag] = useState<GroupDrag | null>(null);
-    const addToGroup = useChangeCollectionItems("groups");
+    const addToGroup = useChangeOrganizerItems("groups");
     const sensors = useSensors(useSensor(MouseSensor, MOUSE_SENSOR), useSensor(TouchSensor, TOUCH_SENSOR));
 
     const dragging = useRef(false);
@@ -72,7 +72,7 @@ export const useGroupDrop = (selection: LibrarySelection) => {
     };
 
     const onDragEnd = (event: DragEndEvent) => {
-        const target = event.over?.data.current?.group as Collection | undefined;
+        const target = event.over?.data.current?.group as Organizer | undefined;
         if (drag && target) {
             addToGroup.mutate({target: target.id, itemIds: drag.ids, mode: "add"}, {
                 onSuccess: result => {

@@ -11,7 +11,6 @@ const groupOf = (tag: string): string => {
     return modspaceLabels[prefix.toUpperCase() as ModspaceType] ?? prefix;
 };
 
-// Changed: sortable fields listed under "Sort with order:" instead of a " ↕" mark, which looked like ":" in badges
 export const SearchHelpPopover = ({onExample}: { onExample: (query: string) => void }) => {
     const {data} = useSearchHelp();
     const groups = new Map<string, SearchHelpField[]>();

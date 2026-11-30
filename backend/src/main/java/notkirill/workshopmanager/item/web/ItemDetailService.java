@@ -14,7 +14,7 @@ import notkirill.workshopmanager.item.organization.group.GroupService;
 import notkirill.workshopmanager.item.organization.relation.RelationService;
 import notkirill.workshopmanager.item.organization.relation.UserItemRelation;
 import notkirill.workshopmanager.item.organization.tag.TagService;
-import notkirill.workshopmanager.item.organization.web.CollectionMapper;
+import notkirill.workshopmanager.item.organization.web.OrganizerMapper;
 import notkirill.workshopmanager.item.personal.ItemMetadataPersonal;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
@@ -56,7 +56,7 @@ public class ItemDetailService {
     private final SteamItemReaderService steamItemReaderService;
     private final SteamDetailsMapper steamDetailsMapper;
     private final PersonalItemService personalService;
-    private final CollectionMapper collectionMapper;
+    private final OrganizerMapper organizerMapper;
     private final ContentResponseMapper contentResponseMapper;
     private final MediaResponseMapper mediaResponseMapper;
 
@@ -68,7 +68,7 @@ public class ItemDetailService {
                              ContentService contentService, ContentJobProcessor contentJobProcessor,
                              MediaService mediaService, ModspaceRegistry modspaceRegistry,
                              SteamItemReaderService steamItemReaderService, SteamDetailsMapper steamDetailsMapper,
-                             PersonalItemService personalService, CollectionMapper collectionMapper,
+                             PersonalItemService personalService, OrganizerMapper organizerMapper,
                              ContentResponseMapper contentResponseMapper, MediaResponseMapper mediaResponseMapper) {
         this.userItemLoader = userItemLoader;
         this.internalService = internalService;
@@ -85,7 +85,7 @@ public class ItemDetailService {
         this.steamItemReaderService = steamItemReaderService;
         this.steamDetailsMapper = steamDetailsMapper;
         this.personalService = personalService;
-        this.collectionMapper = collectionMapper;
+        this.organizerMapper = organizerMapper;
         this.contentResponseMapper = contentResponseMapper;
         this.mediaResponseMapper = mediaResponseMapper;
     }
@@ -141,9 +141,9 @@ public class ItemDetailService {
                 item.sourceTimeUpdated(),
                 internal.getTimeSynced(),
                 item.rating(),
-                collectionMapper.tagRefs(tagService.getTagsOfItems(List.of(personalId))
+                organizerMapper.tagRefs(tagService.getTagsOfItems(List.of(personalId))
                                                  .getOrDefault(personalId, List.of())),
-                collectionMapper.groupRefs(groupService.getGroupsOfItem(personalId)),
+                organizerMapper.groupRefs(groupService.getGroupsOfItem(personalId)),
                 getRelations(userId, personalId),
                 getDependencies(userId, internal),
                 steam,

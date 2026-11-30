@@ -13,26 +13,26 @@ import java.util.Comparator;
 import java.util.List;
 
 @Component
-public class CollectionMapper {
+public class OrganizerMapper {
     private static final Comparator<NamedRef> BY_NAME = Comparator.comparing(
             NamedRef::name,
             String.CASE_INSENSITIVE_ORDER
     );
 
-    public CollectionResponse toResponse(TagService.CountedTag counted) {
+    public OrganizerResponse toResponse(TagService.CountedTag counted) {
         return toResponse(counted.tag(), counted.itemCount());
     }
 
-    public CollectionResponse toResponse(UserTag tag, long itemCount) {
-        return new CollectionResponse(tag.getId(), tag.getDisplayName(), tag.getGameId(), itemCount, tag.getColor());
+    public OrganizerResponse toResponse(UserTag tag, long itemCount) {
+        return new OrganizerResponse(tag.getId(), tag.getDisplayName(), tag.getGameId(), itemCount, tag.getColor());
     }
 
-    public CollectionResponse toResponse(GroupService.CountedGroup counted) {
+    public OrganizerResponse toResponse(GroupService.CountedGroup counted) {
         return toResponse(counted.group(), counted.itemCount());
     }
 
-    public CollectionResponse toResponse(UserGroup group, long itemCount) {
-        return new CollectionResponse(group.getId(), group.getName(), group.getGameId(), itemCount, null);
+    public OrganizerResponse toResponse(UserGroup group, long itemCount) {
+        return new OrganizerResponse(group.getId(), group.getName(), group.getGameId(), itemCount, null);
     }
 
     public List<TagRef> tagRefs(Collection<UserTag> tags) {

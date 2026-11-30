@@ -6,7 +6,7 @@ import notkirill.workshopmanager.item.organization.group.GroupService;
 import notkirill.workshopmanager.item.organization.rating.RatingService;
 import notkirill.workshopmanager.item.organization.relation.RelationService;
 import notkirill.workshopmanager.item.organization.tag.TagService;
-import notkirill.workshopmanager.item.organization.web.CollectionMapper;
+import notkirill.workshopmanager.item.organization.web.OrganizerMapper;
 import notkirill.workshopmanager.item.web.dto.IdSetRequest;
 import notkirill.workshopmanager.item.web.dto.NamedRef;
 import notkirill.workshopmanager.item.web.dto.TagRef;
@@ -29,16 +29,16 @@ public class ItemOrganizationController {
     private final TagService tagService;
     private final GroupService groupService;
     private final RelationService relationService;
-    private final CollectionMapper collectionMapper;
+    private final OrganizerMapper organizerMapper;
 
     @Autowired
     public ItemOrganizationController(RatingService ratingService, TagService tagService, GroupService groupService,
-                                      RelationService relationService, CollectionMapper collectionMapper) {
+                                      RelationService relationService, OrganizerMapper organizerMapper) {
         this.ratingService = ratingService;
         this.tagService = tagService;
         this.groupService = groupService;
         this.relationService = relationService;
-        this.collectionMapper = collectionMapper;
+        this.organizerMapper = organizerMapper;
     }
 
     @PutMapping("/{id}/rating")
@@ -60,14 +60,14 @@ public class ItemOrganizationController {
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
     public List<TagRef> setTags(@PathVariable long id, @Valid @RequestBody IdSetRequest request,
                                   @AuthenticationPrincipal UserPrincipal principal) {
-        return collectionMapper.tagRefs(tagService.setItemTags(principal.getUserId(), id, request.ids()));
+        return organizerMapper.tagRefs(tagService.setItemTags(principal.getUserId(), id, request.ids()));
     }
 
     @PutMapping("/{id}/groups")
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
     public List<NamedRef> setGroups(@PathVariable long id, @Valid @RequestBody IdSetRequest request,
                                     @AuthenticationPrincipal UserPrincipal principal) {
-        return collectionMapper.groupRefs(groupService.setItemGroups(principal.getUserId(), id, request.ids()));
+        return organizerMapper.groupRefs(groupService.setItemGroups(principal.getUserId(), id, request.ids()));
     }
 
     @PostMapping("/{id}/relations")

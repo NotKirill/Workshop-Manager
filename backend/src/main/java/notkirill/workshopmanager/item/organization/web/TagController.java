@@ -19,34 +19,34 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ITEMS_READ')")
 public class TagController {
     private final TagService tagService;
-    private final CollectionMapper collectionMapper;
+    private final OrganizerMapper organizerMapper;
 
     @Autowired
-    public TagController(TagService tagService, CollectionMapper collectionMapper) {
+    public TagController(TagService tagService, OrganizerMapper organizerMapper) {
         this.tagService = tagService;
-        this.collectionMapper = collectionMapper;
+        this.organizerMapper = organizerMapper;
     }
 
     @GetMapping
-    public List<CollectionResponse> list(@RequestParam(name = "game_id", required = false) Long gameId,
+    public List<OrganizerResponse> list(@RequestParam(name = "game_id", required = false) Long gameId,
                                          @AuthenticationPrincipal UserPrincipal principal) {
-        return tagService.list(principal.getUserId(), gameId).stream().map(collectionMapper::toResponse).toList();
+        return tagService.list(principal.getUserId(), gameId).stream().map(organizerMapper::toResponse).toList();
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
     @ResponseStatus(HttpStatus.CREATED)
-    public CollectionResponse create(@Valid @RequestBody CollectionRequest request,
+    public OrganizerResponse create(@Valid @RequestBody OrganizerRequest request,
                                      @AuthenticationPrincipal UserPrincipal principal) {
         UserTag created = tagService.create(principal.getUserId(), request.name(), request.gameId());
-        return collectionMapper.toResponse(created, 0);
+        return organizerMapper.toResponse(created, 0);
     }
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
-    public CollectionResponse update(@PathVariable long id, @Valid @RequestBody TagUpdateRequest request,
+    public OrganizerResponse update(@PathVariable long id, @Valid @RequestBody TagUpdateRequest request,
                                      @AuthenticationPrincipal UserPrincipal principal) {
-        return collectionMapper.toResponse(
+        return organizerMapper.toResponse(
                 tagService.update(principal.getUserId(), id, request.name(), request.color()));
     }
 

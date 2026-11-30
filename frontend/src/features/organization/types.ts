@@ -1,6 +1,6 @@
 import type {TagColor} from "@/lib/tagColors.ts";
 
-export interface Collection {
+export interface Organizer {
     id: number;
     name: string;
     game_id: number;
@@ -8,4 +8,4 @@ export interface Collection {
     color: TagColor | null;
 }
 
-export type CollectionKind = "tags" | "groups";
+export type OrganizerKind = "tags" | "groups";

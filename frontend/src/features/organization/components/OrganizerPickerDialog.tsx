@@ -1,23 +1,23 @@
 import {Button, HStack, Input, NativeSelect, Stack, Text} from "@chakra-ui/react";
 import {useState} from "react";
-import {useCollections} from "@/features/collections/queries.ts";
-import {useChangeCollectionItems} from "@/features/collections/mutations.ts";
-import type {CollectionKind} from "@/features/collections/types.ts";
+import {useOrganizers} from "@/features/organization/queries.ts";
+import {useChangeOrganizerItems} from "@/features/organization/mutations.ts";
+import type {OrganizerKind} from "@/features/organization/types.ts";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
 
-interface CollectionPickerDialogProps {
+interface OrganizerPickerDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    kind: CollectionKind;
+    kind: OrganizerKind;
     gameId: number | null;
     itemIds: number[];
     mode: "add" | "remove";
 }
 
-export const CollectionPickerDialog = ({open, onOpenChange, kind, gameId, itemIds, mode}: CollectionPickerDialogProps) => {
+export const OrganizerPickerDialog = ({open, onOpenChange, kind, gameId, itemIds, mode}: OrganizerPickerDialogProps) => {
     const [chosenGame, setChosenGame] = useState("");
     const [selected, setSelected] = useState("");
     const [newName, setNewName] = useState("");
@@ -25,8 +25,8 @@ export const CollectionPickerDialog = ({open, onOpenChange, kind, gameId, itemId
     const {data: games} = useGames();
     const effectiveGame = gameId ?? (chosenGame ? Number(chosenGame) : null);
 
-    const {data: collections} = useCollections(kind, effectiveGame, open);
-    const mutation = useChangeCollectionItems(kind);
+    const {data: organizers} = useOrganizers(kind, effectiveGame, open);
+    const mutation = useChangeOrganizerItems(kind);
     const submit = () => {
         if (effectiveGame === null) return;
         mutation.mutate({
@@ -75,7 +75,7 @@ export const CollectionPickerDialog = ({open, onOpenChange, kind, gameId, itemId
                             <NativeSelect.Field value={selected}
                                                 onChange={event => setSelected(event.target.value)}>
                                 <option value="">Choose…</option>
-                                {collections?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                {organizers?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                 {mode === "add" && <option value="new">+ New {label}…</option>}
                             </NativeSelect.Field>
                             <NativeSelect.Indicator/>
@@ -93,4 +93,4 @@ export const CollectionPickerDialog = ({open, onOpenChange, kind, gameId, itemId
     );
 };
 
-export default CollectionPickerDialog;
+export default OrganizerPickerDialog;

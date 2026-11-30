@@ -2,22 +2,22 @@ import {IconButton, Menu, Portal} from "@chakra-ui/react";
 import {useState} from "react";
 import {Link as RouterLink} from "react-router";
 import {FiChevronRight, FiExternalLink, FiFolder, FiMoreVertical, FiPlus, FiTag} from "react-icons/fi";
-import {useCollections} from "@/features/collections/queries.ts";
-import type {CollectionKind} from "@/features/collections/types.ts";
-import {NewCollectionDialog} from "@/features/collections/components/NewCollectionDialog.tsx";
+import {useOrganizers} from "@/features/organization/queries.ts";
+import type {OrganizerKind} from "@/features/organization/types.ts";
+import {NewOrganizerDialog} from "@/features/organization/components/NewOrganizerDialog.tsx";
 import {UNKNOWN_GAME_ID} from "@/features/games/queries.ts";
-import {useSetItemCollections} from "@/features/items/mutations.ts";
+import {useSetItemOrganizers} from "@/features/items/mutations.ts";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 
-const CollectionSubmenu = ({item, kind, enabled, onNew}: {
+const OrganizerSubmenu = ({item, kind, enabled, onNew}: {
     item: ItemSummary;
-    kind: CollectionKind;
+    kind: OrganizerKind;
     enabled: boolean;
     onNew: () => void;
 }) => {
-    const {data: collections} = useCollections(kind, item.game.id, enabled);
-    const save = useSetItemCollections(item.id, kind);
+    const {data: organizers} = useOrganizers(kind, item.game.id, enabled);
+    const save = useSetItemOrganizers(item.id, kind);
     const current = new Set((kind === "tags" ? item.tags : item.groups).map(c => c.id));
     const toggle = (id: number) => {
         const next = new Set(current);
@@ -33,15 +33,15 @@ const CollectionSubmenu = ({item, kind, enabled, onNew}: {
             <Portal>
                 <Menu.Positioner>
                     <Menu.Content maxH="320px" overflowY="auto">
-                        {collections?.map(collection => (
-                            <Menu.CheckboxItem key={collection.id} value={String(collection.id)}
-                                               checked={current.has(collection.id)} closeOnSelect={false}
-                                               onCheckedChange={() => toggle(collection.id)}>
-                                {collection.name}
+                        {organizers?.map(organizer => (
+                            <Menu.CheckboxItem key={organizer.id} value={String(organizer.id)}
+                                               checked={current.has(organizer.id)} closeOnSelect={false}
+                                               onCheckedChange={() => toggle(organizer.id)}>
+                                {organizer.name}
                                 <Menu.ItemIndicator/>
                             </Menu.CheckboxItem>
                         ))}
-                        {collections?.length === 0 && (
+                        {organizers?.length === 0 && (
                             <Menu.Item value="none" disabled>No {kind} yet</Menu.Item>
                         )}
                         <Menu.Separator/>
@@ -58,7 +58,7 @@ const CollectionSubmenu = ({item, kind, enabled, onNew}: {
 export const ItemMenu = ({item}: { item: ItemSummary }) => {
     const [mounted, setMounted] = useState(false);
     const [open, setOpen] = useState(false);
-    const [creating, setCreating] = useState<CollectionKind | null>(null);
+    const [creating, setCreating] = useState<OrganizerKind | null>(null);
     const canWrite = usePermissions()("ITEMS_WRITE");
     const organizable = canWrite && item.game.id !== UNKNOWN_GAME_ID;
     if (!mounted) {
@@ -88,9 +88,9 @@ export const ItemMenu = ({item}: { item: ItemSummary }) => {
                             </Menu.Item>
                             {organizable && (
                                 <>
-                                    <CollectionSubmenu item={item} kind="groups" enabled={open}
+                                    <OrganizerSubmenu item={item} kind="groups" enabled={open}
                                                        onNew={() => setCreating("groups")}/>
-                                    <CollectionSubmenu item={item} kind="tags" enabled={open}
+                                    <OrganizerSubmenu item={item} kind="tags" enabled={open}
                                                        onNew={() => setCreating("tags")}/>
                                 </>
                             )}
@@ -99,7 +99,7 @@ export const ItemMenu = ({item}: { item: ItemSummary }) => {
                 </Portal>
             </Menu.Root>
             {creating && (
-                <NewCollectionDialog open onOpenChange={value => !value && setCreating(null)} kind={creating}
+                <NewOrganizerDialog open onOpenChange={value => !value && setCreating(null)} kind={creating}
                                      gameId={item.game.id} gameName={item.game.name} itemIds={[item.id]}/>
             )}
         </>

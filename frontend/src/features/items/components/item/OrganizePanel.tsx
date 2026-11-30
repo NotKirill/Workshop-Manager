@@ -1,21 +1,21 @@
 import {Badge, Box, Button, Checkbox, HStack, Input, Popover, Portal, Stack, Text, Wrap} from "@chakra-ui/react";
 import {useState} from "react";
 import {FiEdit2} from "react-icons/fi";
-import {useRateItem, useSetItemCollections} from "@/features/items/mutations.ts";
-import {useCollections} from "@/features/collections/queries.ts";
-import {useCreateCollection} from "@/features/collections/mutations.ts";
-import type {CollectionKind} from "@/features/collections/types.ts";
+import {useRateItem, useSetItemOrganizers} from "@/features/items/mutations.ts";
+import {useOrganizers} from "@/features/organization/queries.ts";
+import {useCreateOrganizer} from "@/features/organization/mutations.ts";
+import type {OrganizerKind} from "@/features/organization/types.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {UNKNOWN_GAME_ID} from "@/features/games/queries.ts";
 import type {NamedRef} from "@/lib/apiTypes.ts";
 import type {TagColor} from "@/lib/tagColors.ts";
-import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
+import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemDetail} from "@/features/items/types.ts";
 
-const CollectionEditor = ({item, kind, current}: {
+const OrganizerEditor = ({item, kind, current}: {
     item: ItemDetail;
-    kind: CollectionKind;
+    kind: OrganizerKind;
     current: (NamedRef & { color?: TagColor })[];
 }) => {
     const canWrite = usePermissions()("ITEMS_WRITE");
@@ -23,12 +23,12 @@ const CollectionEditor = ({item, kind, current}: {
     const [draft, setDraft] = useState<Set<number>>(() => new Set());
     const [newName, setNewName] = useState("");
     const label = kind === "tags" ? "tag" : "group";
-    const {data: available} = useCollections(kind, item.game.id, open);
+    const {data: available} = useOrganizers(kind, item.game.id, open);
     const currentIds = new Set(current.map(c => c.id));
     const changed = draft.size !== currentIds.size || [...draft].some(id => !currentIds.has(id));
 
-    const save = useSetItemCollections(item.id, kind);
-    const create = useCreateCollection(kind);
+    const save = useSetItemOrganizers(item.id, kind);
+    const create = useCreateOrganizer(kind);
 
     const changeOpen = (next: boolean) => {
         if (next) {
@@ -129,11 +129,11 @@ export const OrganizePanel = ({item}: { item: ItemDetail }) => {
                 <>
                     <Box>
                         <Text textStyle="sectionTitle" mb="1">Tags</Text>
-                        <CollectionEditor item={item} kind="tags" current={item.tags}/>
+                        <OrganizerEditor item={item} kind="tags" current={item.tags}/>
                     </Box>
                     <Box>
                         <Text textStyle="sectionTitle" mb="1">Groups</Text>
-                        <CollectionEditor item={item} kind="groups" current={item.groups}/>
+                        <OrganizerEditor item={item} kind="groups" current={item.groups}/>
                     </Box>
                 </>
             )}

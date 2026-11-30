@@ -19,34 +19,34 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ITEMS_READ')")
 public class GroupController {
     private final GroupService groupService;
-    private final CollectionMapper collectionMapper;
+    private final OrganizerMapper organizerMapper;
 
     @Autowired
-    public GroupController(GroupService groupService, CollectionMapper collectionMapper) {
+    public GroupController(GroupService groupService, OrganizerMapper organizerMapper) {
         this.groupService = groupService;
-        this.collectionMapper = collectionMapper;
+        this.organizerMapper = organizerMapper;
     }
 
     @GetMapping
-    public List<CollectionResponse> list(@RequestParam(name = "game_id", required = false) Long gameId,
+    public List<OrganizerResponse> list(@RequestParam(name = "game_id", required = false) Long gameId,
                                          @AuthenticationPrincipal UserPrincipal principal) {
-        return groupService.list(principal.getUserId(), gameId).stream().map(collectionMapper::toResponse).toList();
+        return groupService.list(principal.getUserId(), gameId).stream().map(organizerMapper::toResponse).toList();
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
     @ResponseStatus(HttpStatus.CREATED)
-    public CollectionResponse create(@Valid @RequestBody CollectionRequest request,
+    public OrganizerResponse create(@Valid @RequestBody OrganizerRequest request,
                                      @AuthenticationPrincipal UserPrincipal principal) {
         UserGroup created = groupService.create(principal.getUserId(), request.name(), request.gameId());
-        return collectionMapper.toResponse(created, 0);
+        return organizerMapper.toResponse(created, 0);
     }
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('ITEMS_WRITE')")
-    public CollectionResponse rename(@PathVariable long id, @Valid @RequestBody RenameRequest request,
+    public OrganizerResponse rename(@PathVariable long id, @Valid @RequestBody RenameRequest request,
                                      @AuthenticationPrincipal UserPrincipal principal) {
-        return collectionMapper.toResponse(groupService.rename(principal.getUserId(), id, request.name()));
+        return organizerMapper.toResponse(groupService.rename(principal.getUserId(), id, request.name()));
     }
 
     @DeleteMapping("/{id}")

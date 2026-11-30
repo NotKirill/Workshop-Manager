@@ -7,7 +7,7 @@ import {toPlainText} from "@/lib/markup.ts";
 import {descriptionFormat} from "@/features/items/modspaceReferences.ts";
 import {formatRelative} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
-import {TagBadge} from "@/features/collections/components/TagBadge.tsx";
+import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
 import {handleSelectionClick, itemDragListeners, preventShiftTextSelection} from "@/features/items/components/library/libraryEvents.ts";

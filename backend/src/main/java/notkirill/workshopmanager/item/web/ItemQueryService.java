@@ -13,7 +13,7 @@ import notkirill.workshopmanager.item.organization.group.GroupService;
 import notkirill.workshopmanager.item.organization.group.UserGroup;
 import notkirill.workshopmanager.item.organization.tag.TagService;
 import notkirill.workshopmanager.item.organization.tag.UserTag;
-import notkirill.workshopmanager.item.organization.web.CollectionMapper;
+import notkirill.workshopmanager.item.organization.web.OrganizerMapper;
 import notkirill.workshopmanager.item.personal.ItemMetadataPersonal;
 import notkirill.workshopmanager.item.shared.ItemMetadataInternal;
 import notkirill.workshopmanager.item.web.dto.*;
@@ -41,7 +41,7 @@ public class ItemQueryService {
     private final GroupService groupService;
     private final ContentService contentService;
     private final MediaService mediaService;
-    private final CollectionMapper collectionMapper;
+    private final OrganizerMapper organizerMapper;
     private final SearchRegistry searchRegistry;
     private final ItemSearchProperties searchProperties;
 
@@ -49,7 +49,7 @@ public class ItemQueryService {
     public ItemQueryService(ItemSearchService searchService, UserItemLoader userItemLoader,
                             GameService gameService, TagService tagService, GroupService groupService,
                             ContentService contentService, MediaService mediaService,
-                            CollectionMapper collectionMapper, SearchRegistry searchRegistry,
+                            OrganizerMapper organizerMapper, SearchRegistry searchRegistry,
                             ItemSearchProperties searchProperties) {
         this.searchService = searchService;
         this.userItemLoader = userItemLoader;
@@ -58,7 +58,7 @@ public class ItemQueryService {
         this.groupService = groupService;
         this.contentService = contentService;
         this.mediaService = mediaService;
-        this.collectionMapper = collectionMapper;
+        this.organizerMapper = organizerMapper;
         this.searchRegistry = searchRegistry;
         this.searchProperties = searchProperties;
     }
@@ -115,8 +115,8 @@ public class ItemQueryService {
                     item.fileSize(),
                     item.sourceTimeUpdated(),
                     item.personal().getTimeRegistered(),
-                    collectionMapper.tagRefs(tags.getOrDefault(item.personalId(), List.of())),
-                    collectionMapper.groupRefs(groups.getOrDefault(item.personalId(), List.of())),
+                    organizerMapper.tagRefs(tags.getOrDefault(item.personalId(), List.of())),
+                    organizerMapper.groupRefs(groups.getOrDefault(item.personalId(), List.of())),
                     brief == null ? null : new ItemSummaryResponse.Backup(
                             brief.revisionCount(),
                             brief.latestBackupAt(), brief.activeJob()

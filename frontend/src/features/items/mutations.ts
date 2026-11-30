@@ -1,7 +1,7 @@
 import {useMutation} from "@tanstack/react-query";
 import queryClient from "@/app/queryClient.ts";
-import {collectionsQueryKey} from "@/features/collections/queries.ts";
-import type {CollectionKind} from "@/features/collections/types.ts";
+import {organizersQueryKey} from "@/features/organization/queries.ts";
+import type {OrganizerKind} from "@/features/organization/types.ts";
 import {gamesQueryKey} from "@/features/games/queries.ts";
 import itemsApi from "@/features/items/api.ts";
 import {itemQueryKey, itemsQueryKey} from "@/features/items/queries.ts";
@@ -62,13 +62,13 @@ export const useRateItem = (id: number) =>
         onError: error => notifyError(error),
     });
 
-export const useSetItemCollections = (id: number, kind: CollectionKind) =>
+export const useSetItemOrganizers = (id: number, kind: OrganizerKind) =>
     useMutation({
         mutationFn: (ids: number[]) => kind === "tags" ? itemsApi.setTags(id, ids) : itemsApi.setGroups(id, ids),
         onSuccess: refs => {
             queryClient.setQueryData<ItemDetail>(itemQueryKey(id), item => item && {...item, [kind]: refs});
             invalidateItemLists();
-            void queryClient.invalidateQueries({queryKey: collectionsQueryKey(kind)});
+            void queryClient.invalidateQueries({queryKey: organizersQueryKey(kind)});
         },
         onError: error => notifyError(error),
     });

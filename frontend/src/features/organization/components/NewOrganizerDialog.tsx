@@ -1,24 +1,24 @@
 import {Button, HStack, Input, Text} from "@chakra-ui/react";
 import {useState} from "react";
-import {useChangeCollectionItems, useCreateCollection} from "@/features/collections/mutations.ts";
-import type {CollectionKind} from "@/features/collections/types.ts";
+import {useChangeOrganizerItems, useCreateOrganizer} from "@/features/organization/mutations.ts";
+import type {OrganizerKind} from "@/features/organization/types.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
 import {notifySuccess} from "@/lib/notify.ts";
 
-interface NewCollectionDialogProps {
+interface NewOrganizerDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    kind: CollectionKind;
+    kind: OrganizerKind;
     gameId: number;
     gameName: string;
     itemIds?: number[];
 }
 
-export const NewCollectionDialog = ({open, onOpenChange, kind, gameId, gameName, itemIds = []}: NewCollectionDialogProps) => {
+export const NewOrganizerDialog = ({open, onOpenChange, kind, gameId, gameName, itemIds = []}: NewOrganizerDialogProps) => {
     const [name, setName] = useState("");
-    const create = useCreateCollection(kind);
-    const createWithItems = useChangeCollectionItems(kind);
+    const create = useCreateOrganizer(kind);
+    const createWithItems = useChangeOrganizerItems(kind);
     const label = kind === "tags" ? "tag" : "group";
     const pending = create.isPending || createWithItems.isPending;
 
@@ -56,4 +56,4 @@ export const NewCollectionDialog = ({open, onOpenChange, kind, gameId, gameName,
     );
 };
 
-export default NewCollectionDialog;
+export default NewOrganizerDialog;
