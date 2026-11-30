@@ -1,8 +1,9 @@
-package notkirill.workshopmanager.content.worker;
+package notkirill.workshopmanager.content.housekeeping;
 
 import notkirill.workshopmanager.content.ContentProperties;
 import notkirill.workshopmanager.content.job.ContentJobService;
 import notkirill.workshopmanager.content.upload.ContentUploadService;
+import notkirill.workshopmanager.content.worker.ContentJobProcessor;
 import org.jspecify.annotations.NonNull;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
