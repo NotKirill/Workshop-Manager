@@ -1,6 +1,6 @@
 package notkirill.workshopmanager.item.registration;
 
-import notkirill.workshopmanager.content.ContentJobService;
+import notkirill.workshopmanager.content.job.ContentJobService;
 import notkirill.workshopmanager.exception.ExternalServiceException;
 import notkirill.workshopmanager.game.GameService;
 import notkirill.workshopmanager.item.ItemProperties;

@@ -1,13 +1,12 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.usage;
 
 import jakarta.annotation.Nullable;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
-import notkirill.workshopmanager.content.models.ItemBytes;
-import notkirill.workshopmanager.content.repositories.ItemContentRevisionRepository;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
+import notkirill.workshopmanager.content.revision.ItemContentRevisionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,32 +15,40 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class ContentStorageService {
+public class ContentCleanupService {
     private final ItemContentRevisionRepository revisionRepository;
     private final ContentRevisionService revisionService;
     private final ContentJobService jobService;
 
     @Autowired
-    public ContentStorageService(ItemContentRevisionRepository revisionRepository,
+    public ContentCleanupService(ItemContentRevisionRepository revisionRepository,
                                  ContentRevisionService revisionService, ContentJobService jobService) {
         this.revisionRepository = revisionRepository;
         this.revisionService = revisionService;
         this.jobService = jobService;
     }
 
-    @Transactional(readOnly = true)
-    public Totals totals() {
-        return new Totals(revisionRepository.sumShared(), revisionRepository.sumUploads());
+    private static List<Match> withoutNewest(List<Match> matches, int keepLatest) {
+        Map<RotationGroup, List<Match>> groups = matches.stream().collect(Collectors.groupingBy(
+                match -> new RotationGroup(match.internalId(), match.revision().getUploadedByUserId())));
+        List<Match> result = new ArrayList<>();
+        for (List<Match> group : groups.values()) {
+            group.stream()
+                    .sorted(Comparator.comparingLong((Match match) -> match.revision().getRevision()).reversed())
+                    .skip(keepLatest)
+                    .forEach(result::add);
+        }
+        return result;
     }
 
-    @Transactional(readOnly = true)
-    public List<ItemBytes> biggestItems(int limit) {
-        return revisionRepository.sumPerItem(PageRequest.of(0, limit));
-    }
-
-    @Transactional(readOnly = true)
-    public List<ItemBytes> perItem() {
-        return revisionRepository.sumPerItem(Pageable.unpaged());
+    private static CleanupResult summarize(List<Match> matches) {
+        Set<Long> items = new HashSet<>();
+        long bytes = 0;
+        for (Match match : matches) {
+            items.add(match.internalId());
+            bytes += match.revision().getFileSize();
+        }
+        return new CleanupResult(matches.size(), items.size(), bytes);
     }
 
     @Transactional(readOnly = true)
@@ -97,36 +104,10 @@ public class ContentStorageService {
         return filter.keepLatest() == null ? matches : withoutNewest(matches, filter.keepLatest());
     }
 
-    private static List<Match> withoutNewest(List<Match> matches, int keepLatest) {
-        Map<RotationGroup, List<Match>> groups = matches.stream().collect(Collectors.groupingBy(
-                match -> new RotationGroup(match.internalId(), match.revision().getUploadedByUserId())));
-        List<Match> result = new ArrayList<>();
-        for (List<Match> group : groups.values()) {
-            group.stream()
-                    .sorted(Comparator.comparingLong((Match match) -> match.revision().getRevision()).reversed())
-                    .skip(keepLatest)
-                    .forEach(result::add);
-        }
-        return result;
-    }
-
-    private static CleanupResult summarize(List<Match> matches) {
-        Set<Long> items = new HashSet<>();
-        long bytes = 0;
-        for (Match match : matches) {
-            items.add(match.internalId());
-            bytes += match.revision().getFileSize();
-        }
-        return new CleanupResult(matches.size(), items.size(), bytes);
-    }
-
     private record Match(long internalId, ItemContentRevision revision) {
     }
 
     private record RotationGroup(long internalId, @Nullable Long uploadedBy) {
-    }
-
-    public record Totals(long sharedBytes, long uploadBytes) {
     }
 
     /**

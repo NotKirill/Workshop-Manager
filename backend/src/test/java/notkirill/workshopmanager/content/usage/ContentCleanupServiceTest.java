@@ -1,8 +1,10 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.usage;
 
-import notkirill.workshopmanager.content.models.ItemContent;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
-import notkirill.workshopmanager.content.repositories.ItemContentRevisionRepository;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
+import notkirill.workshopmanager.content.revision.ItemContent;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
+import notkirill.workshopmanager.content.revision.ItemContentRevisionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.domain.Specification;
@@ -16,7 +18,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
-class ContentStorageServiceTest {
+class ContentCleanupServiceTest {
     private static final long CONTENT_A = 10;
     private static final long CONTENT_B = 20;
     private static final long ITEM_A = 1;
@@ -25,7 +27,7 @@ class ContentStorageServiceTest {
     private ItemContentRevisionRepository revisionRepository;
     private ContentRevisionService revisionService;
     private ContentJobService jobService;
-    private ContentStorageService service;
+    private ContentCleanupService service;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
@@ -33,7 +35,7 @@ class ContentStorageServiceTest {
         revisionRepository = mock(ItemContentRevisionRepository.class);
         revisionService = mock(ContentRevisionService.class);
         jobService = mock(ContentJobService.class);
-        service = new ContentStorageService(revisionRepository, revisionService, jobService);
+        service = new ContentCleanupService(revisionRepository, revisionService, jobService);
         when(revisionRepository.findAll(any(Specification.class))).thenReturn(List.of(
                 revision(CONTENT_A, 1, 100), revision(CONTENT_A, 2, 200), revision(CONTENT_A, 3, 300),
                 revision(CONTENT_B, 1, 1000)
@@ -45,23 +47,23 @@ class ContentStorageServiceTest {
 
     @Test
     void keepLatestSparesTheNewestRevisionsPerItem() {
-        ContentStorageService.CleanupResult result = service.preview(filter(null, Set.of(), 1));
+        ContentCleanupService.CleanupResult result = service.preview(filter(null, Set.of(), 1));
 
-        assertThat(result).isEqualTo(new ContentStorageService.CleanupResult(2, 1, 300));
+        assertThat(result).isEqualTo(new ContentCleanupService.CleanupResult(2, 1, 300));
     }
 
     @Test
     void excludedItemsAreLeftOut() {
-        ContentStorageService.CleanupResult result = service.preview(filter(null, Set.of(ITEM_A), null));
+        ContentCleanupService.CleanupResult result = service.preview(filter(null, Set.of(ITEM_A), null));
 
-        assertThat(result).isEqualTo(new ContentStorageService.CleanupResult(1, 1, 1000));
+        assertThat(result).isEqualTo(new ContentCleanupService.CleanupResult(1, 1, 1000));
     }
 
     @Test
     void itemFilterWithoutBackupsMatchesNothing() {
         when(revisionService.findContents(Set.of(99L))).thenReturn(List.of());
 
-        ContentStorageService.CleanupResult result = service.preview(filter(Set.of(99L), Set.of(), null));
+        ContentCleanupService.CleanupResult result = service.preview(filter(Set.of(99L), Set.of(), null));
 
         assertThat(result.revisions()).isZero();
     }
@@ -74,8 +76,8 @@ class ContentStorageServiceTest {
         verify(jobService, times(1)).requestDeleteRevision(anyLong(), anyLong(), any());
     }
 
-    private static ContentStorageService.CleanupFilter filter(Set<Long> items, Set<Long> excluded, Integer keepLatest) {
-        return new ContentStorageService.CleanupFilter(false, items, excluded, null, null, null, keepLatest);
+    private static ContentCleanupService.CleanupFilter filter(Set<Long> items, Set<Long> excluded, Integer keepLatest) {
+        return new ContentCleanupService.CleanupFilter(false, items, excluded, null, null, null, keepLatest);
     }
 
     private static ItemContentRevision revision(long contentId, long revision, long size) {

@@ -1,9 +1,9 @@
 package notkirill.workshopmanager.item.web;
 
-import notkirill.workshopmanager.content.ContentDownloadService;
-import notkirill.workshopmanager.content.ContentUploadService;
-import notkirill.workshopmanager.content.models.ContentUpload;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
+import notkirill.workshopmanager.content.revision.ContentDownloadService;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
+import notkirill.workshopmanager.content.upload.ContentUpload;
+import notkirill.workshopmanager.content.upload.ContentUploadService;
 import notkirill.workshopmanager.content.web.*;
 import notkirill.workshopmanager.item.library.ItemContentService;
 import notkirill.workshopmanager.item.web.dto.BulkResultResponse;

@@ -1,9 +1,9 @@
 package notkirill.workshopmanager.content.web;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import notkirill.workshopmanager.content.enums.ContentJobError;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
-import notkirill.workshopmanager.content.enums.ContentJobType;
+import notkirill.workshopmanager.content.job.ContentJobError;
+import notkirill.workshopmanager.content.job.ContentJobStatus;
+import notkirill.workshopmanager.content.job.ContentJobType;
 
 import java.time.OffsetDateTime;
 import java.util.List;

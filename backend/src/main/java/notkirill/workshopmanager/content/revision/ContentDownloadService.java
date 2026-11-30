@@ -1,6 +1,6 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.revision;
 
-import notkirill.workshopmanager.content.models.ItemContentRevision;
+import notkirill.workshopmanager.content.ContentProperties;
 import notkirill.workshopmanager.exception.NotFoundException;
 import notkirill.workshopmanager.security.SignedUrlService;
 import notkirill.workshopmanager.storage.ObjectStorage;

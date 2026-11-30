@@ -1,8 +1,8 @@
 package notkirill.workshopmanager.maintenance;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
-import notkirill.workshopmanager.content.enums.ContentJobType;
+import notkirill.workshopmanager.content.job.ContentJobStatus;
+import notkirill.workshopmanager.content.job.ContentJobType;
 
 import java.time.OffsetDateTime;
 

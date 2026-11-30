@@ -1,4 +1,4 @@
-package notkirill.workshopmanager.content.models;
+package notkirill.workshopmanager.content.usage;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

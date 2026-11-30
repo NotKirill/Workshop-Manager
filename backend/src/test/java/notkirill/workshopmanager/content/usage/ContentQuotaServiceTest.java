@@ -1,11 +1,9 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.usage;
 
-import notkirill.workshopmanager.content.models.ContentQuota;
-import notkirill.workshopmanager.content.models.ItemBytes;
+import notkirill.workshopmanager.content.ContentProperties;
 import notkirill.workshopmanager.content.orphan.ContentOrphanService;
-import notkirill.workshopmanager.content.repositories.ContentQuotaRepository;
-import notkirill.workshopmanager.content.repositories.ContentUploadRepository;
-import notkirill.workshopmanager.content.repositories.ItemContentRevisionRepository;
+import notkirill.workshopmanager.content.revision.ItemContentRevisionRepository;
+import notkirill.workshopmanager.content.upload.ContentUploadRepository;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.storage.UserBytes;

@@ -4,10 +4,10 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import notkirill.workshopmanager.author.refresh.AuthorRefreshService;
-import notkirill.workshopmanager.content.ContentJobService;
-import notkirill.workshopmanager.content.ContentStorageService;
-import notkirill.workshopmanager.content.ContentUploadService;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.job.ContentJobStatus;
+import notkirill.workshopmanager.content.upload.ContentUploadService;
+import notkirill.workshopmanager.content.usage.ContentUsageService;
 import notkirill.workshopmanager.game.lookup.GameLookupService;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
@@ -37,7 +37,7 @@ public class DomainGauges implements MeterBinder {
     private final GameLookupService gameLookupService;
     private final MediaSourceSyncService mediaSourceSyncService;
     private final ThirdPartyRateLimitService rateLimitService;
-    private final ContentStorageService contentStorageService;
+    private final ContentUsageService contentUsageService;
     private final MediaItemService mediaItemService;
     private final List<ThirdPartyApi> apis;
 
@@ -46,7 +46,7 @@ public class DomainGauges implements MeterBinder {
                         ContentUploadService contentUploadService, UserService userService,
                         AuthorRefreshService authorRefreshService, GameLookupService gameLookupService,
                         MediaSourceSyncService mediaSourceSyncService, ThirdPartyRateLimitService rateLimitService,
-                        ContentStorageService contentStorageService, MediaItemService mediaItemService,
+                        ContentUsageService contentUsageService, MediaItemService mediaItemService,
                         List<ThirdPartyApi> apis) {
         this.internalService = internalService;
         this.contentJobService = contentJobService;
@@ -56,7 +56,7 @@ public class DomainGauges implements MeterBinder {
         this.gameLookupService = gameLookupService;
         this.mediaSourceSyncService = mediaSourceSyncService;
         this.rateLimitService = rateLimitService;
-        this.contentStorageService = contentStorageService;
+        this.contentUsageService = contentUsageService;
         this.mediaItemService = mediaItemService;
         this.apis = apis;
     }
@@ -97,8 +97,8 @@ public class DomainGauges implements MeterBinder {
     }
 
     private void bindStorage(MeterRegistry registry) {
-        storageGauge(registry, "shared_backups", () -> contentStorageService.totals().sharedBytes());
-        storageGauge(registry, "uploads", () -> contentStorageService.totals().uploadBytes());
+        storageGauge(registry, "shared_backups", () -> contentUsageService.totals().sharedBytes());
+        storageGauge(registry, "uploads", () -> contentUsageService.totals().uploadBytes());
         storageGauge(registry, "source_media", () -> mediaItemService.storageTotals().sourceBytes());
         storageGauge(registry, "own_media", () -> mediaItemService.storageTotals().ownBytes());
     }

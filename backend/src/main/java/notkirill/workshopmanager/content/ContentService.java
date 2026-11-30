@@ -1,10 +1,12 @@
 package notkirill.workshopmanager.content;
 
 import jakarta.annotation.Nullable;
-import notkirill.workshopmanager.content.enums.ContentJobType;
-import notkirill.workshopmanager.content.models.ContentJob;
-import notkirill.workshopmanager.content.models.ItemContent;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
+import notkirill.workshopmanager.content.job.ContentJob;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.job.ContentJobType;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
+import notkirill.workshopmanager.content.revision.ItemContent;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

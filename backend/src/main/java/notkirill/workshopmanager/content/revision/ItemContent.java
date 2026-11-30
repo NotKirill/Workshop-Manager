@@ -1,4 +1,4 @@
-package notkirill.workshopmanager.content.models;
+package notkirill.workshopmanager.content.revision;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;

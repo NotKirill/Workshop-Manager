@@ -1,10 +1,7 @@
-package notkirill.workshopmanager.content.models;
+package notkirill.workshopmanager.content.job;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
-import notkirill.workshopmanager.content.enums.ContentJobError;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
-import notkirill.workshopmanager.content.enums.ContentJobType;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 

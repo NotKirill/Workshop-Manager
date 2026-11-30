@@ -1,11 +1,12 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.upload;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.Nullable;
-import notkirill.workshopmanager.content.models.ContentUpload;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
-import notkirill.workshopmanager.content.repositories.ContentUploadRepository;
+import notkirill.workshopmanager.content.ContentProperties;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ConflictException;
 import notkirill.workshopmanager.exception.NotFoundException;

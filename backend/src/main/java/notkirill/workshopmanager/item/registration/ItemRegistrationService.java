@@ -1,7 +1,7 @@
 package notkirill.workshopmanager.item.registration;
 
 import jakarta.annotation.Nullable;
-import notkirill.workshopmanager.content.ContentJobService;
+import notkirill.workshopmanager.content.job.ContentJobService;
 import notkirill.workshopmanager.exception.ApiException;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.game.GameService;

@@ -1,14 +1,10 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.job;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.Nullable;
 import notkirill.workshopmanager.common.Texts;
-import notkirill.workshopmanager.content.enums.ContentJobError;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
-import notkirill.workshopmanager.content.enums.ContentJobType;
-import notkirill.workshopmanager.content.models.ContentJob;
-import notkirill.workshopmanager.content.repositories.ContentJobRepository;
+import notkirill.workshopmanager.content.ContentProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,6 +1,6 @@
 package notkirill.workshopmanager.item.web;
 
-import notkirill.workshopmanager.content.ContentQuotaService;
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.item.library.ItemCommandService;
 import notkirill.workshopmanager.item.personal.PersonalItemService;

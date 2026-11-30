@@ -1,16 +1,16 @@
 package notkirill.workshopmanager.content.worker;
 
 import notkirill.workshopmanager.common.Directories;
-import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.content.ContentProperties;
-import notkirill.workshopmanager.content.ContentQuotaService;
-import notkirill.workshopmanager.content.ContentRevisionService;
-import notkirill.workshopmanager.content.enums.ContentJobError;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
 import notkirill.workshopmanager.content.fetch.ContentFetchException;
 import notkirill.workshopmanager.content.fetch.ContentFetcher;
 import notkirill.workshopmanager.content.fetch.FetchedContent;
-import notkirill.workshopmanager.content.models.ContentJob;
+import notkirill.workshopmanager.content.job.ContentJob;
+import notkirill.workshopmanager.content.job.ContentJobError;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.job.ContentJobStatus;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;

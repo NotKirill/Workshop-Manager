@@ -1,11 +1,12 @@
 package notkirill.workshopmanager.maintenance.storage;
 
 import notkirill.workshopmanager.content.ContentProperties;
-import notkirill.workshopmanager.content.ContentQuotaService;
-import notkirill.workshopmanager.content.ContentRevisionService;
-import notkirill.workshopmanager.content.ContentStorageService;
-import notkirill.workshopmanager.content.models.ItemBytes;
 import notkirill.workshopmanager.content.orphan.ContentOrphanService;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
+import notkirill.workshopmanager.content.usage.ContentCleanupService;
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
+import notkirill.workshopmanager.content.usage.ContentUsageService;
+import notkirill.workshopmanager.content.usage.ItemBytes;
 import notkirill.workshopmanager.game.GameService;
 import notkirill.workshopmanager.item.personal.ItemUserCounts;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
@@ -27,7 +28,8 @@ import java.util.*;
 public class StorageAdminWebService {
     private static final int ITEM_LIMIT = 50;
 
-    private final ContentStorageService storageService;
+    private final ContentUsageService usageService;
+    private final ContentCleanupService cleanupService;
     private final ContentQuotaService quotaService;
     private final MediaItemService mediaItemService;
     private final UserService userService;
@@ -41,13 +43,15 @@ public class StorageAdminWebService {
     private final Clock clock;
 
     @Autowired
-    public StorageAdminWebService(ContentStorageService storageService, ContentQuotaService quotaService,
+    public StorageAdminWebService(ContentUsageService usageService, ContentCleanupService cleanupService,
+                                  ContentQuotaService quotaService,
                                   MediaItemService mediaItemService, UserService userService,
                                   ItemInternalService internalService, ItemProjectionService projectionService,
                                   PersonalItemService personalService, GameService gameService,
                                   ContentProperties contentProperties, ContentOrphanService orphanService,
                                   ContentRevisionService revisionService, Clock clock) {
-        this.storageService = storageService;
+        this.usageService = usageService;
+        this.cleanupService = cleanupService;
         this.quotaService = quotaService;
         this.mediaItemService = mediaItemService;
         this.userService = userService;
@@ -61,8 +65,12 @@ public class StorageAdminWebService {
         this.clock = clock;
     }
 
+    private static StorageCleanupResponse toResponse(ContentCleanupService.CleanupResult result) {
+        return new StorageCleanupResponse(result.revisions(), result.items(), result.bytes());
+    }
+
     public StorageOverviewResponse overview() {
-        ContentStorageService.Totals content = storageService.totals();
+        ContentUsageService.Totals content = usageService.totals();
         MediaItemService.StorageTotals media = mediaItemService.storageTotals();
         return new StorageOverviewResponse(
                 content.sharedBytes(), content.uploadBytes(), media.sourceBytes(), media.ownBytes(),
@@ -87,7 +95,7 @@ public class StorageAdminWebService {
                     );
                 })
                 .sorted(Comparator.comparingLong(
-                        (UserStorageResponse user) -> user.uploadBytes() + user.keptBytes() + user.droppedBytes())
+                                (UserStorageResponse user) -> user.uploadBytes() + user.keptBytes() + user.droppedBytes())
                                 .reversed())
                 .toList();
     }
@@ -98,7 +106,7 @@ public class StorageAdminWebService {
     }
 
     public List<ItemStorageResponse> biggestItems() {
-        List<ItemBytes> items = storageService.biggestItems(ITEM_LIMIT);
+        List<ItemBytes> items = usageService.biggestItems(ITEM_LIMIT);
         List<Long> ids = items.stream().map(ItemBytes::internalId).toList();
         Map<Long, ItemMetadataInternal> internals = internalService.findAll(ids);
         Map<Long, ItemMetadataProjection> projections = projectionService.findAll(ids);
@@ -123,7 +131,7 @@ public class StorageAdminWebService {
     }
 
     public List<GameStorageResponse> games() {
-        List<ItemBytes> items = storageService.perItem();
+        List<ItemBytes> items = usageService.perItem();
         Map<Long, ItemMetadataInternal> internals = internalService.findAll(
                 items.stream().map(ItemBytes::internalId).toList());
         Map<Long, Long> bytes = new HashMap<>();
@@ -137,18 +145,20 @@ public class StorageAdminWebService {
         }
         Map<Long, String> names = gameService.getNames(bytes.keySet());
         return bytes.entrySet().stream()
-                .map(game -> new GameStorageResponse(game.getKey(), names.get(game.getKey()), game.getValue(),
-                                                     counts.get(game.getKey())))
+                .map(game -> new GameStorageResponse(
+                        game.getKey(), names.get(game.getKey()), game.getValue(),
+                        counts.get(game.getKey())
+                ))
                 .sorted(Comparator.comparingLong(GameStorageResponse::bytes).reversed())
                 .toList();
     }
 
     public StorageCleanupResponse previewCleanup(StorageCleanupRequest request) {
-        return toResponse(storageService.preview(toFilter(request)));
+        return toResponse(cleanupService.preview(toFilter(request)));
     }
 
     public StorageCleanupResponse runCleanup(StorageCleanupRequest request, long adminUserId) {
-        return toResponse(storageService.queueDeletion(toFilter(request), adminUserId));
+        return toResponse(cleanupService.queueDeletion(toFilter(request), adminUserId));
     }
 
     public int disableAutoBackup(long internalId) {
@@ -156,12 +166,12 @@ public class StorageAdminWebService {
         return personalService.disableAutoBackup(internalId);
     }
 
-    private ContentStorageService.CleanupFilter toFilter(StorageCleanupRequest request) {
+    private ContentCleanupService.CleanupFilter toFilter(StorageCleanupRequest request) {
         OffsetDateTime createdBefore = request.olderThanDays() == null ? null
                 : OffsetDateTime.now(clock).minusDays(request.olderThanDays());
         Set<Long> excluded = request.unkeptOnly()
                 ? personalService.findKept(revisionService.internalIdsWithSharedRevisions()) : Set.of();
-        return new ContentStorageService.CleanupFilter(
+        return new ContentCleanupService.CleanupFilter(
                 request.kind() == StorageCleanupRequest.Kind.UPLOADS, itemsOf(request), excluded,
                 request.userId(), createdBefore, request.largerThanBytes(), request.keepLatest()
         );
@@ -176,9 +186,5 @@ public class StorageAdminWebService {
             items.retainAll(Set.of(request.internalId()));
         }
         return items;
-    }
-
-    private static StorageCleanupResponse toResponse(ContentStorageService.CleanupResult result) {
-        return new StorageCleanupResponse(result.revisions(), result.items(), result.bytes());
     }
 }

@@ -2,10 +2,9 @@ package notkirill.workshopmanager.content.web;
 
 import jakarta.annotation.Nullable;
 import notkirill.workshopmanager.content.ContentService;
-import notkirill.workshopmanager.content.models.ContentJob;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
+import notkirill.workshopmanager.content.job.ContentJob;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
 import org.springframework.stereotype.Component;
-
 
 @Component
 public class ContentResponseMapper {

@@ -1,6 +1,6 @@
 package notkirill.workshopmanager.content.fetch;
 
-import notkirill.workshopmanager.content.enums.ContentJobError;
+import notkirill.workshopmanager.content.job.ContentJobError;
 
 public class ContentFetchException extends RuntimeException {
     private final ContentJobError error;

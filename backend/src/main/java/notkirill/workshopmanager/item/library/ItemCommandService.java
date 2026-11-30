@@ -1,7 +1,7 @@
 package notkirill.workshopmanager.item.library;
 
-import notkirill.workshopmanager.content.ContentJobService;
 import notkirill.workshopmanager.content.ContentService;
+import notkirill.workshopmanager.content.job.ContentJobService;
 import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.item.lifecycle.ItemLifecycleService;

@@ -1,7 +1,6 @@
-package notkirill.workshopmanager.content.repositories;
+package notkirill.workshopmanager.content.revision;
 
-import notkirill.workshopmanager.content.models.ItemBytes;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
+import notkirill.workshopmanager.content.usage.ItemBytes;
 import notkirill.workshopmanager.storage.UserBytes;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -55,7 +54,7 @@ public interface ItemContentRevisionRepository
     List<UserBytes> sumUploadedPerUser();
 
     @Query("""
-            SELECT new notkirill.workshopmanager.content.models.ItemBytes(c.internalMetadataId, SUM(r.fileSize), COUNT(r))
+            SELECT new notkirill.workshopmanager.content.usage.ItemBytes(c.internalMetadataId, SUM(r.fileSize), COUNT(r))
             FROM ItemContent c, ItemContentRevision r
             WHERE r.itemContentId = c.id AND r.uploadedByUserId IS NULL
             GROUP BY c.internalMetadataId
@@ -69,7 +68,7 @@ public interface ItemContentRevisionRepository
     long sumUploads();
 
     @Query("""
-            SELECT new notkirill.workshopmanager.content.models.ItemBytes(c.internalMetadataId, SUM(r.fileSize), COUNT(r))
+            SELECT new notkirill.workshopmanager.content.usage.ItemBytes(c.internalMetadataId, SUM(r.fileSize), COUNT(r))
             FROM ItemContent c, ItemContentRevision r
             WHERE r.itemContentId = c.id
             GROUP BY c.internalMetadataId

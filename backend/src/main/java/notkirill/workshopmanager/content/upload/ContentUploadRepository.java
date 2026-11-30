@@ -1,6 +1,5 @@
-package notkirill.workshopmanager.content.repositories;
+package notkirill.workshopmanager.content.upload;
 
-import notkirill.workshopmanager.content.models.ContentUpload;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 

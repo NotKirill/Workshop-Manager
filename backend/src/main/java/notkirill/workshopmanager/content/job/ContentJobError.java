@@ -1,4 +1,4 @@
-package notkirill.workshopmanager.content.enums;
+package notkirill.workshopmanager.content.job;
 
 public enum ContentJobError {
     DOWNLOAD_UNAVAILABLE,

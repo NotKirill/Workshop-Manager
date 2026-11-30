@@ -1,6 +1,6 @@
 package notkirill.workshopmanager.user;
 
-import notkirill.workshopmanager.content.ContentQuotaService;
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.item.library.ItemCommandService;
 import notkirill.workshopmanager.item.organization.group.GroupService;

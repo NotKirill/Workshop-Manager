@@ -1,9 +1,9 @@
 package notkirill.workshopmanager.maintenance;
 
 import notkirill.workshopmanager.author.refresh.AuthorRefreshService;
-import notkirill.workshopmanager.content.ContentJobService;
-import notkirill.workshopmanager.content.enums.ContentJobStatus;
-import notkirill.workshopmanager.content.models.ContentJob;
+import notkirill.workshopmanager.content.job.ContentJob;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.job.ContentJobStatus;
 import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.content.worker.ContentJobProcessor;
 import notkirill.workshopmanager.game.lookup.GameLookupService;

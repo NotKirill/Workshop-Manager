@@ -1,7 +1,7 @@
 package notkirill.workshopmanager.item.web.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import notkirill.workshopmanager.content.enums.ContentJobType;
+import notkirill.workshopmanager.content.job.ContentJobType;
 import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.modspace.ModspaceType;

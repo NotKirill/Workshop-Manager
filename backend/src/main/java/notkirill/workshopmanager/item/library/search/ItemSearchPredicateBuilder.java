@@ -1,8 +1,8 @@
 package notkirill.workshopmanager.item.library.search;
 
 import jakarta.persistence.criteria.*;
-import notkirill.workshopmanager.content.models.ItemContent;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
+import notkirill.workshopmanager.content.revision.ItemContent;
+import notkirill.workshopmanager.content.revision.ItemContentRevision;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.item.library.search.antlr.ItemSearchGrammarLexer;
 import notkirill.workshopmanager.item.library.search.antlr.ItemSearchGrammarParser.CriteriaContext;

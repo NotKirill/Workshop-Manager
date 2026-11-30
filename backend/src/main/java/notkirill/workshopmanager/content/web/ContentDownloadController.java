@@ -1,6 +1,6 @@
 package notkirill.workshopmanager.content.web;
 
-import notkirill.workshopmanager.content.ContentDownloadService;
+import notkirill.workshopmanager.content.revision.ContentDownloadService;
 import notkirill.workshopmanager.storage.StoredObject;
 import notkirill.workshopmanager.storage.web.StoredObjectResponses;
 import org.springframework.beans.factory.annotation.Autowired;

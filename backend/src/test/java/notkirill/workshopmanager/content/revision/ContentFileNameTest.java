@@ -1,4 +1,4 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.revision;
 
 import org.junit.jupiter.api.Test;
 

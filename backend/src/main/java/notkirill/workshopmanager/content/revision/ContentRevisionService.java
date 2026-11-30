@@ -1,4 +1,4 @@
-package notkirill.workshopmanager.content;
+package notkirill.workshopmanager.content.revision;
 
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -6,10 +6,8 @@ import jakarta.annotation.Nullable;
 import notkirill.workshopmanager.common.DatabaseLocks;
 import notkirill.workshopmanager.common.FileNames;
 import notkirill.workshopmanager.common.Hashes;
-import notkirill.workshopmanager.content.models.ItemContent;
-import notkirill.workshopmanager.content.models.ItemContentRevision;
-import notkirill.workshopmanager.content.repositories.ItemContentRepository;
-import notkirill.workshopmanager.content.repositories.ItemContentRevisionRepository;
+import notkirill.workshopmanager.content.ContentProperties;
+import notkirill.workshopmanager.content.job.ContentJobService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.NotFoundException;
 import notkirill.workshopmanager.storage.ObjectStorage;
@@ -60,7 +58,7 @@ public class ContentRevisionService {
         this.uploadedRevisions = revisionSizes(meterRegistry, "upload");
     }
 
-    static String sanitizeFileName(String name) {
+    public static String sanitizeFileName(String name) {
         return FileNames.sanitize(name, "content.bin");
     }
 

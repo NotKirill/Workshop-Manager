@@ -1,4 +1,4 @@
-package notkirill.workshopmanager.content.models;
+package notkirill.workshopmanager.content.upload;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;

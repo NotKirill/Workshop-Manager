@@ -1,8 +1,8 @@
 package notkirill.workshopmanager.content.orphan;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import notkirill.workshopmanager.content.ContentJobService;
-import notkirill.workshopmanager.content.ContentRevisionService;
+import notkirill.workshopmanager.content.job.ContentJobService;
+import notkirill.workshopmanager.content.revision.ContentRevisionService;
 import notkirill.workshopmanager.item.enums.ItemLifecycleState;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.item.shared.ItemInternalService;
