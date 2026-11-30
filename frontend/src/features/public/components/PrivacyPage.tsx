@@ -48,8 +48,9 @@ export const PrivacyPage = () => (
 
                 <Section title="Deleting your data">
                     <Text>
-                        Ask an administrator to delete your account. This removes your account, your library and your
-                        uploads. Shared backups of Steam items stay while other users still keep them.
+                        Delete your account in your profile at any time. This removes your account, your library, your
+                        uploads and your sessions (with their IP addresses). Shared backups of Steam items stay while
+                        other users still keep them. Administrators' accounts are deleted by another administrator.
                     </Text>
                 </Section>
 

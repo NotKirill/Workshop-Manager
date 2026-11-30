@@ -28,6 +28,7 @@ import {redirectErrorMessage} from "@/features/auth/redirectErrors.ts";
 import {Field} from "@/features/shared/Field.tsx";
 import {PasswordCard} from "@/features/users/components/PasswordCard.tsx";
 import {StorageCard} from "@/features/users/components/StorageCard.tsx";
+import {DeleteAccountCard} from "@/features/users/components/DeleteAccountCard.tsx";
 
 const IdentityRow = ({profile, provider, label}: { profile: Profile; provider: AuthSource; label: string }) => {
     const current = profile.identities.find(identity => identity.provider === provider);
@@ -64,6 +65,7 @@ export const ProfilePage = () => {
     const storedKey = (provider: AuthSource) =>
         profile.identities.find(identity => identity.provider === provider)?.key ?? "none";
     const error = searchParams.get("error");
+    const isAdmin = profile.permissions.some(info => info.permission === "USERS_MANAGE");
 
     return (
         <Container maxW="3xl" py="6">
@@ -123,6 +125,8 @@ export const ProfilePage = () => {
                 <StorageCard/>
 
                 <PasswordCard key={String(profile.has_password)} hasPassword={profile.has_password}/>
+
+                {!isAdmin && <DeleteAccountCard hasPassword={profile.has_password}/>}
             </Stack>
         </Container>
     );

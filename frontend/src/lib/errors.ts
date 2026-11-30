@@ -20,6 +20,7 @@ const CODE_MESSAGES: Record<string, string> = {
     STEAM_LINK_FOREIGN: "This Steam link was started by another user",
     SELF_LOCKOUT: "You cannot lock yourself out",
     SELF_DELETE: "You cannot delete your own account",
+    SELF_DELETE_ADMIN: "Administrators are deleted by another administrator",
     INVALID_EMAIL: "Enter a valid email address (3-254 characters)",
     INVALID_USERNAME: "A username has 3-50 letters, digits or single hyphens, not at the start or end",
     WEAK_PASSWORD: "8-128 characters with upper and lower case letters, a number and a special character",

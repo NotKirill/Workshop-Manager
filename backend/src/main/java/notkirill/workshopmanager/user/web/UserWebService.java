@@ -10,6 +10,7 @@ import notkirill.workshopmanager.security.auth.provider.steam.ApprovedSteamLinkP
 import notkirill.workshopmanager.security.auth.provider.steam.SteamOpenIdService;
 import notkirill.workshopmanager.user.User;
 import notkirill.workshopmanager.user.UserAccountService;
+import notkirill.workshopmanager.user.UserDeletionService;
 import notkirill.workshopmanager.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -21,16 +22,18 @@ public class UserWebService {
     private final PersonalItemService personalItemService;
     private final OneTimeTokenService oneTimeTokenService;
     private final SteamOpenIdService steamOpenIdService;
+    private final UserDeletionService deletionService;
 
     @Autowired
     public UserWebService(UserService userService, UserAccountService accountService,
                           PersonalItemService personalItemService, OneTimeTokenService oneTimeTokenService,
-                          SteamOpenIdService steamOpenIdService) {
+                          SteamOpenIdService steamOpenIdService, UserDeletionService deletionService) {
         this.userService = userService;
         this.accountService = accountService;
         this.personalItemService = personalItemService;
         this.oneTimeTokenService = oneTimeTokenService;
         this.steamOpenIdService = steamOpenIdService;
+        this.deletionService = deletionService;
     }
 
     public ProfileResponse getCurrentUser(UserPrincipal principal) {
@@ -46,6 +49,10 @@ public class UserWebService {
                         .toList(),
                 personalItemService.countOfUser(user.getId())
         );
+    }
+
+    public void deleteAccount(UserPrincipal principal, String password) {
+        deletionService.deleteOwn(principal.getUserId(), password);
     }
 
     public ProfileResponse rename(UserPrincipal principal, String name) {

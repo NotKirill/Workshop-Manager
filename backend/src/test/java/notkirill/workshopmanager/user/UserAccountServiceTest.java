@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.user;
 
 import notkirill.workshopmanager.content.usage.ContentQuotaService;
+import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthSource;
 import notkirill.workshopmanager.security.auth.AuthValidator;
@@ -14,6 +15,8 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
@@ -98,5 +101,23 @@ class UserAccountServiceTest {
 
         assertThat(user.isApprovalPending()).isTrue();
         assertThat(user.isEnabled()).isFalse();
+    }
+
+    @Test
+    void passwordCheckRefusesWrongOrMissingPassword() {
+        User user = new User(new BCryptPasswordEncoder(4).encode("Passw0rd!"), "name", new PermissionEnum[0]);
+
+        service.requirePassword(user, "Passw0rd!");
+        assertThatThrownBy(() -> service.requirePassword(user, "Wrong0ne!"))
+                .isInstanceOfSatisfying(UnauthorizedException.class,
+                                        e -> assertThat(e.getCode()).isEqualTo("INVALID_PASSWORD"));
+        assertThatThrownBy(() -> service.requirePassword(user, null)).isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    void accountWithoutPasswordHasNothingToCheck() {
+        User steamOnly = new User(null, "name", new PermissionEnum[0]);
+
+        assertThatCode(() -> service.requirePassword(steamOnly, null)).doesNotThrowAnyException();
     }
 }

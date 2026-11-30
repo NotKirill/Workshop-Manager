@@ -9,6 +9,10 @@ export const profileApi = {
 
     rename: async (name: string): Promise<Profile> => (await privateApi.patch<Profile>("/users/me", {name})).data,
 
+    deleteAccount: async (password: string | null): Promise<void> => {
+        await privateApi.delete("/users/me", {data: {password}});
+    },
+
     changePassword: async (currentPassword: string | null, newPassword: string): Promise<void> => {
         await privateApi.post("/users/me/password", {
             current_password: currentPassword,

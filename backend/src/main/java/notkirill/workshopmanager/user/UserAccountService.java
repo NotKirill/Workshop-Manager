@@ -156,14 +156,19 @@ public class UserAccountService {
     public void changeOwnPassword(long userId, String currentPassword, String newPassword,
                                   String currentRefreshToken) {
         User user = userService.require(userId);
-        if (user.getPasswordHash() != null) {
-            String normalized = normalizer.normalizePassword(currentPassword);
-            if (!passwordEncoder.matches(normalized, user.getPasswordHash())) {
-                throw new UnauthorizedException("INVALID_PASSWORD", "Current password is wrong");
-            }
-        }
+        requirePassword(user, currentPassword);
         setPassword(user, newPassword);
         refreshTokenService.revokeOtherSessions(userId, currentRefreshToken);
+    }
+
+    public void requirePassword(User user, @Nullable String password) {
+        if (user.getPasswordHash() == null) {
+            return;
+        }
+        String normalized = normalizer.normalizePassword(password);
+        if (!passwordEncoder.matches(normalized, user.getPasswordHash())) {
+            throw new UnauthorizedException("INVALID_PASSWORD", "Current password is wrong");
+        }
     }
 
     @Transactional

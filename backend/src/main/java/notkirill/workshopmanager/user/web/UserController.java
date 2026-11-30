@@ -25,9 +25,16 @@ public class UserController {
         return userWebService.getCurrentUser(principal);
     }
 
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAccount(@Valid @RequestBody DeleteAccountRequest request,
+                              @AuthenticationPrincipal UserPrincipal principal) {
+        userWebService.deleteAccount(principal, request.password());
+    }
+
     @PatchMapping
     public ProfileResponse rename(@Valid @RequestBody RenameProfileRequest request,
-                                 @AuthenticationPrincipal UserPrincipal principal) {
+                                  @AuthenticationPrincipal UserPrincipal principal) {
         return userWebService.rename(principal, request.name());
     }
 
@@ -40,8 +47,8 @@ public class UserController {
 
     @PutMapping("/identities/{provider}")
     public ProfileResponse setIdentity(@PathVariable AuthSource provider,
-                                      @Valid @RequestBody SetIdentityRequest request,
-                                      @AuthenticationPrincipal UserPrincipal principal) {
+                                       @Valid @RequestBody SetIdentityRequest request,
+                                       @AuthenticationPrincipal UserPrincipal principal) {
         return userWebService.setLocalIdentity(principal, provider, request.key());
     }
 
@@ -52,13 +59,13 @@ public class UserController {
 
     @PostMapping("/identities/steam")
     public ProfileResponse linkSteam(@Valid @RequestBody LinkSteamRequest request,
-                                    @AuthenticationPrincipal UserPrincipal principal) {
+                                     @AuthenticationPrincipal UserPrincipal principal) {
         return userWebService.linkSteam(principal, request.ott());
     }
 
     @DeleteMapping("/identities/{provider}")
     public ProfileResponse removeIdentity(@PathVariable AuthSource provider,
-                                         @AuthenticationPrincipal UserPrincipal principal) {
+                                          @AuthenticationPrincipal UserPrincipal principal) {
         return userWebService.removeIdentity(principal, provider);
     }
 }

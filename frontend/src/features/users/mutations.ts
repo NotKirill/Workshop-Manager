@@ -6,6 +6,7 @@ import {adminUsersApi, profileApi} from "@/features/users/api.ts";
 import {adminUsersQueryKey} from "@/features/users/queries.ts";
 import type {AuthSource, CreateUserRequest, Profile, UpdateUserRequest} from "@/features/users/types.ts";
 import {notifyError} from "@/lib/notify.ts";
+import authService from "@/features/auth/service.ts";
 
 const showProfile = (profile: Profile) => void queryClient.setQueryData(meQueryKey, profile);
 
@@ -18,6 +19,15 @@ export const useRenameProfile = () =>
         mutationFn: (name: string) => profileApi.rename(name),
         onSuccess: showProfile,
         onError: error => notifyError(error),
+    });
+
+export const useDeleteAccount = () =>
+    useMutation({
+        mutationFn: (password: string | null) => profileApi.deleteAccount(password),
+        onSuccess: () => {
+            authService.clearAuth();
+            queryClient.clear();
+        },
     });
 
 export const useChangePassword = () =>
