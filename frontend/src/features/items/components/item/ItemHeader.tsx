@@ -3,7 +3,7 @@ import {FiArchive, FiEdit2, FiExternalLink, FiRefreshCw, FiTrash2} from "react-i
 import {useRefreshItem} from "@/features/items/mutations.ts";
 import {formatBytes, formatRelative, modspaceLabels} from "@/lib/format.ts";
 import {itemUrl} from "@/features/items/modspaceReferences.ts";
-import {MEDIA_PURPOSES} from "@/features/items/mediaPurposes.ts";
+import {MEDIA_PURPOSES} from "@/features/items/components/item/mediaPurposes.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import type {ItemDetail} from "@/features/items/types.ts";

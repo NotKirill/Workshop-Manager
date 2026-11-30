@@ -12,7 +12,7 @@ import {
     LuStrikethrough,
 } from "react-icons/lu";
 import type {MarkupFormat} from "@/lib/markup.ts";
-import {MarkupView} from "@/features/shared/MarkupView.tsx";
+import {MarkupView} from "@/features/shared/markup/MarkupView.tsx";
 
 interface Edit {
     from: number;

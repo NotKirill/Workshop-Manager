@@ -23,7 +23,7 @@ import {
     useSetKeepBackups,
     useSetMaxRevisions,
 } from "@/features/items/mutations.ts";
-import {cancelUpload, type RunningUpload, startUpload, useRunningUpload} from "@/features/items/uploads.ts";
+import {cancelUpload, type RunningUpload, startUpload, useRunningUpload} from "@/features/items/content/uploads.ts";
 import {useServerSettings} from "@/features/settings/queries.ts";
 import {useMyStorage} from "@/features/users/queries.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";

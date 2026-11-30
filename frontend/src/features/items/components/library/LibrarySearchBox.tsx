@@ -1,7 +1,7 @@
 import {IconButton, Input, InputGroup} from "@chakra-ui/react";
 import {useState} from "react";
 import {FiSearch, FiX} from "react-icons/fi";
-import {SearchHelpPopover} from "@/features/items/components/SearchHelpPopover.tsx";
+import {SearchHelpPopover} from "@/features/items/components/library/SearchHelpPopover.tsx";
 
 interface LibrarySearchBoxProps {
     initialValue: string;

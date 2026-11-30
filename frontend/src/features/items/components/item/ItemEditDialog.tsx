@@ -6,7 +6,7 @@ import {notifySuccess} from "@/lib/notify.ts";
 import type {ItemDetail} from "@/features/items/types.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
-import {MarkupEditor} from "@/features/shared/MarkupEditor.tsx";
+import {MarkupEditor} from "@/features/shared/markup/MarkupEditor.tsx";
 import {descriptionFormat, descriptionImageHosts} from "@/features/items/modspaceReferences.ts";
 
 interface ItemEditDialogProps {

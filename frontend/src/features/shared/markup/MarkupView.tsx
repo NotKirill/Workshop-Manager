@@ -1,10 +1,10 @@
 import {Text} from "@chakra-ui/react";
 import {lazy, Suspense} from "react";
 import type {MarkupFormat} from "@/lib/markup.ts";
-import {BBCodeView} from "@/features/shared/BBCodeView.tsx";
+import {BBCodeView} from "@/features/shared/markup/BBCodeView.tsx";
 
 // Markdown parsing is the bigger part of the bundle
-const MarkdownView = lazy(() => import("@/features/shared/MarkdownView.tsx"));
+const MarkdownView = lazy(() => import("@/features/shared/markup/MarkdownView.tsx"));
 
 interface MarkupViewProps {
     text: string | null | undefined;

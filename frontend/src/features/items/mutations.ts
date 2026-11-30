@@ -5,7 +5,7 @@ import type {OrganizerKind} from "@/features/organization/types.ts";
 import {gamesQueryKey} from "@/features/games/queries.ts";
 import itemsApi from "@/features/items/api.ts";
 import {itemQueryKey, itemsQueryKey} from "@/features/items/queries.ts";
-import {uploadResumable} from "@/features/items/resumableUpload.ts";
+import {uploadResumable} from "@/features/items/content/resumableUpload.ts";
 import type {ItemDetail, LocalItemRequest, RelationType, UpdateItemRequest} from "@/features/items/types.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
 import {myStorageQueryKey} from "@/features/users/queries.ts";

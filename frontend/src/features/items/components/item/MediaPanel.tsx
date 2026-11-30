@@ -25,7 +25,7 @@ import {
 } from "@/features/items/mutations.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
-import {IMAGE_FILE_TYPES, MEDIA_PURPOSES} from "@/features/items/mediaPurposes.ts";
+import {IMAGE_FILE_TYPES, MEDIA_PURPOSES} from "@/features/items/components/item/mediaPurposes.ts";
 import {PreviewPicker} from "@/features/items/components/item/PreviewPicker.tsx";
 import type {ItemDetail, MediaEntry} from "@/features/items/types.ts";
 

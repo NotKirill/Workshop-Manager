@@ -2,7 +2,7 @@ import {Box, chakra, Code, Heading, Link, List, Separator, Table, Text} from "@c
 import {type ReactNode, useState} from "react";
 import {type BBNode, parse, plainText} from "@/lib/bbcodeParser.ts";
 import {toSafeUrl} from "@/lib/markup.ts";
-import {ExternalImage} from "@/features/shared/ExternalImage.tsx";
+import {ExternalImage} from "@/features/shared/markup/ExternalImage.tsx";
 
 const Spoiler = ({children}: { children: ReactNode }) => {
     const [revealed, setRevealed] = useState(false);

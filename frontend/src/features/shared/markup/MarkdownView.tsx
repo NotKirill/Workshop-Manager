@@ -2,7 +2,7 @@ import {Box, Code, Heading, Link, List, Separator, Table, Text} from "@chakra-ui
 import Markdown, {type Components} from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {toSafeUrl} from "@/lib/markup.ts";
-import {ExternalImage} from "@/features/shared/ExternalImage.tsx";
+import {ExternalImage} from "@/features/shared/markup/ExternalImage.tsx";
 
 // react-markdown ignores html
 const components = (imageHosts: string[]): Components => ({

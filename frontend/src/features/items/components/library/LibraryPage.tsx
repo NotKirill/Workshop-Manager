@@ -2,9 +2,9 @@ import {Badge, Box, Button, Center, CloseButton, Container, Drawer, Flex, Grid, 
 import {useEffect, useMemo, useState} from "react";
 import {DndContext, DragOverlay} from "@dnd-kit/core";
 import {useItemSearch} from "@/features/items/queries.ts";
-import {ItemCard} from "@/features/items/components/ItemCard.tsx";
-import {AddItemsDialog} from "@/features/items/components/AddItemsDialog.tsx";
-import {BulkActionsBar} from "@/features/items/components/BulkActionsBar.tsx";
+import {ItemCard} from "@/features/items/components/library/ItemCard.tsx";
+import {AddItemsDialog} from "@/features/items/components/library/AddItemsDialog.tsx";
+import {BulkActionsBar} from "@/features/items/components/library/BulkActionsBar.tsx";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import {useAllGroups} from "@/features/organization/queries.ts";
 import type {Organizer} from "@/features/organization/types.ts";

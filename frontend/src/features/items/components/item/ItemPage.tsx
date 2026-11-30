@@ -18,7 +18,7 @@ import {Link as RouterLink, useNavigate, useParams} from "react-router";
 import {FiArrowLeft} from "react-icons/fi";
 import {useItem} from "@/features/items/queries.ts";
 import {useUnregisterItem} from "@/features/items/mutations.ts";
-import {MarkupView} from "@/features/shared/MarkupView.tsx";
+import {MarkupView} from "@/features/shared/markup/MarkupView.tsx";
 import {descriptionFormat, descriptionImageHosts} from "@/features/items/modspaceReferences.ts";
 import {formatDate} from "@/lib/format.ts";
 import {getErrorMessage} from "@/lib/errors.ts";

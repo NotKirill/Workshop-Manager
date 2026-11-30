@@ -2,7 +2,7 @@ import {useSyncExternalStore} from "react";
 import queryClient from "@/app/queryClient.ts";
 import itemsApi from "@/features/items/api.ts";
 import {itemQueryKey, itemsQueryKey} from "@/features/items/queries.ts";
-import {forgetUpload, uploadResumable, type UploadProgress} from "@/features/items/resumableUpload.ts";
+import {forgetUpload, uploadResumable, type UploadProgress} from "@/features/items/content/resumableUpload.ts";
 import {getErrorCode} from "@/lib/errors.ts";
 import {notifyError, notifyInfo, notifySuccess} from "@/lib/notify.ts";
 

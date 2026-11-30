@@ -21,7 +21,7 @@ import {LuUpload} from "react-icons/lu";
 import {useRegisterExternalItems, useRegisterLocalItem, useUploadVersions} from "@/features/items/mutations.ts";
 import {AutoBackupCheckbox} from "@/features/items/components/AutoBackupCheckbox.tsx";
 import {GamePicker, type PickedGame} from "@/features/games/components/GamePicker.tsx";
-import {MarkupEditor} from "@/features/shared/MarkupEditor.tsx";
+import {MarkupEditor} from "@/features/shared/markup/MarkupEditor.tsx";
 import {notifySuccess} from "@/lib/notify.ts";
 import {getCodeMessage} from "@/lib/errors.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
