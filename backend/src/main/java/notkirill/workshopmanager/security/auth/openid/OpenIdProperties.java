@@ -14,13 +14,17 @@ import java.time.Duration;
 @Validated
 public record OpenIdProperties(
         @Name("nonce") @Valid Nonce nonce,
-        @Name("link-token-ttl") @NotNull Duration linkTokenTtl
+        @Name("link-token-ttl") @NotNull Duration linkTokenTtl,
+        @Name("login-state-ttl") Duration loginStateTtl
 ) {
     public static final String CONF_PATH = "application.security.openid";
 
     public OpenIdProperties {
         if (nonce == null) {
             nonce = new Nonce(5, 5, null);
+        }
+        if (loginStateTtl == null) {
+            loginStateTtl = Duration.ofMinutes(15);
         }
     }
 

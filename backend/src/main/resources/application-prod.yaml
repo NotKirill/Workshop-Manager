@@ -84,6 +84,7 @@ application:
         retention-after-expiration: 30d
     openid:
       link-token-ttl: 15m
+      login-state-ttl: 15m
       nonce:
         max-age-minutes: 5
         allowed-future-skew-minutes: 5

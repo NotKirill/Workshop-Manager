@@ -3,6 +3,7 @@ package notkirill.workshopmanager.security.auth.provider.steam;
 import notkirill.workshopmanager.FrontendProperties;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ExternalServiceException;
+import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
 import notkirill.workshopmanager.ratelimit.ThirdPartyInterceptor;
 import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
@@ -61,7 +62,7 @@ class SteamOpenIdServiceTest {
         when(restClient.post()).thenReturn(steamRequest);
         when(steamRequest.retrieve()).thenReturn(steamResponse);
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        OpenIdProperties openIdProperties = new OpenIdProperties(null, Duration.ofMinutes(15));
+        OpenIdProperties openIdProperties = new OpenIdProperties(null, Duration.ofMinutes(15), Duration.ofMinutes(15));
         service = new SteamOpenIdService(
                 nonceService, new OpenIdValidator(clock, openIdProperties),
                 tokenService, new FrontendProperties(URI.create("https://wm.example")), openIdProperties, restClient
@@ -70,27 +71,43 @@ class SteamOpenIdServiceTest {
         when(nonceService.existByNonce(anyString(), anyString())).thenReturn(false);
         when(nonceService.tryRegister(anyString(), anyString())).thenReturn(true);
         when(tokenService.generateToken(any())).thenReturn("ott-token");
+        when(tokenService.generateToken(new SteamLoginRequestPayload(), Duration.ofMinutes(15))).thenReturn(STATE);
+        when(tokenService.consumeToken(STATE, SteamLoginRequestPayload.class)).thenReturn(new SteamLoginRequestPayload());
         steamAnswers("ns:http://specs.openid.net/auth/2.0\nis_valid:true\n");
     }
 
     @Test
-    void loginRedirectUsesConfiguredRealmAndReturnTo() {
-        String url = service.constructLoginRedirect(STATE);
+    void loginRedirectCarriesTheStateTheServerMade() {
+        SteamOpenIdService.LoginRedirect redirect = service.constructLoginRedirect();
 
-        MultiValueMap<String, String> params = UriComponentsBuilder.fromUriString(url).build().getQueryParams();
+        assertThat(redirect.state()).isEqualTo(STATE);
+        MultiValueMap<String, String> params = UriComponentsBuilder.fromUriString(redirect.url()).build()
+                .getQueryParams();
         assertThat(decode(params.getFirst("openid.return_to"))).isEqualTo(RETURN_TO);
         assertThat(decode(params.getFirst("openid.realm"))).isEqualTo("https://wm.example");
     }
 
     @Test
-    void rejectsMalformedState() {
-        assertThatThrownBy(() -> service.constructLoginRedirect("short"))
+    void rejectsMalformedStateWithoutAskingSteam() {
+        MultiValueMap<String, String> callback = validCallback();
+        callback.set("state", "x&openid.mode=y-0123456789abcdef");
+
+        assertThatThrownBy(() -> service.verifyLogin(callback))
                 .isInstanceOfSatisfying(
                         BadRequestException.class,
                         e -> assertThat(e.getCode()).isEqualTo("INVALID_SIGN_IN_STATE")
                 );
-        assertThatThrownBy(() -> service.constructLoginRedirect("x&openid.mode=y-0123456789abcdef"))
-                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(restClient);
+    }
+
+    @Test
+    void stateThisServerDidNotIssueNeverReachesSteam() {
+        when(tokenService.consumeToken(STATE, SteamLoginRequestPayload.class))
+                .thenThrow(new UnauthorizedException("INVALID_ONE_TIME_TOKEN", "unknown"));
+
+        assertThatThrownBy(() -> service.verifyLogin(validCallback())).isInstanceOf(UnauthorizedException.class);
+        verifyNoInteractions(restClient);
+        verify(nonceService, never()).tryRegister(anyString(), anyString());
     }
 
     @Test
@@ -115,7 +132,7 @@ class SteamOpenIdServiceTest {
         request.set("openid.return_to", "https://evil.example/api/auth/steam/login-callback?state=" + STATE);
 
         assertThatThrownBy(() -> service.verifyLogin(request)).isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).generateToken(any());
     }
 
     @Test
@@ -124,7 +141,7 @@ class SteamOpenIdServiceTest {
         request.set("openid.signed", "signed,op_endpoint,identity,return_to,response_nonce,assoc_handle");
 
         assertThatThrownBy(() -> service.verifyLogin(request)).isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).generateToken(any());
     }
 
     @Test
@@ -133,7 +150,7 @@ class SteamOpenIdServiceTest {
         request.set("openid.claimed_id", "https://steamcommunity.com/openid/id/76561197960287931");
 
         assertThatThrownBy(() -> service.verifyLogin(request)).isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).generateToken(any());
     }
 
     @Test
@@ -143,7 +160,7 @@ class SteamOpenIdServiceTest {
         assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(nonceService, never()).tryRegister(anyString(), anyString());
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).generateToken(any());
     }
 
     @Test
@@ -152,7 +169,7 @@ class SteamOpenIdServiceTest {
 
         assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).generateToken(any());
     }
 
     @Test
@@ -185,7 +202,7 @@ class SteamOpenIdServiceTest {
         assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(RateLimitExceededException.class);
         verify(nonceService, never()).tryRegister(anyString(), anyString());
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).generateToken(any());
     }
 
     private MultiValueMap<String, String> validCallback() {

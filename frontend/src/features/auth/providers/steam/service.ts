@@ -1,11 +1,8 @@
 const LOGIN_STATE_KEY = "steam_login_state";
 
 export const steamOpenIdService = {
-    createLoginState: (): string => {
-        const bytes = crypto.getRandomValues(new Uint8Array(24));
-        const state = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    saveLoginState: (state: string) => {
         sessionStorage.setItem(LOGIN_STATE_KEY, state);
-        return state;
     },
 
     consumeLoginState: (state: string | null): boolean => {

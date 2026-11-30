@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.security.auth.provider.steam;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import notkirill.workshopmanager.FrontendProperties;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ExternalServiceException;
@@ -73,9 +74,9 @@ public class SteamOpenIdService {
         }
     }
 
-    public String constructLoginRedirect(String clientState) {
-        validateLoginState(clientState);
-        return constructRedirect(loginCallbackUrl(clientState));
+    public LoginRedirect constructLoginRedirect() {
+        String state = tokenService.generateToken(new SteamLoginRequestPayload(), openIdProperties.loginStateTtl());
+        return new LoginRedirect(constructRedirect(loginCallbackUrl(state)), state);
     }
 
     public String constructLinkRedirect(long userId) {
@@ -89,6 +90,7 @@ public class SteamOpenIdService {
     public String verifyLogin(MultiValueMap<String, String> params) {
         String state = params.getFirst("state");
         validateLoginState(state);
+        tokenService.consumeToken(state, SteamLoginRequestPayload.class);
         return verify(params, loginCallbackUrl(state));
     }
 
@@ -101,6 +103,9 @@ public class SteamOpenIdService {
         SteamLinkRequestPayload linkRequest = tokenService.consumeToken(linkToken, SteamLinkRequestPayload.class);
         String steamId = verify(params, linkCallbackUrl(linkToken));
         return tokenService.generateToken(new ApprovedSteamLinkPayload(linkRequest.userId(), steamId));
+    }
+
+    public record LoginRedirect(@JsonProperty("url") String url, @JsonProperty("state") String state) {
     }
 
     private String constructRedirect(String returnUrl) {

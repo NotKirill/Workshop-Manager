@@ -54,10 +54,12 @@ export const useLoginSuccess = () =>
 
 export const useSteamLogin = () =>
     useMutation({
-        mutationFn: () =>
-            authApi.loginBySteam(steamOpenIdService.createLoginState()),
+        mutationFn: () => authApi.loginBySteam(),
 
-        onSuccess: (data) => steamOpenIdService.redirectToSteamLogin(data.url),
+        onSuccess: (data) => {
+            steamOpenIdService.saveLoginState(data.state);
+            steamOpenIdService.redirectToSteamLogin(data.url);
+        },
     });
 
 export const useRefresh = () =>

@@ -41,8 +41,8 @@ public class SteamWebService {
         return "cancel".equals(params.getFirst("openid.mode"));
     }
 
-    public String loginUrl(String state) {
-        return steamOpenIdService.constructLoginRedirect(state);
+    public SteamOpenIdService.LoginRedirect startLogin() {
+        return steamOpenIdService.constructLoginRedirect();
     }
 
     public String finishLogin(MultiValueMap<String, String> params) {

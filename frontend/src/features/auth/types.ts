@@ -34,6 +34,11 @@ export interface AuthProvider {
     icon: string;
     redirectHook: () => UseMutationResult<{ url: string }, Error, void, unknown>;
 }
+
+export interface SteamLoginStart {
+    url: string;
+    state: string;
+}
 export interface RegisterRequest {
     username: string;
     password: string;

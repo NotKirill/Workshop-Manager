@@ -7,6 +7,7 @@ import type {
     RefreshRequest,
     RegisterRequest,
     RegistrationResponse,
+    SteamLoginStart,
     SteamRegisterRequest
 } from "@/features/auth/types.ts";
 import {publicApi} from "@/app/axios.ts";
@@ -29,8 +30,8 @@ export const authApi = {
         return response.data;
     },
 
-    loginBySteam: async (state: string): Promise<{ url: string }> => {
-        const response = await publicApi.get<{ url: string }>("/auth/steam", {params: {state}});
+    loginBySteam: async (): Promise<SteamLoginStart> => {
+        const response = await publicApi.get<SteamLoginStart>("/auth/steam");
 
         return response.data;
     },

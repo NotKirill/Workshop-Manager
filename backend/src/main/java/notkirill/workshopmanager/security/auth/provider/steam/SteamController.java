@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.util.Map;
 
 @RestController
 @RequestMapping(SteamOpenIdService.BASE_PATH)
@@ -22,8 +21,8 @@ public class SteamController {
     }
 
     @GetMapping
-    public Map<String, String> login(@RequestParam("state") String state) {
-        return Map.of("url", steamWebService.loginUrl(state));
+    public SteamOpenIdService.LoginRedirect login() {
+        return steamWebService.startLogin();
     }
 
     @GetMapping(SteamOpenIdService.LOGIN_CALLBACK)
