@@ -41,7 +41,7 @@ export const SteamStats = ({item}: { item: ItemDetail }) => {
             {steam.links.map(link => (
                 <DataList.Item key={link.key}>
                     <DataList.ItemLabel>{link.key}</DataList.ItemLabel>
-                    <DataList.ItemValue>
+                    <DataList.ItemValue minW="0" overflowWrap="anywhere">
                         {/^https?:\/\//.test(link.value) ? (
                             <Link href={link.value} target="_blank" rel="noopener noreferrer nofollow"
                                   color="brand.fg">{link.value}</Link>

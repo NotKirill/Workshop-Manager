@@ -79,7 +79,8 @@ export const ItemPage = () => {
                         <Tabs.Trigger value="media">Media {mediaCount > 0 && `(${mediaCount})`}</Tabs.Trigger>
                     </Tabs.List>
                     <Tabs.Content value="overview">
-                        <Grid templateColumns={{base: "1fr", lg: "2fr 1fr"}} gap="6">
+                        {/* long content wraps inside its column instead of widening it */}
+                        <Grid templateColumns={{base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 1fr)"}} gap="6">
                             <Stack gap="6" minW="0">
                                 {item.personal.user_commentary && (
                                     <Card.Root variant="subtle">
