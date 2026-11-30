@@ -145,6 +145,7 @@ application:
   items:
     max-dependency-depth: 3
     max-dependency-items: 500
+    daily-registration-limit: 2000
     sync:
       enabled: true
       cron: "0 0 */6 * * ? *"
@@ -201,6 +202,7 @@ application:
   registration:
     mode: ${REGISTRATION_MODE:APPROVAL}
     steam-signup-ttl: 15m
+    max-per-hour: 20
   bootstrap:
     admin:
       username: admin

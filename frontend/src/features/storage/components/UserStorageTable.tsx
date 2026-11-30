@@ -25,7 +25,7 @@ export const UserStorageTable = ({defaultQuota}: { defaultQuota: number }) => {
         <Stack gap="2">
             <Text textStyle="hint">
                 A shared backup counts in full for every user who keeps the item, and for the last user who dropped it
-                until it is deleted. Images are shown, not counted.
+                until it is deleted. Uploaded images count too.
             </Text>
             <Table.ScrollArea maxW="full">
                 <Table.Root size="sm">
@@ -52,7 +52,8 @@ export const UserStorageTable = ({defaultQuota}: { defaultQuota: number }) => {
                                 <Table.Cell>{formatBytes(user.media_bytes)}</Table.Cell>
                                 <Table.Cell>
                                     <HStack>
-                                        <UsageBar used={user.upload_bytes + user.kept_bytes + user.dropped_bytes}
+                                        <UsageBar used={user.upload_bytes + user.kept_bytes + user.dropped_bytes
+                                            + user.media_bytes}
                                                   quota={user.quota_bytes}/>
                                         {user.custom_quota && <Badge size="sm">custom</Badge>}
                                     </HStack>

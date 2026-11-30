@@ -25,6 +25,7 @@ import notkirill.workshopmanager.item.web.dto.LocalItemRegisteringRequest;
 import notkirill.workshopmanager.modspace.ModspaceAdapter;
 import notkirill.workshopmanager.modspace.ModspaceRegistry;
 import notkirill.workshopmanager.modspace.ModspaceType;
+import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.*;
 
 @Service
@@ -51,6 +54,7 @@ public class ItemRegistrationService {
     private final GameService gameService;
     private final ItemProperties properties;
     private final TransactionTemplate transactionTemplate;
+    private final Clock clock;
 
     @Autowired
     public ItemRegistrationService(ModspaceRegistry modspaceRegistry, SourceFetchService sourceFetchService,
@@ -58,7 +62,7 @@ public class ItemRegistrationService {
                                    ItemLifecycleService lifecycleService, PersonalItemService personalService,
                                    RelationService relationService, ContentJobService contentJobService,
                                    GameService gameService, ItemProperties properties,
-                                   PlatformTransactionManager transactionManager) {
+                                   PlatformTransactionManager transactionManager, Clock clock) {
         this.modspaceRegistry = modspaceRegistry;
         this.sourceFetchService = sourceFetchService;
         this.internalService = internalService;
@@ -70,6 +74,7 @@ public class ItemRegistrationService {
         this.gameService = gameService;
         this.properties = properties;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.clock = clock;
     }
 
     private static RegistrationResult result(ModspaceType modspace, String originalId, Status status,
@@ -107,6 +112,7 @@ public class ItemRegistrationService {
             }
         }
 
+        requireDailyRoom(userId, byModspace.values().stream().mapToInt(Set::size).sum());
         for (Map.Entry<ModspaceType, Set<String>> entry : byModspace.entrySet()) {
             results.addAll(registerResolved(userId, entry.getKey(), entry.getValue(), request.autoBackup(), null));
         }
@@ -116,14 +122,30 @@ public class ItemRegistrationService {
                     .map(RegistrationResult::personalId)
                     .filter(Objects::nonNull)
                     .toList();
-            results.addAll(registerDependencies(userId, roots, request.autoBackup()));
+            results.addAll(registerDependencyTree(userId, roots, request.autoBackup(), new HashSet<>()));
         }
         return results;
     }
 
     public List<RegistrationResult> registerDependencies(long userId, Collection<Long> rootPersonalIds,
                                                          boolean autoBackup) {
+        requireDailyRoom(userId, 0);
         return registerDependencyTree(userId, rootPersonalIds, autoBackup, new HashSet<>());
+    }
+
+    private void requireDailyRoom(long userId, int requested) {
+        long added = personalService.countExternalRegisteredSince(
+                userId,
+                OffsetDateTime.now(clock).minusHours(24)
+        );
+        int limit = properties.dailyRegistrationLimit();
+        if (added >= limit || added + requested > limit) {
+            throw new RateLimitExceededException(
+                    "ITEM_REGISTRATION_LIMIT",
+                    "Adding " + requested + " items would go past the limit of " + limit + " in 24 hours ("
+                            + added + " added)"
+            );
+        }
     }
 
     public List<RegistrationResult> reviewDependencies(long userId, long personalId, Collection<String> add,
@@ -131,6 +153,7 @@ public class ItemRegistrationService {
         ItemMetadataPersonal personal = personalService.requireOwned(userId, personalId);
         List<RegistrationResult> results = new ArrayList<>();
         if (!add.isEmpty()) {
+            requireDailyRoom(userId, add.size());
             ItemMetadataInternal internal = internalService.require(personal.getInternalMetadataId());
             ModspaceAdapter adapter = modspaceRegistry.get(internal.getSourceModspace());
             if (!adapter.getDependencies(internal.getOriginalId()).containsAll(add)) {

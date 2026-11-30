@@ -20,21 +20,28 @@ import notkirill.workshopmanager.item.web.dto.ExternalItemRegisteringRequest;
 import notkirill.workshopmanager.modspace.ModspaceAdapter;
 import notkirill.workshopmanager.modspace.ModspaceRegistry;
 import notkirill.workshopmanager.modspace.ModspaceType;
+import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class ItemRegistrationServiceTest {
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2024-10-10T12:00:00Z"), ZoneOffset.UTC);
+    private static final OffsetDateTime DAY_AGO = OffsetDateTime.now(CLOCK).minusHours(24);
+
     private static final long USER_ID = 1;
 
     private ItemInternalService internalService;
@@ -67,7 +74,7 @@ class ItemRegistrationServiceTest {
         projectionService = mock(ItemProjectionService.class);
         when(projectionService.find(anyLong())).thenReturn(Optional.empty());
 
-        service = newService(new ItemProperties(null, null));
+        service = newService(new ItemProperties(null, null, null));
     }
 
     @Test
@@ -162,7 +169,7 @@ class ItemRegistrationServiceTest {
 
     @Test
     void dependencyLimitCountsAllRootsTogether() {
-        service = newService(new ItemProperties(null, 2));
+        service = newService(new ItemProperties(null, 2, null));
         fetchableTree();
         when(steam.getDependencies("100")).thenReturn(List.of("110"));
         when(steam.getDependencies("200")).thenReturn(List.of("210"));
@@ -203,7 +210,7 @@ class ItemRegistrationServiceTest {
                 new ModspaceRegistry(List.of(steam)), sourceFetchService,
                 internalService, projectionService, mock(ItemLifecycleService.class), personalService,
                 relationService, mock(ContentJobService.class), mock(GameService.class),
-                properties, mock(PlatformTransactionManager.class)
+                properties, mock(PlatformTransactionManager.class), CLOCK
         );
     }
 
@@ -268,5 +275,37 @@ class ItemRegistrationServiceTest {
                         false, true
                 )
         );
+    }
+
+    @Test
+    void requestPastTheDailyLimitIsRefusedBeforeAnythingIsFetched() {
+        service = newService(new ItemProperties(null, null, 10));
+        when(personalService.countExternalRegisteredSince(USER_ID, DAY_AGO)).thenReturn(9L);
+
+        assertThatThrownBy(() -> register("100", "200"))
+                .isInstanceOfSatisfying(
+                        RateLimitExceededException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("ITEM_REGISTRATION_LIMIT")
+                );
+        verifyNoInteractions(sourceFetchService);
+    }
+
+    @Test
+    void requestUpToTheDailyLimitPasses() {
+        service = newService(new ItemProperties(null, null, 10));
+        when(personalService.countExternalRegisteredSince(USER_ID, DAY_AGO)).thenReturn(9L);
+        known("100", 7, ItemLifecycleState.ACTIVE);
+
+        assertThat(register("100")).extracting(RegistrationResult::status)
+                .containsExactly(RegistrationResult.Status.REGISTERED);
+    }
+
+    @Test
+    void addingDependenciesStopsOnceTheLimitIsReached() {
+        service = newService(new ItemProperties(null, null, 10));
+        when(personalService.countExternalRegisteredSince(USER_ID, DAY_AGO)).thenReturn(10L);
+
+        assertThatThrownBy(() -> service.registerDependencies(USER_ID, List.of(1L), false))
+                .isInstanceOf(RateLimitExceededException.class);
     }
 }

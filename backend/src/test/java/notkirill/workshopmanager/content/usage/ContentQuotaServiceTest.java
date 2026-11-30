@@ -6,6 +6,7 @@ import notkirill.workshopmanager.content.revision.ItemContentRevisionRepository;
 import notkirill.workshopmanager.content.upload.ContentUploadRepository;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
+import notkirill.workshopmanager.media.MediaItemService;
 import notkirill.workshopmanager.storage.UserBytes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class ContentQuotaServiceTest {
     private ContentUploadRepository uploadRepository;
     private PersonalItemService personalService;
     private ContentOrphanService orphanService;
+    private MediaItemService mediaItemService;
     private ContentQuotaService service;
 
     @BeforeEach
@@ -37,12 +39,13 @@ class ContentQuotaServiceTest {
         uploadRepository = mock(ContentUploadRepository.class);
         personalService = mock(PersonalItemService.class);
         orphanService = mock(ContentOrphanService.class);
+        mediaItemService = mock(MediaItemService.class);
         ContentProperties properties = new ContentProperties(
                 null, null, null, null, null, null, null,
                 new ContentProperties.Limits(DataSize.ofGigabytes(4), (short) 50, DataSize.ofBytes(DEFAULT_QUOTA))
         );
         service = new ContentQuotaService(quotaRepository, revisionRepository, uploadRepository, personalService,
-                                          orphanService, properties);
+                                          orphanService, properties, mediaItemService);
         when(quotaRepository.findById(USER)).thenReturn(Optional.empty());
     }
 
@@ -55,6 +58,16 @@ class ContentQuotaServiceTest {
 
         assertThat(usage.used()).isEqualTo(500);
         assertThat(usage.quotaBytes()).isEqualTo(DEFAULT_QUOTA);
+    }
+
+    @Test
+    void ownImagesCountTowardTheQuota() {
+        when(revisionRepository.sumUploadedBy(USER)).thenReturn(300L);
+        when(mediaItemService.ownBytesOf(USER)).thenReturn(650L);
+
+        assertThat(service.usage(USER).used()).isEqualTo(950);
+        assertThat(service.hasRoom(USER, 50)).isTrue();
+        assertThat(service.hasRoom(USER, 51)).isFalse();
     }
 
     @Test
@@ -98,11 +111,12 @@ class ContentQuotaServiceTest {
         when(personalService.findKeptPerUser()).thenReturn(Map.of(USER, List.of(1L, 2L)));
         when(orphanService.droppedPerUser()).thenReturn(Map.of(USER, List.of(3L)));
         when(quotaRepository.findAll()).thenReturn(List.of(new ContentQuota(USER, 99)));
+        when(mediaItemService.ownBytesPerUser()).thenReturn(Map.of(USER, 7L));
 
         Map<Long, ContentQuotaService.Usage> usage = service.usagePerUser(List.of(USER, 8L));
 
-        assertThat(usage.get(USER)).isEqualTo(new ContentQuotaService.Usage(10, 20, 100, 99));
-        assertThat(usage.get(8L)).isEqualTo(new ContentQuotaService.Usage(0, 0, 0, DEFAULT_QUOTA));
+        assertThat(usage.get(USER)).isEqualTo(new ContentQuotaService.Usage(10, 20, 100, 7, 99));
+        assertThat(usage.get(8L)).isEqualTo(new ContentQuotaService.Usage(0, 0, 0, 0, DEFAULT_QUOTA));
     }
 
     @Test

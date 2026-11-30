@@ -9,7 +9,7 @@ export const StorageCard = () => {
     return (
         <Card.Root>
             <Card.Body gap="3">
-                <Heading size="md">Backup storage</Heading>
+                <Heading size="md">Storage</Heading>
                 <Stack gap="1">
                     <Text>{formatBytes(data.used_bytes)} of {formatBytes(data.quota_bytes)} used</Text>
                     <Progress.Root value={percent} colorPalette={percent >= 100 ? "red" : percent >= 80 ? "orange" : "brand"}>
@@ -17,11 +17,12 @@ export const StorageCard = () => {
                     </Progress.Root>
                 </Stack>
                 <Text textStyle="hint">
-                    Your uploads: {formatBytes(data.upload_bytes)}. Shared backups of the items you keep:{" "}
+                    Your uploaded backups: {formatBytes(data.upload_bytes)}. Your images:{" "}
+                    {formatBytes(data.media_bytes)}. Shared backups of the items you keep:{" "}
                     {formatBytes(data.kept_bytes)} (a shared backup counts in full for everyone who keeps it).
                     {data.dropped_bytes > 0 && <> Backups you stopped keeping, until they are deleted:{" "}
                         {formatBytes(data.dropped_bytes)}.</>}
-                    {" "}When the storage is full, new backups are refused; nothing is deleted.
+                    {" "}When the storage is full, new backups and images are refused; nothing is deleted.
                 </Text>
             </Card.Body>
         </Card.Root>

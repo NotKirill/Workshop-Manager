@@ -45,7 +45,7 @@ const CODE_MESSAGES: Record<string, string> = {
     BACKUP_NOT_SUPPORTED: "Local items are backed up by uploading files",
     EMPTY_UPLOAD: "The file is empty",
     UPLOAD_TOO_LARGE: "The file is too large",
-    CONTENT_QUOTA_EXCEEDED: "Your backup storage is full. Delete backups or ask an administrator for more space",
+    CONTENT_QUOTA_EXCEEDED: "Your storage is full. Delete backups or images, or ask an administrator for more space",
     UNSUPPORTED_MEDIA: "Only PNG, JPEG, GIF, WebP and AVIF images are allowed",
     UNSUPPORTED_EMBED: "Only YouTube and Sketchfab links are supported",
     INVALID_MEDIA_PURPOSE: "Unknown media purpose",
@@ -56,6 +56,8 @@ const CODE_MESSAGES: Record<string, string> = {
     // External services
     STEAM_API_ERROR: "Steam did not answer, please try again later",
     THIRD_PARTY_RATE_LIMIT: "The Steam request quota is used up, please try again later",
+    ITEM_REGISTRATION_LIMIT: "This is more items than you can add in 24 hours. Add fewer or try again later",
+    SIGN_UP_LIMIT: "Many accounts were created in the last hour. Please try again later",
 };
 
 const SEARCH_CODES = /^(INVALID_SEARCH|INVALID_(ENUM|NUMERIC|DATE|BOOLEAN)_VALUE|UNSORTABLE|UNSUPPORTED_SEARCH|INVALID_SORT)/;

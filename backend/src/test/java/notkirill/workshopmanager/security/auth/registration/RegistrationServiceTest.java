@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.util.unit.DataSize;
 
-import java.time.Duration;
+import java.time.*;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -34,6 +34,7 @@ import static org.mockito.Mockito.*;
 
 class RegistrationServiceTest {
     private static final String STEAM_ID = "76561198000000001";
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2024-10-10T12:00:00Z"), ZoneOffset.UTC);
 
     private UserAccountService accountService;
     private UserService userService;
@@ -42,6 +43,17 @@ class RegistrationServiceTest {
     private UserDetailsServiceImpl userDetailsService;
     private SimpleMeterRegistry meterRegistry;
     private HttpServletRequest servletRequest;
+
+    private static User user(boolean pending) {
+        User user = new User("hash", "name", new PermissionEnum[0]);
+        user.setApprovalPending(pending);
+        user.setEnabled(!pending);
+        return user;
+    }
+
+    private static UsernameRegistrationRequest usernameRequest(String username) {
+        return new UsernameRegistrationRequest(username, "Passw0rd!", true);
+    }
 
     @BeforeEach
     void setUp() {
@@ -55,16 +67,11 @@ class RegistrationServiceTest {
     }
 
     private RegistrationService service(RegistrationMode mode, DataSize quota) {
-        RegistrationProperties properties = new RegistrationProperties(mode, null, quota, Duration.ofMinutes(15));
-        return new RegistrationService(properties, accountService, userService, tokenService, authService,
-                                       userDetailsService, new AuthNormalizer(), meterRegistry);
-    }
-
-    private static User user(boolean pending) {
-        User user = new User("hash", "name", new PermissionEnum[0]);
-        user.setApprovalPending(pending);
-        user.setEnabled(!pending);
-        return user;
+        RegistrationProperties properties = new RegistrationProperties(mode, null, quota, Duration.ofMinutes(15), 20);
+        return new RegistrationService(
+                properties, accountService, userService, tokenService, authService,
+                userDetailsService, new AuthNormalizer(), meterRegistry, CLOCK
+        );
     }
 
     private double count(String method, String outcome) {
@@ -73,17 +80,15 @@ class RegistrationServiceTest {
         return counter == null ? 0 : counter.count();
     }
 
-    private static UsernameRegistrationRequest usernameRequest(String username) {
-        return new UsernameRegistrationRequest(username, "Passw0rd!", true);
-    }
-
     @Test
     void closedRegistrationRefusesBothMethods() {
         RegistrationService service = service(RegistrationMode.CLOSED, null);
 
         assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), servletRequest))
-                .isInstanceOfSatisfying(ForbiddenException.class,
-                                        e -> assertThat(e.getCode()).isEqualTo("REGISTRATION_CLOSED"));
+                .isInstanceOfSatisfying(
+                        ForbiddenException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("REGISTRATION_CLOSED")
+                );
         assertThatThrownBy(() -> service.registerBySteam(
                 new SteamRegistrationRequest("ott", "Name", true), servletRequest))
                 .isInstanceOf(ForbiddenException.class);
@@ -99,8 +104,10 @@ class RegistrationServiceTest {
                 .registerByUsername(usernameRequest("  SomeOne "), servletRequest);
 
         assertThat(response).isEqualTo(RegistrationResponse.pending());
-        verify(accountService).register("someone", "Passw0rd!", Map.of(AuthSource.LOCAL_USERNAME, "someone"),
-                                        PermissionEnum.DEFAULT_USER, true, null);
+        verify(accountService).register(
+                "someone", "Passw0rd!", Map.of(AuthSource.LOCAL_USERNAME, "someone"),
+                PermissionEnum.DEFAULT_USER, true, null
+        );
         verifyNoInteractions(authService);
         assertThat(count("USERNAME", "PENDING")).isEqualTo(1);
     }
@@ -125,8 +132,10 @@ class RegistrationServiceTest {
     void reservedUsernameLooksTaken() {
         assertThatThrownBy(() -> service(RegistrationMode.OPEN, null)
                 .registerByUsername(usernameRequest("Admin"), servletRequest))
-                .isInstanceOfSatisfying(ConflictException.class,
-                                        e -> assertThat(e.getCode()).isEqualTo("IDENTITY_TAKEN"));
+                .isInstanceOfSatisfying(
+                        ConflictException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("IDENTITY_TAKEN")
+                );
         verifyNoInteractions(accountService);
         assertThat(count("USERNAME", "TAKEN")).isEqualTo(1);
     }
@@ -145,16 +154,19 @@ class RegistrationServiceTest {
     @Test
     void configuredQuotaAndPermissionsApply() {
         RegistrationProperties properties = new RegistrationProperties(
-                RegistrationMode.APPROVAL, Set.of(PermissionEnum.ITEMS_READ), DataSize.ofMegabytes(5), null);
+                RegistrationMode.APPROVAL, Set.of(PermissionEnum.ITEMS_READ), DataSize.ofMegabytes(5), null, null);
         RegistrationService service = new RegistrationService(
                 properties, accountService, userService, tokenService, authService, userDetailsService,
-                new AuthNormalizer(), meterRegistry);
+                new AuthNormalizer(), meterRegistry, CLOCK
+        );
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
 
         service.registerByUsername(usernameRequest("someone"), servletRequest);
 
-        verify(accountService).register(any(), any(), any(), eq(Set.of(PermissionEnum.ITEMS_READ)), eq(true),
-                                        eq(DataSize.ofMegabytes(5).toBytes()));
+        verify(accountService).register(
+                any(), any(), any(), eq(Set.of(PermissionEnum.ITEMS_READ)), eq(true),
+                eq(DataSize.ofMegabytes(5).toBytes())
+        );
     }
 
     @Test
@@ -166,8 +178,10 @@ class RegistrationServiceTest {
                 .registerBySteam(new SteamRegistrationRequest("ott", "  Display Name ", true), servletRequest);
 
         assertThat(response.status()).isEqualTo(RegistrationResponse.Status.PENDING);
-        verify(accountService).register("Display Name", null, Map.of(AuthSource.STEAM, STEAM_ID),
-                                        PermissionEnum.DEFAULT_USER, true, null);
+        verify(accountService).register(
+                "Display Name", null, Map.of(AuthSource.STEAM, STEAM_ID),
+                PermissionEnum.DEFAULT_USER, true, null
+        );
         assertThat(count("STEAM", "PENDING")).isEqualTo(1);
     }
 
@@ -178,8 +192,10 @@ class RegistrationServiceTest {
 
         assertThatThrownBy(() -> service(RegistrationMode.OPEN, null)
                 .registerBySteam(new SteamRegistrationRequest("ott", "Name", true), servletRequest))
-                .isInstanceOfSatisfying(ApiException.class,
-                                        e -> assertThat(e.getCode()).isEqualTo("INVALID_ONE_TIME_TOKEN"));
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("INVALID_ONE_TIME_TOKEN")
+                );
         verifyNoInteractions(accountService);
     }
 
@@ -201,5 +217,34 @@ class RegistrationServiceTest {
                 .thenReturn("token");
 
         assertThat(service(RegistrationMode.OPEN, null).issueSteamSignupToken(STEAM_ID)).isEqualTo("token");
+    }
+
+    @Test
+    void hourlyLimitStopsSignUpsBeforeAnythingIsUsed() {
+        when(userService.countCreatedSince(OffsetDateTime.now(CLOCK).minusHours(1))).thenReturn(20L);
+        RegistrationService service = service(RegistrationMode.OPEN, null);
+
+        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), servletRequest))
+                .isInstanceOfSatisfying(
+                        ApiException.class, e -> {
+                            assertThat(e.getCode()).isEqualTo("SIGN_UP_LIMIT");
+                            assertThat(e.getStatus().value()).isEqualTo(429);
+                        }
+                );
+        assertThatThrownBy(() -> service.registerBySteam(
+                new SteamRegistrationRequest("ott", "Name", true), servletRequest))
+                .isInstanceOf(ApiException.class);
+        verifyNoInteractions(accountService, tokenService);
+        assertThat(count("USERNAME", "LIMITED")).isEqualTo(1);
+    }
+
+    @Test
+    void signUpsBelowTheHourlyLimitPass() {
+        when(userService.countCreatedSince(any())).thenReturn(19L);
+        when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
+
+        assertThat(service(RegistrationMode.APPROVAL, null)
+                           .registerByUsername(usernameRequest("someone"), servletRequest).status())
+                .isEqualTo(RegistrationResponse.Status.PENDING);
     }
 }

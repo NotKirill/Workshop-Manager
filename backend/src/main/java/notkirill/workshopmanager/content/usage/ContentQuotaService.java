@@ -8,6 +8,7 @@ import notkirill.workshopmanager.content.upload.ContentUploadRepository;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
+import notkirill.workshopmanager.media.MediaItemService;
 import notkirill.workshopmanager.storage.UserBytes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,25 +28,37 @@ public class ContentQuotaService {
     private final PersonalItemService personalService;
     private final ContentOrphanService orphanService;
     private final ContentProperties properties;
+    private final MediaItemService mediaItemService;
 
     @Autowired
     public ContentQuotaService(ContentQuotaRepository quotaRepository,
                                ItemContentRevisionRepository revisionRepository,
                                ContentUploadRepository uploadRepository, PersonalItemService personalService,
                                ContentOrphanService orphanService,
-                               ContentProperties properties) {
+                               ContentProperties properties, MediaItemService mediaItemService) {
         this.quotaRepository = quotaRepository;
         this.revisionRepository = revisionRepository;
         this.uploadRepository = uploadRepository;
         this.personalService = personalService;
         this.orphanService = orphanService;
         this.properties = properties;
+        this.mediaItemService = mediaItemService;
+    }
+
+    private static Map<Long, Long> sumPerUser(Map<Long, List<Long>> itemsPerUser, Map<Long, Long> sharedPerItem) {
+        Map<Long, Long> result = new HashMap<>();
+        itemsPerUser.forEach((userId, items) -> result.put(
+                userId, items.stream().mapToLong(item -> sharedPerItem.getOrDefault(item, 0L)).sum()));
+        return result;
     }
 
     @Transactional(readOnly = true)
     public Usage usage(long userId) {
-        return new Usage(revisionRepository.sumUploadedBy(userId), sharedBytesOf(personalService.findKeptOf(userId)),
-                         sharedBytesOf(orphanService.droppedBy(userId)), quotaOf(userId));
+        return new Usage(
+                revisionRepository.sumUploadedBy(userId), sharedBytesOf(personalService.findKeptOf(userId)),
+                sharedBytesOf(orphanService.droppedBy(userId)), mediaItemService.ownBytesOf(userId),
+                quotaOf(userId)
+        );
     }
 
     public long defaultQuota() {
@@ -78,7 +91,7 @@ public class ContentQuotaService {
     @Transactional(readOnly = true)
     public void requireRoom(long userId, long extraBytes) {
         if (!hasRoom(userId, extraBytes)) {
-            throw new ForbiddenException("CONTENT_QUOTA_EXCEEDED", "Not enough backup storage left for this file");
+            throw new ForbiddenException("CONTENT_QUOTA_EXCEEDED", "Not enough storage left for this file");
         }
     }
 
@@ -90,25 +103,23 @@ public class ContentQuotaService {
                 .collect(Collectors.toMap(ItemBytes::internalId, ItemBytes::bytes));
         Map<Long, Long> kept = sumPerUser(personalService.findKeptPerUser(), sharedPerItem);
         Map<Long, Long> dropped = sumPerUser(orphanService.droppedPerUser(), sharedPerItem);
+        Map<Long, Long> media = mediaItemService.ownBytesPerUser();
         Map<Long, Long> quotas = customQuotas();
         Map<Long, Usage> result = new HashMap<>();
         for (Long userId : userIds) {
-            result.put(userId, new Usage(uploads.getOrDefault(userId, 0L), kept.getOrDefault(userId, 0L),
-                                         dropped.getOrDefault(userId, 0L),
-                                         quotas.getOrDefault(userId, defaultQuota())));
+            result.put(
+                    userId, new Usage(
+                            uploads.getOrDefault(userId, 0L), kept.getOrDefault(userId, 0L),
+                            dropped.getOrDefault(userId, 0L), media.getOrDefault(userId, 0L),
+                            quotas.getOrDefault(userId, defaultQuota())
+                    )
+            );
         }
         return result;
     }
 
     private long sharedBytesOf(List<Long> internalIds) {
         return internalIds.isEmpty() ? 0 : revisionRepository.sumSharedOf(internalIds);
-    }
-
-    private static Map<Long, Long> sumPerUser(Map<Long, List<Long>> itemsPerUser, Map<Long, Long> sharedPerItem) {
-        Map<Long, Long> result = new HashMap<>();
-        itemsPerUser.forEach((userId, items) -> result.put(
-                userId, items.stream().mapToLong(item -> sharedPerItem.getOrDefault(item, 0L)).sum()));
-        return result;
     }
 
     @Transactional(readOnly = true)
@@ -136,9 +147,9 @@ public class ContentQuotaService {
         quotaRepository.deleteById(userId);
     }
 
-    public record Usage(long uploadBytes, long keptBytes, long droppedBytes, long quotaBytes) {
+    public record Usage(long uploadBytes, long keptBytes, long droppedBytes, long mediaBytes, long quotaBytes) {
         public long used() {
-            return uploadBytes + keptBytes + droppedBytes;
+            return uploadBytes + keptBytes + droppedBytes + mediaBytes;
         }
     }
 }

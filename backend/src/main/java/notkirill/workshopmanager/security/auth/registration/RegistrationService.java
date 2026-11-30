@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import notkirill.workshopmanager.exception.ConflictException;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
+import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import notkirill.workshopmanager.security.UserDetailsServiceImpl;
 import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthService;
@@ -17,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Map;
 
 @Service
@@ -31,12 +34,13 @@ public class RegistrationService {
     private final UserDetailsServiceImpl userDetailsService;
     private final AuthNormalizer normalizer;
     private final MeterRegistry meterRegistry;
+    private final Clock clock;
 
     @Autowired
     public RegistrationService(RegistrationProperties properties, UserAccountService accountService,
                                UserService userService, OneTimeTokenService tokenService, AuthService authService,
                                UserDetailsServiceImpl userDetailsService, AuthNormalizer normalizer,
-                               MeterRegistry meterRegistry) {
+                               MeterRegistry meterRegistry, Clock clock) {
         this.properties = properties;
         this.accountService = accountService;
         this.userService = userService;
@@ -45,6 +49,7 @@ public class RegistrationService {
         this.userDetailsService = userDetailsService;
         this.normalizer = normalizer;
         this.meterRegistry = meterRegistry;
+        this.clock = clock;
     }
 
     public RegistrationResponse registerByUsername(UsernameRegistrationRequest request,
@@ -82,6 +87,14 @@ public class RegistrationService {
         if (!properties.isOpen()) {
             count(method, "CLOSED");
             throw new ForbiddenException("REGISTRATION_CLOSED", "Registration is closed");
+        }
+        long lastHour = userService.countCreatedSince(OffsetDateTime.now(clock).minusHours(1));
+        if (lastHour >= properties.maxPerHour()) {
+            count(method, "LIMITED");
+            throw new RateLimitExceededException(
+                    "SIGN_UP_LIMIT",
+                    lastHour + " accounts were created in the last hour"
+            );
         }
     }
 

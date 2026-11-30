@@ -212,6 +212,11 @@ public class MediaItemService {
     }
 
     @Transactional(readOnly = true)
+    public long ownBytesOf(long userId) {
+        return fileRepository.sumOwnedBy(userId);
+    }
+
+    @Transactional(readOnly = true)
     public Map<Long, Long> ownBytesPerUser() {
         return fileRepository.sumOwnPerUser().stream()
                 .collect(Collectors.toMap(UserBytes::userId, UserBytes::bytes));

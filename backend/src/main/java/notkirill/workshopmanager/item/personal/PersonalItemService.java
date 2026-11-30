@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.item.personal;
 
 import notkirill.workshopmanager.exception.NotFoundException;
+import notkirill.workshopmanager.modspace.ModspaceType;
 import notkirill.workshopmanager.user.UserService;
 import notkirill.workshopmanager.user.permission.PermissionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -64,6 +66,10 @@ public class PersonalItemService {
 
     public long countAll() {
         return repository.count();
+    }
+
+    public long countExternalRegisteredSince(long userId, OffsetDateTime since) {
+        return repository.countRegisteredSince(userId, since, ModspaceType.LOCAL);
     }
 
     public long countOfUser(long userId) {

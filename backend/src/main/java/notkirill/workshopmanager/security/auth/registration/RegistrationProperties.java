@@ -15,7 +15,8 @@ public record RegistrationProperties(
         @Name("mode") RegistrationMode mode,
         @Name("permissions") Set<PermissionEnum> permissions,
         @Name("quota") DataSize quota,
-        @Name("steam-signup-ttl") Duration steamSignupTtl
+        @Name("steam-signup-ttl") Duration steamSignupTtl,
+        @Name("max-per-hour") Integer maxPerHour
 ) {
     public static final String CONF_PATH = "application.registration";
 
@@ -26,6 +27,9 @@ public record RegistrationProperties(
         permissions = permissions == null ? PermissionEnum.DEFAULT_USER : Set.copyOf(permissions);
         if (steamSignupTtl == null) {
             steamSignupTtl = Duration.ofMinutes(15);
+        }
+        if (maxPerHour == null || maxPerHour < 1) {
+            maxPerHour = 20;
         }
     }
 

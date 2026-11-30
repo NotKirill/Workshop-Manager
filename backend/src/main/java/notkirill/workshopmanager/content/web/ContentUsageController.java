@@ -19,7 +19,9 @@ public class ContentUsageController {
     @GetMapping("/api/users/me/storage")
     public ContentUsageResponse myStorage(@AuthenticationPrincipal UserPrincipal principal) {
         ContentQuotaService.Usage usage = quotaService.usage(principal.getUserId());
-        return new ContentUsageResponse(usage.uploadBytes(), usage.keptBytes(), usage.droppedBytes(), usage.used(),
-                                        usage.quotaBytes());
+        return new ContentUsageResponse(
+                usage.uploadBytes(), usage.keptBytes(), usage.droppedBytes(),
+                usage.mediaBytes(), usage.used(), usage.quotaBytes()
+        );
     }
 }

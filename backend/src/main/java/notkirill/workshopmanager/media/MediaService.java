@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.media;
 
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.media.enums.EntityType;
 import notkirill.workshopmanager.media.enums.MediaType;
 import notkirill.workshopmanager.media.models.MediaItem;
@@ -22,13 +23,15 @@ public class MediaService {
 
     private final MediaItemService itemService;
     private final MediaLinkService linkService;
+    private final ContentQuotaService quotaService;
     private final TransactionTemplate transactionTemplate;
 
     @Autowired
-    public MediaService(MediaItemService itemService, MediaLinkService linkService,
+    public MediaService(MediaItemService itemService, MediaLinkService linkService, ContentQuotaService quotaService,
                         PlatformTransactionManager transactionManager) {
         this.itemService = itemService;
         this.linkService = linkService;
+        this.quotaService = quotaService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -69,6 +72,7 @@ public class MediaService {
     public MediaEntry uploadImage(long userId, EntityType entity, long entityId, ImageUpload upload,
                                   String purpose) {
         MediaPurposes.requireValid(purpose);
+        quotaService.requireRoom(userId, upload.size());
         MediaItem item = itemService.createImage(userId, upload);
         try {
             return transactionTemplate.execute(status ->

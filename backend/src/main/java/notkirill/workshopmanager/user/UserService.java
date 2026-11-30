@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.*;
 
 @Service
@@ -57,6 +58,10 @@ public class UserService {
 
     public long countActive() {
         return repository.countByEnabledTrueAndApprovalPendingFalse();
+    }
+
+    public long countCreatedSince(OffsetDateTime since) {
+        return repository.countByTimeCreatedGreaterThanEqual(since);
     }
 
     public User save(User user) {

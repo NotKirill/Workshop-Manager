@@ -84,18 +84,18 @@ public class StorageAdminWebService {
         Map<Long, ContentQuotaService.Usage> usage = quotaService.usagePerUser(
                 users.stream().map(User::getId).toList());
         Map<Long, Long> customQuotas = quotaService.customQuotas();
-        Map<Long, Long> media = mediaItemService.ownBytesPerUser();
         return users.stream()
                 .map(user -> {
                     ContentQuotaService.Usage used = usage.get(user.getId());
                     return new UserStorageResponse(
                             user.getId(), user.getName(), used.uploadBytes(), used.keptBytes(), used.droppedBytes(),
-                            media.getOrDefault(user.getId(), 0L), used.quotaBytes(),
+                            used.mediaBytes(), used.quotaBytes(),
                             customQuotas.containsKey(user.getId())
                     );
                 })
                 .sorted(Comparator.comparingLong(
-                                (UserStorageResponse user) -> user.uploadBytes() + user.keptBytes() + user.droppedBytes())
+                                (UserStorageResponse user) -> user.uploadBytes() + user.keptBytes() + user.droppedBytes()
+                                        + user.mediaBytes())
                                 .reversed())
                 .toList();
     }

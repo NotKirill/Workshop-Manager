@@ -55,6 +55,7 @@ export interface StorageUsage {
     upload_bytes: number;
     kept_bytes: number;
     dropped_bytes: number;
+    media_bytes: number;
     used_bytes: number;
     quota_bytes: number;
 }

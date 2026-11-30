@@ -34,7 +34,7 @@ export const QuotaDialog = ({user, defaultQuota, onClose}: {
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button colorPalette="brand" disabled={!valid} loading={setQuota.isPending} onClick={save}>Save</Button>
         </>}>
-            <Field label="Backup storage (GB)"
+            <Field label="Storage (GB)"
                    helperText={`Leave empty for the default (${formatBytes(defaultQuota)}). 0 means no backups. Counts own uploads plus the shared backups of the items the user keeps.`}>
                 <Input type="number" min={0} step="any" value={value} placeholder={`Default: ${formatBytes(defaultQuota)}`}
                        onChange={event => setValue(event.target.value)}/>

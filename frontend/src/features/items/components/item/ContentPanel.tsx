@@ -38,7 +38,7 @@ const jobErrorMessages: Record<ContentJobError, string> = {
     DOWNLOAD_TIMEOUT: "the download took too long",
     DOWNLOAD_FAILED: "the download failed",
     BACKUP_TOO_LARGE: "the backup is larger than this server allows",
-    QUOTA_EXCEEDED: "the backup storage of everyone keeping this item is full",
+    QUOTA_EXCEEDED: "the storage of everyone keeping this item is full",
     INTERNAL_ERROR: "an internal error happened, an administrator can see the details",
 };
 
@@ -147,7 +147,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                 )}
                 {storage.data && (
                     <Text textStyle="hint" color={storage.data.used_bytes >= storage.data.quota_bytes ? "fg.error" : undefined}>
-                        Your backup storage: {formatBytes(storage.data.used_bytes)} of {formatBytes(storage.data.quota_bytes)}
+                        Your storage: {formatBytes(storage.data.used_bytes)} of {formatBytes(storage.data.quota_bytes)}
                     </Text>
                 )}
             </HStack>

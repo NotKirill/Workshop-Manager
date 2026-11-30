@@ -24,6 +24,12 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
     long sumOwnBytes();
 
     @Query("""
+            SELECT COALESCE(SUM(f.fileSize), 0) FROM MediaFile f, MediaItem m
+            WHERE m.id = f.mediaItemId AND m.ownerUserId = :userId
+            """)
+    long sumOwnedBy(long userId);
+
+    @Query("""
             SELECT new notkirill.workshopmanager.storage.UserBytes(m.ownerUserId, SUM(f.fileSize))
             FROM MediaFile f, MediaItem m
             WHERE m.id = f.mediaItemId AND m.ownerUserId IS NOT NULL
