@@ -1,8 +1,7 @@
 #!/bin/sh
-# Showcase: real Workshop data in a separate app instance, and the README GIF. See showcase/README.md
+# Showcase: real Workshop data in a separate app instance, and the images in docs/images. See showcase/README.md
 set -eu
 
-# Long TODO: make each showcase as separate file of actions, because right now this is hardcoded
 # Settings
 PROJECT=workshop-manager-showcase
 APP_PORT=8390
@@ -12,12 +11,12 @@ export SHOWCASE_POSTGRES_PORT=5435 SHOWCASE_REDIS_PORT=6382 SHOWCASE_S3_PORT=833
 MEDIA_SYNC_INTERVAL=15s
 APP_START_TIMEOUT=180   # seconds
 MEDIA_TIMEOUT=1800      # seconds; fetch waits this long for previews
-GIF_NAME=add-items.gif  # written to docs/images
 # Java 25 is looked up on PATH and in the usual places; set JAVA to a binary to choose one
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SHOWCASE=$ROOT/showcase
 CACHE=$SHOWCASE/.cache
+SCENES=$SHOWCASE/scenes
 APP_URL=http://localhost:$APP_PORT
 
 compose() {
@@ -25,9 +24,8 @@ compose() {
         -f "$SHOWCASE/compose.override.yaml" -f "$SHOWCASE/compose.runner.yaml" "$@"
 }
 
-# Runs as you, so the files it writes are yours. Inside: /opt/runner/scripts, /showcase, /output (docs/images)
+# Runs as you, so the files it writes are yours. Inside: /opt/runner/scripts, /showcase, /repo (the repository)
 in_runner() {
-    mkdir -p "$ROOT/docs/images"
     compose run --rm --no-deps --user "$(id -u):$(id -g)" runner "$@"
 }
 
@@ -161,12 +159,22 @@ cmd_organize() {
     snapshot "$CACHE" organized
 }
 
+all_scenes() {
+    for file in "$SCENES"/*.mjs; do basename "$file" .mjs; done
+}
+
 cmd_capture() {
-    echo "== Capture docs/images/$GIF_NAME"
+    [ $# -gt 0 ] || set -- $(all_scenes)
+    for scene in "$@"; do
+        [ -f "$SCENES/$scene.mjs" ] || { echo "No scene $scene; scenes: $(all_scenes | tr '\n' ' ')" >&2; exit 1; }
+    done
     start_services
-    restore organized
-    start_app
-    node_script capture.mjs "/output/$GIF_NAME"
+    for scene in "$@"; do
+        echo "== Capture scene $scene"
+        restore organized
+        start_app
+        node_script capture.mjs "/showcase/scenes/$scene.mjs" /repo
+    done
 }
 
 cmd_browse() {
@@ -181,21 +189,24 @@ cmd_down() {
     compose down -v --remove-orphans
 }
 
-case "${1:-all}" in
+command=${1:-all}
+[ $# -gt 0 ] && shift
+case "$command" in
     all)
         [ -f "$CACHE/fetched.sql" ] || cmd_fetch
         cmd_organize
         cmd_capture
         cmd_down
-        echo "Done: docs/images/$GIF_NAME"
+        echo "Done"
         ;;
     fetch) cmd_fetch ;;
     organize) cmd_organize ;;
-    capture) cmd_capture ;;
+    capture) cmd_capture "$@" ;;
+    scenes) all_scenes ;;
     browse) cmd_browse ;;
     down) cmd_down ;;
     *)
-        echo "Usage: showcase/run.sh [all | fetch | organize | capture | browse | down]" >&2
+        echo "Usage: showcase/run.sh [all | fetch | organize | capture [scene...] | scenes | browse | down]" >&2
         exit 1
         ;;
 esac

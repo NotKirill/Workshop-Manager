@@ -25,4 +25,4 @@ services:
     volumes:
       - ../showcase/scripts:/opt/runner/scripts:ro
       - ../showcase:/showcase
-      - ../docs/images:/output
+      - ..:/repo

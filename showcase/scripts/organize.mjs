@@ -28,7 +28,11 @@ for (const [game, spec] of Object.entries(plan)) {
       continue;
     }
     for (const name of tagNames) {
-      if (!tags.has(name)) tags.set(name, await create('tags', name));
+      if (tags.has(name)) continue;
+      const tagId = await create('tags', name);
+      const color = spec.tag_colors?.[name];
+      if (color) await call('PATCH', `/api/tags/${tagId}`, { color });
+      tags.set(name, tagId);
     }
     if (tagNames.length) await call('PUT', `/api/items/${id}/tags`, { ids: tagNames.map((n) => tags.get(n)) });
     if (groupNames.length) await call('PUT', `/api/items/${id}/groups`, { ids: groupNames.map((n) => groups.get(n)) });

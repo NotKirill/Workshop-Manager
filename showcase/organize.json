@@ -1,10 +1,18 @@
 {
-  "_format": "per game: groups (names), items: original_id -> [rating or null, [tags], [groups], note or null, title override or null]",
+  "_format": "per game: groups (names), tag_colors (tag -> color; tags not listed keep the default), items: original_id -> [rating or null, [tags], [groups], note or null, title override or null]",
   "Garry's Mod": {
     "groups": [
       "Sandbox server",
       "Friday PropHunt"
     ],
+    "tag_colors": {
+      "favorite": "YELLOW",
+      "must-have": "RED",
+      "try-later": "GRAY",
+      "server": "BLUE",
+      "maps": "GREEN",
+      "vehicles": "ORANGE"
+    },
     "items": {
       "105982362": [
         9,
@@ -125,6 +133,12 @@
     "groups": [
       "Co-op weekend"
     ],
+    "tag_colors": {
+      "co-op": "GREEN",
+      "realism": "ORANGE",
+      "server-side": "BLUE",
+      "client-side": "CYAN"
+    },
     "items": {
       "450814997": [
         null,
@@ -200,6 +214,9 @@
   },
   "Terraria": {
     "groups": [],
+    "tag_colors": {
+      "texture-pack": "TEAL"
+    },
     "items": {
       "2448259079": [
         8,
@@ -242,6 +259,12 @@
     "groups": [
       "Calamity run"
     ],
+    "tag_colors": {
+      "favorite": "YELLOW",
+      "try-later": "GRAY",
+      "bosses": "RED",
+      "qol": "GREEN"
+    },
     "items": {
       "2824688072": [
         9,
@@ -314,6 +337,11 @@
     "groups": [
       "Main city"
     ],
+    "tag_colors": {
+      "must-have": "RED",
+      "traffic": "ORANGE",
+      "tools": "BLUE"
+    },
     "items": {
       "2040656402": [
         null,
@@ -409,6 +437,9 @@
   },
   "Project Zomboid": {
     "groups": [],
+    "tag_colors": {
+      "vehicles": "ORANGE"
+    },
     "items": {
       "2169435993": [
         null,
@@ -437,6 +468,9 @@
   },
   "Slay the Spire": {
     "groups": [],
+    "tag_colors": {
+      "favorite": "YELLOW"
+    },
     "items": {
       "1610056683": [
         9,
@@ -452,6 +486,9 @@
   },
   "Don't Starve Together": {
     "groups": [],
+    "tag_colors": {
+      "hud": "CYAN"
+    },
     "items": {
       "376333686": [
         9,
