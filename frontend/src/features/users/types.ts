@@ -24,6 +24,7 @@ export interface AdminUser {
     time_created: string;
     enabled: boolean;
     account_non_locked: boolean;
+    approval_pending: boolean;
     has_password: boolean;
     permissions: Permission[];
     identities: Identity[];

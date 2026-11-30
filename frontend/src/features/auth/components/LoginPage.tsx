@@ -1,43 +1,46 @@
-import {Box, Center, Heading, HStack, Separator, Stack, Text, VStack} from "@chakra-ui/react";
-import {useSearchParams} from "react-router";
-import {FiArchive} from "react-icons/fi";
+import {Box, HStack, Link as ChakraLink, Separator, Text} from "@chakra-ui/react";
+import {Link as RouterLink, useSearchParams} from "react-router";
 import {AuthenticationSection} from "@/features/auth/components/AuthenticationSection.tsx";
+import {AuthCard} from "@/features/auth/components/AuthCard.tsx";
 import {providers} from "@/features/auth/constants.ts";
 import ExternalAuthSection from "@/features/auth/components/ExternalAuthSection.tsx";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
 import {redirectErrorMessage} from "@/features/auth/redirectErrors.ts";
+import {usePublicInfo} from "@/features/public/queries.ts";
 
 const LoginPage = () => {
     const [searchParams] = useSearchParams();
     const error = searchParams.get("error");
+    const {data: info} = usePublicInfo();
+    const canSignUp = !!info && info.registration !== "CLOSED";
 
     return (
-        <Center minH="100vh" bg="bg.subtle" p="4">
-            <Stack boxShadow="md" maxW="md" w="full" p={{base: "6", md: "12"}} rounded="lg" bg="bg.panel">
-                <VStack gap="4">
-                    <VStack minW="full" align="stretch" textAlign="left" gap="1">
-                        <HStack color="brand.fg"><FiArchive size={26}/><Heading>Workshop Manager</Heading></HStack>
-                        <Text color="fg.muted">Sign in to your mod library. Accounts are created by an administrator.</Text>
-                    </VStack>
+        <AuthCard title="Workshop Manager"
+                  description={<>
+                      Sign in to your mod library.{info?.registration === "CLOSED" && " Accounts are created by an administrator."}
+                  </>}>
+            {error && (
+                <ErrorAlert description={redirectErrorMessage(error, "Sign-in failed.")}/>
+            )}
 
-                    {error && (
-                        <ErrorAlert description={redirectErrorMessage(error, "Sign-in failed.")}/>
-                    )}
+            <AuthenticationSection/>
 
-                    <AuthenticationSection/>
+            <HStack>
+                <Separator flex="1"/>
+                <Text color="fg.muted">or</Text>
+                <Separator flex="1"/>
+            </HStack>
 
-                    <HStack minW="full">
-                        <Separator flex="1"/>
-                        <Text color="fg.muted">or</Text>
-                        <Separator flex="1"/>
-                    </HStack>
+            <Box>
+                <ExternalAuthSection providers={providers}/>
+            </Box>
 
-                    <Box minW="full">
-                        <ExternalAuthSection providers={providers}/>
-                    </Box>
-                </VStack>
-            </Stack>
-        </Center>
+            {canSignUp && (
+                <ChakraLink asChild fontSize="sm" alignSelf="center">
+                    <RouterLink to="/register">No account yet? Create one</RouterLink>
+                </ChakraLink>
+            )}
+        </AuthCard>
     );
 };
 

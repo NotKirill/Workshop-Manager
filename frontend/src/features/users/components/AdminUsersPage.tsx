@@ -12,9 +12,10 @@ import {
     Text,
 } from "@chakra-ui/react";
 import {type ReactNode, useState} from "react";
-import {FiEdit2, FiPlus, FiTrash2} from "react-icons/fi";
+import {FiCheck, FiEdit2, FiPlus, FiTrash2} from "react-icons/fi";
 import {useAdminUsers, usePermissionInfo} from "@/features/users/queries.ts";
 import {
+    useApproveUser,
     useCreateUser,
     useDeleteUser,
     useResetUserPassword,
@@ -30,6 +31,14 @@ import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
 import {PasswordRules} from "@/features/auth/components/PasswordRules.tsx";
 import {passwordSignUpSchema} from "@/features/auth/schemas.ts";
+import {usePublicInfo} from "@/features/public/queries.ts";
+import type {RegistrationMode} from "@/features/public/types.ts";
+
+const SIGN_UP_HINTS: Record<RegistrationMode, string> = {
+    CLOSED: "There is no public sign-up: only accounts created here can sign in.",
+    APPROVAL: "People can sign up themselves. Their accounts wait at the top of this list until you approve them.",
+    OPEN: "People can sign up themselves and use the app right away.",
+};
 
 const DEFAULT_PERMISSIONS: Permission[] = ["ITEMS_READ", "ITEMS_WRITE", "ITEMS_REGISTER", "CONTENT_IMPORT", "MEDIA_UPLOAD"];
 
@@ -201,6 +210,9 @@ export const AdminUsersPage = () => {
     const editing = users?.find(user => user.id === editingId);
     const [deleting, setDeleting] = useState<AdminUser | null>(null);
     const remove = useDeleteUser();
+    const approve = useApproveUser();
+    const {data: info} = usePublicInfo();
+    const sorted = users ? [...users].sort((a, b) => Number(b.approval_pending) - Number(a.approval_pending)) : [];
 
     return (
         <Stack gap="4">
@@ -208,7 +220,7 @@ export const AdminUsersPage = () => {
                 <Heading size="lg">Users</Heading>
                 <Button colorPalette="brand" size="sm" onClick={() => setCreating(true)}><FiPlus/> New user</Button>
             </HStack>
-            <Text textStyle="hint">There is no public sign-up: only accounts created here can sign in.</Text>
+            {info && <Text textStyle="hint">{SIGN_UP_HINTS[info.registration]}</Text>}
             <Table.ScrollArea maxW="full">
                 <Table.Root>
                     <Table.Header>
@@ -222,12 +234,13 @@ export const AdminUsersPage = () => {
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
-                        {users?.map(user => (
+                        {sorted.map(user => (
                             <Table.Row key={user.id}>
                                 <Table.Cell>
                                     <HStack>
                                         <Text>{user.name}</Text>
-                                        {!user.enabled && <Badge colorPalette="red">disabled</Badge>}
+                                        {user.approval_pending && <Badge colorPalette="yellow">waiting for approval</Badge>}
+                                        {!user.enabled && !user.approval_pending && <Badge colorPalette="red">disabled</Badge>}
                                         {!user.account_non_locked && <Badge colorPalette="orange">locked</Badge>}
                                     </HStack>
                                 </Table.Cell>
@@ -245,12 +258,22 @@ export const AdminUsersPage = () => {
                                 </Table.Cell>
                                 <Table.Cell>{user.item_count}</Table.Cell>
                                 <Table.Cell>{formatShortDate(user.time_created)}</Table.Cell>
-                                <Table.Cell textAlign="end">
+                                <Table.Cell textAlign="end" whiteSpace="nowrap">
+                                    {user.approval_pending && (
+                                        <Button size="xs" colorPalette="green" variant="subtle" me="1"
+                                                loading={approve.isPending && approve.variables === user.id}
+                                                onClick={() => approve.mutate(user.id, {
+                                                    onSuccess: () => notifySuccess(`${user.name} can sign in now`),
+                                                })}>
+                                            <FiCheck/> Approve
+                                        </Button>
+                                    )}
                                     <IconButton aria-label="Edit" size="xs" variant="ghost" onClick={() => setEditingId(user.id)}>
                                         <FiEdit2/>
                                     </IconButton>
                                     {user.id !== me?.id && (
-                                        <IconButton aria-label="Delete" size="xs" variant="ghost" colorPalette="red"
+                                        <IconButton aria-label={user.approval_pending ? "Reject" : "Delete"} size="xs"
+                                                    variant="ghost" colorPalette="red"
                                                     onClick={() => setDeleting(user)}>
                                             <FiTrash2/>
                                         </IconButton>
@@ -264,15 +287,18 @@ export const AdminUsersPage = () => {
             <CreateUserDialog open={creating} onOpenChange={setCreating}/>
             {editing && <EditUserDialog user={editing} onClose={() => setEditingId(null)}/>}
             <ConfirmDialog open={deleting !== null} onOpenChange={open => !open && setDeleting(null)} destructive
-                           title={`Delete ${deleting?.name ?? ""}?`} confirmLabel="Delete" loading={remove.isPending}
+                           title={deleting?.approval_pending ? `Reject ${deleting.name}?` : `Delete ${deleting?.name ?? ""}?`}
+                           confirmLabel={deleting?.approval_pending ? "Reject" : "Delete"} loading={remove.isPending}
                            onConfirm={() => deleting && remove.mutate(deleting.id, {
                                onSuccess: () => {
-                                   notifySuccess("User deleted");
+                                   notifySuccess(deleting.approval_pending ? "Sign-up rejected" : "User deleted");
                                    setDeleting(null);
                                },
                            })}>
-                The account and its personal library (notes, tags, groups, ratings, media) are deleted. Shared
-                metadata and backups are cleaned up automatically if nobody else uses them.
+                {deleting?.approval_pending
+                    ? "The sign-up is deleted. The person can sign up again later."
+                    : "The account and its personal library (notes, tags, groups, ratings, media) are deleted. " +
+                    "Shared metadata and backups are cleaned up automatically if nobody else uses them."}
             </ConfirmDialog>
         </Stack>
     );

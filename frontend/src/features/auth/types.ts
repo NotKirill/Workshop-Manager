@@ -34,3 +34,20 @@ export interface AuthProvider {
     icon: string;
     redirectHook: () => UseMutationResult<{ url: string }, Error, void, unknown>;
 }
+export interface RegisterRequest {
+    username: string;
+    password: string;
+    accept_privacy: boolean;
+}
+
+export interface SteamRegisterRequest {
+    ott: string;
+    name: string;
+    accept_privacy: boolean;
+}
+
+export interface RegistrationResponse {
+    status: "ACTIVE" | "PENDING";
+    access_token: string | null;
+    refresh_token: string | null;
+}

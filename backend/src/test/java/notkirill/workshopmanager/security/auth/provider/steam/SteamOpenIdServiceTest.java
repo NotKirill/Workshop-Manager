@@ -95,11 +95,18 @@ class SteamOpenIdServiceTest {
 
     @Test
     void acceptsValidAssertion() {
-        String token = service.authenticateLogin(validCallback());
+        String steamId = service.verifyLogin(validCallback());
+
+        assertThat(steamId).isEqualTo(STEAM_ID);
+        verify(nonceService).tryRegister(eq("2025-01-15T15:15:00Zabc"), anyString());
+    }
+
+    @Test
+    void issuesSignInTokenForVerifiedAccount() {
+        String token = service.issueSignInToken(STEAM_ID);
 
         assertThat(token).isEqualTo("ott-token");
         verify(tokenService).generateToken(new ApprovedAuthPayload(AuthSource.STEAM, STEAM_ID));
-        verify(nonceService).tryRegister(eq("2025-01-15T15:15:00Zabc"), anyString());
     }
 
     @Test
@@ -107,7 +114,7 @@ class SteamOpenIdServiceTest {
         MultiValueMap<String, String> request = validCallback();
         request.set("openid.return_to", "https://evil.example/api/auth/steam/login-callback?state=" + STATE);
 
-        assertThatThrownBy(() -> service.authenticateLogin(request)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.verifyLogin(request)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(tokenService);
     }
 
@@ -116,7 +123,7 @@ class SteamOpenIdServiceTest {
         MultiValueMap<String, String> request = validCallback();
         request.set("openid.signed", "signed,op_endpoint,identity,return_to,response_nonce,assoc_handle");
 
-        assertThatThrownBy(() -> service.authenticateLogin(request)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.verifyLogin(request)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(tokenService);
     }
 
@@ -125,7 +132,7 @@ class SteamOpenIdServiceTest {
         MultiValueMap<String, String> request = validCallback();
         request.set("openid.claimed_id", "https://steamcommunity.com/openid/id/76561197960287931");
 
-        assertThatThrownBy(() -> service.authenticateLogin(request)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.verifyLogin(request)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(tokenService);
     }
 
@@ -133,7 +140,7 @@ class SteamOpenIdServiceTest {
     void rejectsAssertionSteamDoesNotConfirm() {
         steamAnswers("ns:http://specs.openid.net/auth/2.0\nis_valid:false\n");
 
-        assertThatThrownBy(() -> service.authenticateLogin(validCallback()))
+        assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(nonceService, never()).tryRegister(anyString(), anyString());
         verifyNoInteractions(tokenService);
@@ -143,7 +150,7 @@ class SteamOpenIdServiceTest {
     void rejectsReplayedNonce() {
         when(nonceService.tryRegister(anyString(), anyString())).thenReturn(false);
 
-        assertThatThrownBy(() -> service.authenticateLogin(validCallback()))
+        assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(tokenService);
     }
@@ -152,7 +159,7 @@ class SteamOpenIdServiceTest {
     void checkWithSteamIsMarkedNoRetry() {
         when(steamResponse.body(String.class)).thenThrow(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE));
 
-        assertThatThrownBy(() -> service.authenticateLogin(validCallback()))
+        assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(ExternalServiceException.class);
         verify(steamRequest).attribute(ThirdPartyInterceptor.NO_RETRY, true);
         verify(steamResponse, times(1)).body(String.class);
@@ -162,7 +169,7 @@ class SteamOpenIdServiceTest {
     void steamServerErrorIsTransientAndBurnsNoNonce() {
         when(steamResponse.body(String.class)).thenThrow(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE));
 
-        assertThatThrownBy(() -> service.authenticateLogin(validCallback()))
+        assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOfSatisfying(
                         ExternalServiceException.class,
                         e -> assertThat(e.isTransientFailure()).isTrue()
@@ -175,7 +182,7 @@ class SteamOpenIdServiceTest {
         when(steamResponse.body(String.class)).thenThrow(
                 new RateLimitExceededException("THIRD_PARTY_RATE_LIMIT", "quota used up"));
 
-        assertThatThrownBy(() -> service.authenticateLogin(validCallback()))
+        assertThatThrownBy(() -> service.verifyLogin(validCallback()))
                 .isInstanceOf(RateLimitExceededException.class);
         verify(nonceService, never()).tryRegister(anyString(), anyString());
         verifyNoInteractions(tokenService);

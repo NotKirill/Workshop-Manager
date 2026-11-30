@@ -93,3 +93,10 @@ export const useDeleteUser = () =>
         onSuccess: invalidateAdminUsers,
         onError: error => notifyError(error),
     });
+
+export const useApproveUser = () =>
+    useMutation({
+        mutationFn: (id: number) => adminUsersApi.approve(id),
+        onSuccess: invalidateAdminUsers,
+        onError: error => notifyError(error),
+    });

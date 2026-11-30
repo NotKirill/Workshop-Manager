@@ -1,6 +1,8 @@
 package notkirill.workshopmanager.user;
 
+import jakarta.annotation.Nullable;
 import notkirill.workshopmanager.common.Texts;
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ConflictException;
 import notkirill.workshopmanager.exception.NotFoundException;
@@ -28,17 +30,19 @@ public class UserAccountService {
     private final AuthNormalizer normalizer;
     private final AuthValidator validator;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final ContentQuotaService quotaService;
 
     @Autowired
     public UserAccountService(UserService userService, RefreshTokenService refreshTokenService,
                               UserSecurityCache securityCache, AuthNormalizer normalizer, AuthValidator validator,
-                              BCryptPasswordEncoder passwordEncoder) {
+                              BCryptPasswordEncoder passwordEncoder, ContentQuotaService quotaService) {
         this.userService = userService;
         this.refreshTokenService = refreshTokenService;
         this.securityCache = securityCache;
         this.normalizer = normalizer;
         this.validator = validator;
         this.passwordEncoder = passwordEncoder;
+        this.quotaService = quotaService;
     }
 
     private static PermissionEnum[] toArray(Collection<PermissionEnum> permissions) {
@@ -61,6 +65,31 @@ public class UserAccountService {
     @Transactional
     public User create(String name, String password, Map<AuthSource, String> identities,
                        Collection<PermissionEnum> permissions) {
+        return newUser(name, password, identities, permissions, false);
+    }
+
+    @Transactional
+    public User register(String name, @Nullable String password, Map<AuthSource, String> identities,
+                         Collection<PermissionEnum> permissions, boolean pending, @Nullable Long quotaBytes) {
+        User user = newUser(name, password, identities, permissions, pending);
+        if (quotaBytes != null) {
+            quotaService.setQuota(user.getId(), quotaBytes);
+        }
+        return user;
+    }
+
+    @Transactional
+    public User approve(long userId) {
+        User user = userService.require(userId);
+        user.setApprovalPending(false);
+        user.setEnabled(true);
+        userService.save(user);
+        securityCache.evict(userId);
+        return user;
+    }
+
+    private User newUser(String name, String password, Map<AuthSource, String> identities,
+                         Collection<PermissionEnum> permissions, boolean pending) {
         if (identities.isEmpty()) {
             throw new BadRequestException("IDENTITY_REQUIRED", "At least one sign-in identity is required");
         }
@@ -73,7 +102,12 @@ public class UserAccountService {
         String displayName = Optional.ofNullable(Texts.blankToNull(name))
                 .or(() -> Optional.ofNullable(Texts.blankToNull(identities.get(AuthSource.LOCAL_USERNAME))))
                 .orElse("User");
-        User user = userService.save(new User(passwordHash, displayName, toArray(permissions)));
+        User newUser = new User(passwordHash, displayName, toArray(permissions));
+        if (pending) {
+            newUser.setEnabled(false);
+            newUser.setApprovalPending(true);
+        }
+        User user = userService.save(newUser);
         identities.forEach((provider, key) -> addIdentity(user.getId(), provider, key));
         return user;
     }
@@ -91,6 +125,9 @@ public class UserAccountService {
         boolean revokeSessions = false;
         if (enabled != null && enabled != user.isEnabled()) {
             user.setEnabled(enabled);
+            if (enabled) {
+                user.setApprovalPending(false);
+            }
             revokeSessions |= !enabled;
         }
         if (accountNonLocked != null && accountNonLocked != user.isAccountNonLocked()) {

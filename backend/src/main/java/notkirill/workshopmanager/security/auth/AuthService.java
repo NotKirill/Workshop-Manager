@@ -5,7 +5,9 @@ import jakarta.annotation.Nullable;
 import jakarta.servlet.http.HttpServletRequest;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
+import notkirill.workshopmanager.security.AccountPendingException;
 import notkirill.workshopmanager.security.UserDetailsServiceImpl;
+import notkirill.workshopmanager.security.UserPrincipal;
 import notkirill.workshopmanager.security.auth.jwt.JwtService;
 import notkirill.workshopmanager.security.auth.refresh.ClientInfoService;
 import notkirill.workshopmanager.security.auth.refresh.NewRefreshTokenDto;
@@ -138,7 +140,8 @@ public class AuthService {
         return (UserDetails) Objects.requireNonNull(resolvedToken.getPrincipal());
     }
 
-    private AuthResponse approveAuthentication(HttpServletRequest servletRequest, UserDetails user) {
+    // Changed: public, registration signs a new active account in with it
+    public AuthResponse approveAuthentication(HttpServletRequest servletRequest, UserDetails user) {
         String jwt = jwtService.generateToken(user);
         NewRefreshTokenDto tokenData = refreshTokenService.create(
                 Long.valueOf(user.getUsername()),
@@ -150,6 +153,7 @@ public class AuthService {
     private void countLogin(String method, @Nullable AuthenticationException failure) {
         String outcome = switch (failure) {
             case null -> "SUCCESS";
+            case AccountPendingException _ -> "PENDING";
             case DisabledException _ -> "DISABLED";
             case LockedException _ -> "LOCKED";
             default -> "BAD_CREDENTIALS";
@@ -158,6 +162,9 @@ public class AuthService {
     }
 
     private void requireActive(UserDetails user) {
+        if (user instanceof UserPrincipal principal && principal.isApprovalPending()) {
+            throw new AccountPendingException();
+        }
         if (!user.isEnabled()) {
             throw new DisabledException("Account is disabled");
         }

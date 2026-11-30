@@ -14,7 +14,8 @@ public record UserSecurityDto(
         String name,
         PermissionEnum[] permissions,
         Boolean enabled,
-        Boolean accountNonLocked
+        Boolean accountNonLocked,
+        Boolean approvalPending
 ) {
     public static UserSecurityDto of(User user) {
         return new UserSecurityDto(
@@ -24,7 +25,8 @@ public record UserSecurityDto(
                 user.getName(),
                 user.getPermissions(),
                 user.isEnabled(),
-                user.isAccountNonLocked()
+                user.isAccountNonLocked(),
+                user.isApprovalPending()
         );
     }
 
@@ -36,13 +38,16 @@ public record UserSecurityDto(
                 name, that.name) && Objects.equals(enabled, that.enabled) && Objects.equals(
                 passwordHash, that.passwordHash) && Objects.equals(
                 accountNonLocked, that.accountNonLocked) && Objects.equals(
-                timeCreated, that.timeCreated) && Objects.deepEquals(permissions, that.permissions);
+                timeCreated, that.timeCreated) && Objects.deepEquals(permissions, that.permissions)
+                && Objects.equals(approvalPending, that.approvalPending);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(
-                id, passwordHash, timeCreated, name, Arrays.hashCode(permissions), enabled, accountNonLocked);
+                id, passwordHash, timeCreated, name, Arrays.hashCode(permissions), enabled, accountNonLocked,
+                approvalPending
+        );
     }
 
     @Override
@@ -56,6 +61,7 @@ public record UserSecurityDto(
                 ", permissions=" + Arrays.toString(permissions) +
                 ", enabled=" + enabled +
                 ", accountNonLocked=" + accountNonLocked +
+                ", approvalPending=" + approvalPending +
                 '}';
     }
 }

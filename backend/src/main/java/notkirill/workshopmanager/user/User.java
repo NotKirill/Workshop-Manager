@@ -51,6 +51,10 @@ public class User {
     @Column(name = "account_non_locked", nullable = false)
     private boolean accountNonLocked = true;
 
+    @NotNull
+    @Column(name = "approval_pending", nullable = false)
+    private boolean approvalPending = false;
+
     protected User() {
         // Required by JPA
     }
@@ -109,6 +113,14 @@ public class User {
         this.accountNonLocked = accountNonLocked;
     }
 
+    public boolean isApprovalPending() {
+        return approvalPending;
+    }
+
+    public void setApprovalPending(boolean approvalPending) {
+        this.approvalPending = approvalPending;
+    }
+
     @Override
     public String toString() {
         return "User{" +
@@ -119,6 +131,7 @@ public class User {
                 ", permissions=" + Arrays.toString(permissions) +
                 ", enabled=" + enabled +
                 ", accountNonLocked=" + accountNonLocked +
+                ", approvalPending=" + approvalPending +
                 '}';
     }
 }

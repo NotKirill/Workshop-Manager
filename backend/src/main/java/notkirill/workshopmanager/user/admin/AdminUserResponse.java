@@ -13,6 +13,7 @@ public record AdminUserResponse(
         @JsonProperty("time_created") OffsetDateTime timeCreated,
         @JsonProperty("enabled") boolean enabled,
         @JsonProperty("account_non_locked") boolean accountNonLocked,
+        @JsonProperty("approval_pending") boolean approvalPending,
         @JsonProperty("has_password") boolean hasPassword,
         @JsonProperty("permissions") List<PermissionEnum> permissions,
         @JsonProperty("identities") List<IdentityResponse> identities,

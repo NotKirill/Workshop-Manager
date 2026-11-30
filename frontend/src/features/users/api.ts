@@ -42,6 +42,9 @@ export const adminUsersApi = {
     update: async (id: number, request: UpdateUserRequest): Promise<AdminUser> =>
         (await privateApi.patch<AdminUser>(`/admin/users/${id}`, request)).data,
 
+    approve: async (id: number): Promise<AdminUser> =>
+        (await privateApi.post<AdminUser>(`/admin/users/${id}/approve`)).data,
+
     resetPassword: async (id: number, password: string): Promise<void> => {
         await privateApi.post(`/admin/users/${id}/password`, {password});
     },

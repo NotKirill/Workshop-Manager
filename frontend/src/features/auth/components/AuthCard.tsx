@@ -1,0 +1,21 @@
+import {Center, Heading, HStack, Stack, Text, VStack} from "@chakra-ui/react";
+import {FiArchive} from "react-icons/fi";
+import type {ReactNode} from "react";
+
+export const AuthCard = ({title, description, children}: {
+    title: string;
+    description?: ReactNode;
+    children: ReactNode;
+}) => (
+    <Center minH="100vh" bg="bg.subtle" p="4">
+        <Stack boxShadow="md" maxW="md" w="full" p={{base: "6", md: "12"}} rounded="lg" bg="bg.panel">
+            <VStack gap="4" align="stretch">
+                <VStack align="stretch" textAlign="left" gap="1">
+                    <HStack color="brand.fg"><FiArchive size={26}/><Heading>{title}</Heading></HStack>
+                    {description && <Text color="fg.muted">{description}</Text>}
+                </VStack>
+                {children}
+            </VStack>
+        </Stack>
+    </Center>
+);

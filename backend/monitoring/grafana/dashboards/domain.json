@@ -1403,7 +1403,7 @@
       "id": 31,
       "gridPos": {
         "h": 8,
-        "w": 24,
+        "w": 16,
         "x": 0,
         "y": 52
       },
@@ -1441,6 +1441,55 @@
         }
       ],
       "description": "Every attempt sent to an external API takes one token, retries included. INTERACTIVE: users and admins; BACKGROUND: scheduled jobs"
+    },
+    {
+      "type": "timeseries",
+      "title": "Sign-ups per hour",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "id": 34,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 52
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 60,
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (method, outcome) (increase(workshop_registrations_total[1h]))",
+          "legendFormat": "{{method}} {{outcome}}"
+        }
+      ],
+      "description": "PENDING waits for approval on the users page. Many sign-ups in a short time can mean bots"
     },
     {
       "type": "row",

@@ -16,6 +16,7 @@ public class UserPrincipal implements UserDetails {
     private final String passwordHash;
     private final boolean accountNonLocked;
     private final boolean enabled;
+    private final boolean approvalPending;
 
     private final Collection<? extends GrantedAuthority> authorities;
 
@@ -24,6 +25,7 @@ public class UserPrincipal implements UserDetails {
         this.passwordHash = userDto.passwordHash();
         this.accountNonLocked = userDto.accountNonLocked();
         this.enabled = userDto.enabled();
+        this.approvalPending = Boolean.TRUE.equals(userDto.approvalPending());
 
         this.authorities = Arrays.stream(userDto.permissions()).map(
                 perm -> new SimpleGrantedAuthority(perm.name())).collect(Collectors.toSet());
@@ -31,6 +33,10 @@ public class UserPrincipal implements UserDetails {
 
     public Long getUserId() {
         return userId;
+    }
+
+    public boolean isApprovalPending() {
+        return approvalPending;
     }
 
     @NullMarked

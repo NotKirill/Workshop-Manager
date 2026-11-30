@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: "028"
+      author: NotKirill
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: approval_pending
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false

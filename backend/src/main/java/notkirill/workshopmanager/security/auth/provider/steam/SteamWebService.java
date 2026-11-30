@@ -4,6 +4,7 @@ import notkirill.workshopmanager.FrontendProperties;
 import notkirill.workshopmanager.exception.ExternalServiceException;
 import notkirill.workshopmanager.exception.ServiceUnavailableException;
 import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
+import notkirill.workshopmanager.security.auth.registration.RegistrationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,11 +20,14 @@ public class SteamWebService {
     private static final Logger log = LoggerFactory.getLogger(SteamWebService.class);
 
     private final SteamOpenIdService steamOpenIdService;
+    private final RegistrationService registrationService;
     private final FrontendProperties frontendProperties;
 
     @Autowired
-    public SteamWebService(SteamOpenIdService steamOpenIdService, FrontendProperties frontendProperties) {
+    public SteamWebService(SteamOpenIdService steamOpenIdService, RegistrationService registrationService,
+                           FrontendProperties frontendProperties) {
         this.steamOpenIdService = steamOpenIdService;
+        this.registrationService = registrationService;
         this.frontendProperties = frontendProperties;
     }
 
@@ -46,8 +50,13 @@ public class SteamWebService {
             return frontendUrl("/login", Map.of("error", "steam_cancelled"));
         }
         try {
-            String token = steamOpenIdService.authenticateLogin(params);
+            String steamId = steamOpenIdService.verifyLogin(params);
             String state = Objects.requireNonNull(params.getFirst("state"));
+            if (registrationService.canSignUpBySteam(steamId)) {
+                String token = registrationService.issueSteamSignupToken(steamId);
+                return frontendUrl("/register/steam", Map.of("ott", token, "state", state));
+            }
+            String token = steamOpenIdService.issueSignInToken(steamId);
             return frontendUrl("/login-success", Map.of("ott", token, "state", state));
         } catch (RuntimeException e) {
             log.warn("Steam OpenID sign-in failed: {}", e.getMessage());

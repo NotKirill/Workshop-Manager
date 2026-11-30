@@ -1,0 +1,102 @@
+package notkirill.workshopmanager.user;
+
+import notkirill.workshopmanager.content.usage.ContentQuotaService;
+import notkirill.workshopmanager.security.auth.AuthNormalizer;
+import notkirill.workshopmanager.security.auth.AuthSource;
+import notkirill.workshopmanager.security.auth.AuthValidator;
+import notkirill.workshopmanager.security.auth.refresh.RefreshTokenService;
+import notkirill.workshopmanager.user.permission.PermissionEnum;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+
+class UserAccountServiceTest {
+    private static final long USER = 5;
+
+    private UserService userService;
+    private UserSecurityCache securityCache;
+    private ContentQuotaService quotaService;
+    private UserAccountService service;
+
+    @BeforeEach
+    void setUp() {
+        userService = mock(UserService.class);
+        securityCache = mock(UserSecurityCache.class);
+        quotaService = mock(ContentQuotaService.class);
+        service = new UserAccountService(userService, mock(RefreshTokenService.class), securityCache,
+                                         new AuthNormalizer(), new AuthValidator(), new BCryptPasswordEncoder(4),
+                                         quotaService);
+        when(userService.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    private static User pendingUser() {
+        User user = new User(null, "name", new PermissionEnum[0]);
+        user.setEnabled(false);
+        user.setApprovalPending(true);
+        return user;
+    }
+
+    @Test
+    void pendingRegistrationIsDisabledUntilApproved() {
+        User user = service.register("someone", "Passw0rd!", Map.of(AuthSource.LOCAL_USERNAME, "someone"),
+                                     PermissionEnum.DEFAULT_USER, true, null);
+
+        assertThat(user.isApprovalPending()).isTrue();
+        assertThat(user.isEnabled()).isFalse();
+        verify(userService, times(1)).save(any());
+        verifyNoInteractions(quotaService);
+    }
+
+    @Test
+    void activeRegistrationGetsTheConfiguredQuota() {
+        User user = service.register("someone", "Passw0rd!", Map.of(AuthSource.LOCAL_USERNAME, "someone"),
+                                     Set.of(PermissionEnum.ITEMS_READ), false, 1024L);
+
+        assertThat(user.isApprovalPending()).isFalse();
+        assertThat(user.isEnabled()).isTrue();
+        assertThat(user.getPermissions()).containsExactly(PermissionEnum.ITEMS_READ);
+        verify(quotaService).setQuota(anyLong(), eq(1024L));
+    }
+
+    @Test
+    void approvalEnablesTheAccount() {
+        User user = pendingUser();
+        when(userService.require(USER)).thenReturn(user);
+
+        service.approve(USER);
+
+        assertThat(user.isApprovalPending()).isFalse();
+        assertThat(user.isEnabled()).isTrue();
+        verify(securityCache).evict(USER);
+    }
+
+    @Test
+    void enablingByHandEndsThePendingApproval() {
+        User user = pendingUser();
+        when(userService.require(USER)).thenReturn(user);
+
+        service.update(1, USER, null, true, null, null);
+
+        assertThat(user.isApprovalPending()).isFalse();
+        assertThat(user.isEnabled()).isTrue();
+    }
+
+    @Test
+    void otherChangesKeepThePendingApproval() {
+        User user = pendingUser();
+        when(userService.require(USER)).thenReturn(user);
+
+        service.update(1, USER, "new name", null, null, Set.of(PermissionEnum.ITEMS_READ));
+
+        assertThat(user.isApprovalPending()).isTrue();
+        assertThat(user.isEnabled()).isFalse();
+    }
+}

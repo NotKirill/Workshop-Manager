@@ -46,6 +46,11 @@ public class AdminUserController {
         return adminUserWebService.update(id, request, principal);
     }
 
+    @PostMapping("/{id}/approve")
+    public AdminUserResponse approve(@PathVariable long id) {
+        return adminUserWebService.approve(id);
+    }
+
     @PostMapping("/{id}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPassword(@PathVariable long id, @Valid @RequestBody ResetPasswordRequest request) {

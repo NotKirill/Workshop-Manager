@@ -266,3 +266,32 @@ groups:
           severity: warning
         annotations:
           summary: "More than 20 wrong passwords in 10 minutes: possibly password guessing (nginx limits it per IP)."
+      - uid: wm-sign-up-spike
+        title: Many sign-ups
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'sum(increase(workshop_registrations_total{outcome=~"ACTIVE|PENDING"}[1h])) or vector(0)'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model: { type: reduce, expression: A, reducer: last, refId: B }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              refId: C
+              conditions:
+                - evaluator: { type: gt, params: [ 20 ] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 20 new accounts in an hour: possibly automated sign-ups. Check the users page."

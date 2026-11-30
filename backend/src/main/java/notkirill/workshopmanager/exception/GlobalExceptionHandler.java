@@ -2,6 +2,7 @@ package notkirill.workshopmanager.exception;
 
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ValidationException;
+import notkirill.workshopmanager.security.AccountPendingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,7 +96,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccountStatusException.class)
     public ResponseEntity<ErrorResponse> handleAccountUnavailable(AccountStatusException ex, WebRequest request) {
-        String code = ex instanceof LockedException ? "ACCOUNT_LOCKED" : "ACCOUNT_DISABLED";
+        String code = switch (ex) {
+            case AccountPendingException _ -> "ACCOUNT_PENDING";
+            case LockedException _ -> "ACCOUNT_LOCKED";
+            default -> "ACCOUNT_DISABLED";
+        };
         return respond(ex, HttpStatus.FORBIDDEN, code, request, null);
     }
 

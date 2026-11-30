@@ -4,6 +4,7 @@ const REDIRECT_ERRORS: Record<string, string> = {
     steam_failed: "Steam sign-in failed. Please try again.",
     not_linked: "This Steam account is not linked to any user. Ask an administrator for access, or sign in and link it in your profile.",
     disabled: "This account is disabled.",
+    pending: "Your account is waiting for an administrator's approval.",
     missing_token: "Sign-in link is incomplete. Please try again.",
     foreign_flow: "This sign-in was not started in this browser. Please start it again.",
 };

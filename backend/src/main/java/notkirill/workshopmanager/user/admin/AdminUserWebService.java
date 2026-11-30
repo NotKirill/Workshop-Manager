@@ -60,6 +60,10 @@ public class AdminUserWebService {
         return toResponse(user);
     }
 
+    public AdminUserResponse approve(long id) {
+        return toResponse(accountService.approve(id));
+    }
+
     public void resetPassword(long id, String password) {
         accountService.resetPassword(id, password);
     }
@@ -89,6 +93,7 @@ public class AdminUserWebService {
                 user.getTimeCreated(),
                 user.isEnabled(),
                 user.isAccountNonLocked(),
+                user.isApprovalPending(),
                 user.getPasswordHash() != null,
                 userService.getPermissions(user),
                 identities.stream().map(i -> new IdentityResponse(i.getProvider(), i.getProviderKey())).toList(),

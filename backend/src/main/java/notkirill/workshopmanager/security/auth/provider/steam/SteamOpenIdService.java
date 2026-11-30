@@ -86,10 +86,13 @@ public class SteamOpenIdService {
         return constructRedirect(linkCallbackUrl(linkToken));
     }
 
-    public String authenticateLogin(MultiValueMap<String, String> params) {
+    public String verifyLogin(MultiValueMap<String, String> params) {
         String state = params.getFirst("state");
         validateLoginState(state);
-        String steamId = verify(params, loginCallbackUrl(state));
+        return verify(params, loginCallbackUrl(state));
+    }
+
+    public String issueSignInToken(String steamId) {
         return tokenService.generateToken(new ApprovedAuthPayload(AuthSource.STEAM, steamId));
     }
 

@@ -37,9 +37,15 @@ public class SecurityConfig {
                 login -> userDetailsService.loadByIdentity(AuthSource.ofLogin(login), login));
         provider.setPasswordEncoder(passwordEncoder);
         provider.setPreAuthenticationChecks(user -> {
-            // nothing before the password: hides ACCOUNT_LOCKED / ACCOUNT_DISABLED
+            // nothing before the password: hides ACCOUNT_PENDING / ACCOUNT_LOCKED / ACCOUNT_DISABLED
         });
-        provider.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
+        AccountStatusUserDetailsChecker statusChecker = new AccountStatusUserDetailsChecker();
+        provider.setPostAuthenticationChecks(user -> {
+            if (user instanceof UserPrincipal principal && principal.isApprovalPending()) {
+                throw new AccountPendingException();
+            }
+            statusChecker.check(user);
+        });
 
         return provider;
     }

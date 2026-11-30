@@ -1,9 +1,10 @@
-import {Box, Button, Container, Flex, Stack, Text} from "@chakra-ui/react";
+import {Badge, Box, Button, Container, Flex, Stack, Text} from "@chakra-ui/react";
 import {Navigate, NavLink, Outlet, useLocation, useMatch} from "react-router";
 import {FiActivity, FiHardDrive, FiMonitor, FiUsers} from "react-icons/fi";
 import {useMe} from "@/features/auth/queries.ts";
 import type {ReactNode} from "react";
 import type {Permission} from "@/features/users/types.ts";
+import {useAdminUsers} from "@/features/users/queries.ts";
 
 const sections: { path: string; label: string; icon: ReactNode; permission: Permission }[] = [
     {path: "/admin/users", label: "Users", icon: <FiUsers/>, permission: "USERS_MANAGE"},
@@ -12,12 +13,18 @@ const sections: { path: string; label: string; icon: ReactNode; permission: Perm
     {path: "/admin/maintenance", label: "Maintenance", icon: <FiActivity/>, permission: "MAINTENANCE_MANAGE"},
 ];
 
-const SectionLink = ({path, label, icon}: { path: string; label: string; icon: ReactNode }) => {
+const PendingCount = () => {
+    const {data: users} = useAdminUsers();
+    const pending = users?.filter(user => user.approval_pending).length ?? 0;
+    return pending > 0 ? <Badge colorPalette="yellow" ms="auto">{pending}</Badge> : null;
+};
+
+const SectionLink = ({path, label, icon, extra}: { path: string; label: string; icon: ReactNode; extra?: ReactNode }) => {
     const isActive = useMatch({path, end: false}) !== null;
     return (
         <Button asChild w="full" justifyContent="flex-start" variant={isActive ? "subtle" : "ghost"}
                 colorPalette={isActive ? "brand" : "gray"}>
-            <NavLink to={path}>{icon} {label}</NavLink>
+            <NavLink to={path}>{icon} {label}{extra}</NavLink>
         </Button>
     );
 };
@@ -40,7 +47,8 @@ export const AdminLayout = () => {
                     <Text fontWeight="bold" mb="3">Administration</Text>
                     <Stack gap="1">
                         {allowed.map(section => (
-                            <SectionLink key={section.path} path={section.path} label={section.label} icon={section.icon}/>
+                            <SectionLink key={section.path} path={section.path} label={section.label} icon={section.icon}
+                                         extra={section.permission === "USERS_MANAGE" ? <PendingCount/> : undefined}/>
                         ))}
                     </Stack>
                 </Box>

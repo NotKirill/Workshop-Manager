@@ -29,7 +29,8 @@ function LoginSuccessCallback() {
             onError: error => {
                 const code = getErrorCode(error);
                 const reason = code === "ACCOUNT_NOT_LINKED" ? "not_linked"
-                    : code === "ACCOUNT_DISABLED" || code === "ACCOUNT_LOCKED" ? "disabled" : "steam_failed";
+                    : code === "ACCOUNT_PENDING" ? "pending"
+                        : code === "ACCOUNT_DISABLED" || code === "ACCOUNT_LOCKED" ? "disabled" : "steam_failed";
                 void navigate(`/login?error=${reason}`, {replace: true});
             },
         });

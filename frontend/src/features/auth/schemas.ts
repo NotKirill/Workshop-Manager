@@ -85,3 +85,21 @@ export const loginSchema = z.object({
     }),
 });
 export type Login = z.infer<typeof loginSchema>;
+
+
+const acceptPrivacySchema = z.boolean().refine(value => value, "Please read and accept the privacy note");
+
+export const registerSchema = z.object({
+    username: usernameSchema.shape.username,
+    password: passwordSignUpSchema.shape.password,
+    repeatPassword: z.string(),
+    acceptPrivacy: acceptPrivacySchema,
+}).refine(data => data.password === data.repeatPassword.normalize("NFC"), {
+    path: ["repeatPassword"],
+    message: "The passwords don't match",
+});
+
+export const steamRegisterSchema = z.object({
+    name: z.string().trim().min(1, "Enter a display name").max(50, "A display name has at most 50 characters"),
+    acceptPrivacy: acceptPrivacySchema,
+});

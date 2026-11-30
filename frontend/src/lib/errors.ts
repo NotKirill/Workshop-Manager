@@ -7,6 +7,8 @@ const CODE_MESSAGES: Record<string, string> = {
     INVALID_CREDENTIALS: "Wrong login or password",
     ACCOUNT_DISABLED: "This account is disabled",
     ACCOUNT_LOCKED: "This account is locked",
+    ACCOUNT_PENDING: "Your account is waiting for an administrator's approval",
+    REGISTRATION_CLOSED: "Registration is closed",
     ACCOUNT_NOT_LINKED: "This Steam account is not linked to any user. Ask an administrator for access.",
     INVALID_PASSWORD: "The current password is wrong",
     PASSWORD_REQUIRED: "A password is required for username or email sign-in",

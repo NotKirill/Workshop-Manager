@@ -1,7 +1,15 @@
 import {useMutation} from "@tanstack/react-query";
 import axios from "axios";
 import authService from "@/features/auth/service.ts";
-import type {AuthRequest, AuthResponse, AuthSuccessRequest, PasswordChangeRequest} from "@/features/auth/types.ts";
+import type {
+    AuthRequest,
+    AuthResponse,
+    AuthSuccessRequest,
+    PasswordChangeRequest,
+    RegisterRequest,
+    RegistrationResponse,
+    SteamRegisterRequest
+} from "@/features/auth/types.ts";
 import authApi from "@/features/auth/api.ts";
 import tokenStorage from "@/app/tokenStorage.ts";
 import steamOpenIdService from "@/features/auth/providers/steam/service.ts";
@@ -15,6 +23,12 @@ const startSession = (response: AuthResponse) => {
 const clearOnUnauthorized = (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
         authService.clearAuth();
+    }
+};
+
+const startSessionIfActive = (response: RegistrationResponse) => {
+    if (response.status === "ACTIVE" && response.access_token && response.refresh_token) {
+        startSession({access_token: response.access_token, refresh_token: response.refresh_token});
     }
 };
 
@@ -82,4 +96,16 @@ export const useLogout = () =>
 export const useChangePasswordBySignIn = () =>
     useMutation({
         mutationFn: (request: PasswordChangeRequest) => authApi.changePassword(request),
+    });
+
+export const useRegister = () =>
+    useMutation({
+        mutationFn: (request: RegisterRequest) => authApi.register(request),
+        onSuccess: startSessionIfActive,
+    });
+
+export const useRegisterBySteam = () =>
+    useMutation({
+        mutationFn: (request: SteamRegisterRequest) => authApi.registerBySteam(request),
+        onSuccess: startSessionIfActive,
     });
