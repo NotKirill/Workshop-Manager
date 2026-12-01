@@ -11,14 +11,17 @@ your own copy of the files and your notes in one place, you can go back to the v
 ## Features
 
 - Add mods by link or ID, up to 500 at once. The items they require can be added in the same step.
-- Write your own notes, change titles and descriptions, rate items and sort them with tags and groups for each game.
+- Write your own notes, change titles and descriptions, rate items and sort them with colored tags and groups for each
+  game.
 - Link items to each other: one requires another, is a parent of it, or is an alternative to it.
 - Back up mod files to your own storage. Backups can repeat after every update, and you choose how many versions to
-  keep.
+  keep. Each user has a storage limit
 - Keep local mods too: upload the files of mods that aren't published anywhere.
 - Details, previews and screenshots are saved too, so an item removed from its source still shows everything you had.
 - Search with short filters, for example `tag:maps rating:>=8 updated:>month`.
-- Sign in with a password or with Steam. Admins manage users and their permissions, games and background jobs.
+- Sign in with a password or with Steam.
+- Admins manage users and their permissions, games, storage and background jobs.
+- A start page shows what the app does and a few numbers about the server. It can be turned off.
 
 ## How it works
 
@@ -64,7 +67,8 @@ Good to know:
   unlisted items. Without it the rest still works.
 - `docker compose -f compose.dev.yaml --profile seed run --rm seed` (in `backend/`) fills the database with test data:
   several users, made-up games and items. See [backend/dev/seed](backend/dev/seed/README.md).
-- [showcase](showcase/README.md) runs a separate instance with real Workshop items and records the GIF above.
+- [showcase](showcase/README.md) runs a separate instance with real Workshop items and records the images in this
+  README.
 - `sh ./gradlew test` runs the backend tests.
 
 ## Self-hosting
@@ -85,8 +89,16 @@ This runs the app with PostgreSQL, Redis, SeaweedFS, SteamCMD, Prometheus, Grafa
 over HTTPS on your domain, so the certificate files have to be in the folder set in `TLS_CERT_DIR` (for example from
 Let's Encrypt with certbot).
 
+By default anyone can sign up and an admin approves new accounts on the users page. `REGISTRATION_MODE=CLOSED` in
+`backend/.env` leaves account creation to admins only, `OPEN` lets new accounts in without approval.
+
 To set up a fresh Debian 13 (or 12) server and deploy to it with GitHub Actions instead, see
 [backend/deploy](backend/deploy/README.md).
+
+## AI assistance
+
+The project was developed with the help of AI Assistance Tools. Features and design are planned first, and every change
+is reviewed and tested by hand before it is committed.
 
 ## License
 

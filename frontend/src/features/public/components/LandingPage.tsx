@@ -1,4 +1,4 @@
-import {Box, Button, Container, Flex, Heading, HStack, Link as ChakraLink, Stack, Text} from "@chakra-ui/react";
+import {Box, Button, Container, Flex, Heading, HStack, Image, Link as ChakraLink, Stack, Text} from "@chakra-ui/react";
 import {Link as RouterLink} from "react-router";
 import {FiArchive} from "react-icons/fi";
 import type {ReactNode} from "react";
@@ -92,6 +92,18 @@ export const LandingPage = ({info}: { info: PublicInfo }) => (
                                     </Stack>
                                 </HStack>
                             ))}
+                        </Stack>
+                    </Section>
+
+                    <Section title="What it looks like">
+                        <Stack as="figure" gap="2">
+                            <Image src="/images/library.webp" htmlWidth="1440" htmlHeight="900" w="full" h="auto"
+                                   loading="lazy" rounded="lg" borderWidth="1px" boxShadow="md"
+                                   alt="The library with one game picked: its groups and tags next to the items"/>
+                            <Text as="figcaption" textStyle="hint">
+                                One game picked in a library: its groups and tags on the left, the items with their
+                                ratings and tags on the right.
+                            </Text>
                         </Stack>
                     </Section>
 
