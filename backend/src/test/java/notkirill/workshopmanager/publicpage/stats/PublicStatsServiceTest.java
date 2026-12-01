@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -29,6 +31,7 @@ class PublicStatsServiceTest {
     private PersonalItemService personalItemService;
     private ContentUsageService usageService;
     private ValueOperations<String, String> values;
+    private StringRedisTemplate redis;
     private PublicStatsService service;
 
     @BeforeEach
@@ -38,7 +41,7 @@ class PublicStatsServiceTest {
         internalService = mock(ItemInternalService.class);
         personalItemService = mock(PersonalItemService.class);
         usageService = mock(ContentUsageService.class);
-        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        redis = mock(StringRedisTemplate.class);
         values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
         PublicPageProperties properties = new PublicPageProperties(
@@ -90,5 +93,31 @@ class PublicStatsServiceTest {
 
         when(values.get(PublicStatsService.KEY)).thenThrow(new RedisConnectionFailureException("down"));
         assertThat(service.find()).isEmpty();
+    }
+
+    @Test
+    void startCountsWhenNothingIsStored() {
+        when(redis.hasKey(PublicStatsService.KEY)).thenReturn(false);
+        when(usageService.totals()).thenReturn(new ContentUsageService.Totals(0, 0));
+
+        service.refreshIfMissing();
+
+        verify(values).set(eq(PublicStatsService.KEY), anyString(), eq(Duration.ofHours(2)));
+    }
+
+    @Test
+    void startKeepsStoredNumbers() {
+        when(redis.hasKey(PublicStatsService.KEY)).thenReturn(true);
+
+        service.refreshIfMissing();
+
+        verifyNoInteractions(usageService, userService);
+    }
+
+    @Test
+    void unreachableRedisDoesNotStopTheStart() {
+        when(redis.hasKey(PublicStatsService.KEY)).thenThrow(new RedisConnectionFailureException("down"));
+
+        assertThatCode(() -> service.refreshIfMissing()).doesNotThrowAnyException();
     }
 }

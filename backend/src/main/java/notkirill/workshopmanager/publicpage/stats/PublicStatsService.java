@@ -10,6 +10,8 @@ import notkirill.workshopmanager.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
@@ -63,6 +65,20 @@ public class PublicStatsService {
                 properties.stats().interval().multipliedBy(2)
         );
         return stats;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void refreshIfMissing() {
+        if (!properties.statsEnabled()) {
+            return;
+        }
+        try {
+            if (!Boolean.TRUE.equals(redis.hasKey(KEY))) {
+                refresh();
+            }
+        } catch (RuntimeException e) {
+            log.warn("Public stats not counted at start: {}", e.getMessage());
+        }
     }
 
     public Optional<PublicStats> find() {

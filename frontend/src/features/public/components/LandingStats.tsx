@@ -1,5 +1,5 @@
 import {SimpleGrid, Stack, Text} from "@chakra-ui/react";
-import {usePublicStats} from "@/features/public/queries.ts";
+import type {PublicStats} from "@/features/public/types.ts";
 import {formatBytes, formatNumber} from "@/lib/format.ts";
 
 const countText = (value: number | null) => {
@@ -17,11 +17,7 @@ const Tile = ({label, value}: { label: string; value: string }) => (
     </Stack>
 );
 
-export const LandingStats = () => {
-    const {data: stats} = usePublicStats(true);
-    if (!stats) {
-        return null;
-    }
+export const LandingStats = ({stats}: { stats: PublicStats }) => {
     return (
         <Stack gap="3">
             <SimpleGrid columns={{base: 2, md: 5}} gap="3">
@@ -31,7 +27,7 @@ export const LandingStats = () => {
                 <Tile label="Games" value={countText(stats.games)}/>
                 <Tile label="Backups stored" value={bytesText(stats.backup_bytes)}/>
             </SimpleGrid>
-            <Text textStyle="hint">On this server. Counted once an hour; small numbers are not shown.</Text>
+            <Text textStyle="hint">On this server. Counted once an hour</Text>
         </Stack>
     );
 };
