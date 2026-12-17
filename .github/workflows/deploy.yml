@@ -3,6 +3,8 @@
 #
 # Environment "production":
 #   variables: DEPLOY_HOST, SSH_KNOWN_HOSTS
+#              optional REGISTRATION_MODE, PUBLIC_PAGE_ENABLED, PUBLIC_CONTACT: written to the server's .env on every
+#              deploy
 #   secrets:   DEPLOY_SSH_KEY
 name: Deploy
 
@@ -130,9 +132,16 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf 'Host server\n  HostName %s\n  User deploy\n  BatchMode yes\n' "$HOST" > ~/.ssh/config
 
-      - name: Copy compose.yaml, nginx/, monitoring/ and deploy.sh
+      - name: Copy compose.yaml, nginx/, monitoring/, deploy.sh and the settings
+        env:
+          REGISTRATION_MODE: ${{ vars.REGISTRATION_MODE }}
+          PUBLIC_PAGE_ENABLED: ${{ vars.PUBLIC_PAGE_ENABLED }}
+          PUBLIC_CONTACT: ${{ vars.PUBLIC_CONTACT }}
         run: |
-          rsync -a backend/compose.yaml backend/deploy/deploy.sh server:/opt/workshop-manager/
+          for name in REGISTRATION_MODE PUBLIC_PAGE_ENABLED PUBLIC_CONTACT; do
+            if [[ -n ${!name} ]]; then printf '%s=%s\n' "$name" "${!name}"; fi
+          done > settings.env
+          rsync -a backend/compose.yaml backend/deploy/deploy.sh settings.env server:/opt/workshop-manager/
           rsync -a --delete backend/nginx/ server:/opt/workshop-manager/nginx/
           rsync -a --delete backend/monitoring/ server:/opt/workshop-manager/monitoring/
 

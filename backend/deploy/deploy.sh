@@ -12,6 +12,9 @@ cd "$(dirname "$0")"
 
 env_value() { sed -n "s|^$1=||p" .env; }
 
+# Settings deploy.yml may send from GitHub variables (settings.env)
+SETTINGS="REGISTRATION_MODE PUBLIC_PAGE_ENABLED PUBLIC_CONTACT"
+
 # Replaces the variable in .env, or adds it
 set_env() {
     if grep -q "^$1=" .env; then
@@ -25,6 +28,26 @@ start() {
     docker compose up -d --remove-orphans
     docker compose up -d --wait --wait-timeout "$WAIT_SECONDS" app
 }
+
+# Writes the settings from deploy.yml into .env
+apply_settings() {
+    [ -f settings.env ] || return 0
+    while IFS='=' read -r name value; do
+        case " $SETTINGS " in
+            *" $name "*) ;;
+            *) echo "Not a setting deploys may change: $name" >&2; exit 1 ;;
+        esac
+        if ! [[ $value =~ ^[A-Za-z0-9@._:/+?=#%~-]+$ ]]; then
+            echo "$name: only letters, digits and @._:/+?=#%~- are allowed" >&2
+            exit 1
+        fi
+        set_env "$name" "$value"
+        echo "$name set from GitHub"
+    done < settings.env
+    rm settings.env
+}
+
+apply_settings
 
 PREVIOUS_APP=$(env_value APP_IMAGE)
 PREVIOUS_STEAMCMD=$(env_value STEAMCMD_IMAGE)
