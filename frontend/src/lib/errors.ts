@@ -20,6 +20,7 @@ const CODE_MESSAGES: Record<string, string> = {
     INVALID_ONE_TIME_TOKEN: "The sign-in link expired, please try again",
     STEAM_LINK_FOREIGN: "This Steam link was started by another user",
     SELF_LOCKOUT: "You cannot lock yourself out",
+    USER_NOT_PENDING: "This account is not waiting for approval",
     SELF_DELETE: "You cannot delete your own account",
     SELF_DELETE_ADMIN: "Administrators are deleted by another administrator",
     INVALID_EMAIL: "Enter a valid email address (3-254 characters)",

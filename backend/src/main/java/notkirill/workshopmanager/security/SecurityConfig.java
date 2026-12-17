@@ -4,7 +4,6 @@ import notkirill.workshopmanager.security.auth.AuthSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
-import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -39,13 +38,7 @@ public class SecurityConfig {
         provider.setPreAuthenticationChecks(user -> {
             // nothing before the password: hides ACCOUNT_PENDING / ACCOUNT_LOCKED / ACCOUNT_DISABLED
         });
-        AccountStatusUserDetailsChecker statusChecker = new AccountStatusUserDetailsChecker();
-        provider.setPostAuthenticationChecks(user -> {
-            if (user instanceof UserPrincipal principal && principal.isApprovalPending()) {
-                throw new AccountPendingException();
-            }
-            statusChecker.check(user);
-        });
+        provider.setPostAuthenticationChecks(AccountStatus::requireActive);
 
         return provider;
     }

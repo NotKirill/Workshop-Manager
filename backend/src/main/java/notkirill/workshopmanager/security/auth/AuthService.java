@@ -6,8 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
 import notkirill.workshopmanager.security.AccountPendingException;
+import notkirill.workshopmanager.security.AccountStatus;
 import notkirill.workshopmanager.security.UserDetailsServiceImpl;
-import notkirill.workshopmanager.security.UserPrincipal;
 import notkirill.workshopmanager.security.auth.jwt.JwtService;
 import notkirill.workshopmanager.security.auth.refresh.ClientInfoService;
 import notkirill.workshopmanager.security.auth.refresh.NewRefreshTokenDto;
@@ -97,7 +97,7 @@ public class AuthService {
             );
         }
         try {
-            requireActive(userDetails);
+            AccountStatus.requireActive(userDetails);
         } catch (AuthenticationException e) {
             countLogin(provider.name(), e);
             throw e;
@@ -116,7 +116,7 @@ public class AuthService {
         } catch (UsernameNotFoundException e) {
             throw new UnauthorizedException("REFRESH_TOKEN_USER_GONE", "Account no longer exists");
         }
-        requireActive(user);
+        AccountStatus.requireActive(user);
 
         String jwt = jwtService.generateToken(user);
         NewRefreshTokenDto newTokenData = refreshTokenService.rotateToken(
@@ -159,18 +159,6 @@ public class AuthService {
             default -> "BAD_CREDENTIALS";
         };
         meterRegistry.counter(LOGINS, "method", method, "outcome", outcome).increment();
-    }
-
-    private void requireActive(UserDetails user) {
-        if (user instanceof UserPrincipal principal && principal.isApprovalPending()) {
-            throw new AccountPendingException();
-        }
-        if (!user.isEnabled()) {
-            throw new DisabledException("Account is disabled");
-        }
-        if (!user.isAccountNonLocked()) {
-            throw new LockedException("Account is locked");
-        }
     }
 
     private AuthRequest preProcessAuthRequest(AuthRequest request) {

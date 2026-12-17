@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.security.auth.jwt;
 
 import io.jsonwebtoken.JwtException;
+import notkirill.workshopmanager.security.AccountStatus;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +36,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return path.startsWith("/api/auth") || path.startsWith("/api/public") || !path.startsWith("/api");
     }
 
+    // Changed: AccountStatus.isActive, so accounts waiting for approval are refused too
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
@@ -51,8 +53,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             final JwtPayload payload = jwtService.extractPayload(authHeader.substring(authPrefix.length()));
             if (payload.sub() != null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(payload.sub());
-                if (jwtService.isTokenValid(payload, userDetails)
-                        && userDetails.isEnabled() && userDetails.isAccountNonLocked()) {
+                if (jwtService.isTokenValid(payload, userDetails) && AccountStatus.isActive(userDetails)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,

@@ -82,6 +82,9 @@ public class UserAccountService {
     @Transactional
     public User approve(long userId) {
         User user = userService.require(userId);
+        if (!user.isApprovalPending()) {
+            throw new ConflictException("USER_NOT_PENDING", "This account is not waiting for approval");
+        }
         user.setApprovalPending(false);
         user.setEnabled(true);
         userService.save(user);

@@ -85,6 +85,18 @@ class UserAccountServiceTest {
     }
 
     @Test
+    void onlyPendingAccountsCanBeApproved() {
+        User disabled = new User("hash", "name", new PermissionEnum[0]);
+        disabled.setEnabled(false);
+        when(userService.require(USER)).thenReturn(disabled);
+
+        assertThatThrownBy(() -> service.approve(USER))
+                .isInstanceOfSatisfying(ConflictException.class,
+                                        e -> assertThat(e.getCode()).isEqualTo("USER_NOT_PENDING"));
+        assertThat(disabled.isEnabled()).isFalse();
+    }
+
+    @Test
     void enablingByHandEndsThePendingApproval() {
         User user = pendingUser();
         when(userService.require(USER)).thenReturn(user);
