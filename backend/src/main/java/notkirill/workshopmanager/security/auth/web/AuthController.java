@@ -23,12 +23,13 @@ public class AuthController {
     }
 
     @PostMapping("/login-success")
-    public AuthResponse loginSuccess(@RequestBody AuthSuccessRequest request, HttpServletRequest servletRequest) {
+    public AuthResponse loginSuccess(@RequestBody @Valid AuthSuccessRequest request,
+                                     HttpServletRequest servletRequest) {
         return authService.authenticateBySignInToken(request.ott(), servletRequest);
     }
 
     @PostMapping("/refresh")
-    public AuthResponse refresh(@RequestBody RefreshRequest request, HttpServletRequest servletRequest) {
+    public AuthResponse refresh(@RequestBody @Valid RefreshRequest request, HttpServletRequest servletRequest) {
         return authService.refresh(request, servletRequest);
     }
 
@@ -39,7 +40,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public void logout(@RequestBody LogoutRequest request) {
+    public void logout(@RequestBody @Valid LogoutRequest request) {
         authService.logout(request);
     }
 }
