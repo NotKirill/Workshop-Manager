@@ -192,6 +192,10 @@ public class UserAccountService {
     }
 
     private UserIdentity addIdentity(long userId, AuthSource provider, String rawKey) {
+        // Long TODO: email disabled for now
+        if (provider == AuthSource.LOCAL_EMAIL) {
+            throw new BadRequestException("EMAIL_SIGN_IN_DISABLED", "Email sign-in is not available yet");
+        }
         String key = normalizeIdentityKey(provider, rawKey);
         userService.findIdentity(provider, key)
                 .filter(other -> other.getUserId() != userId)

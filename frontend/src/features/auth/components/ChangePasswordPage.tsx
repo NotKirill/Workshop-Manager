@@ -51,8 +51,8 @@ const ChangePasswordPage = () => {
         <AuthCard title="Change password"
                   description="Enter your current password and a new one. Forgot your password? Ask an administrator to set a new one.">
             <VStack align="stretch" as="form" onSubmit={handleSubmit(onSubmit)} gap="3">
-                <Field invalid={!!errors.login} label="Username or email address" errorText={errors.login?.message}>
-                    <Input placeholder="Username or email" autoComplete="username"
+                <Field invalid={!!errors.login} label="Username" errorText={errors.login?.message}>
+                    <Input placeholder="Username" autoComplete="username"
                            {...register("login")}/>
                 </Field>
 

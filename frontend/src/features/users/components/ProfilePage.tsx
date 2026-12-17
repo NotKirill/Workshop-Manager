@@ -30,18 +30,26 @@ import {PasswordCard} from "@/features/users/components/PasswordCard.tsx";
 import {StorageCard} from "@/features/users/components/StorageCard.tsx";
 import {DeleteAccountCard} from "@/features/users/components/DeleteAccountCard.tsx";
 
-const IdentityRow = ({profile, provider, label}: { profile: Profile; provider: AuthSource; label: string }) => {
+// Long TODO: email disabled for now
+const IdentityRow = ({profile, provider, label, removeOnly = false}: {
+    profile: Profile;
+    provider: AuthSource;
+    label: string;
+    removeOnly?: boolean
+}) => {
     const current = profile.identities.find(identity => identity.provider === provider);
     const [value, setValue] = useState(current?.key ?? "");
     const save = useSetIdentity();
     const remove = useRemoveIdentity();
     return (
-        <Field label={label}>
+        <Field label={label} helperText={removeOnly ? "Email sign-in is turned off for now; you can only remove it." : undefined}>
             <HStack w="full">
-                <Input value={value} onChange={event => setValue(event.target.value)}/>
-                <Button variant="outline" disabled={!value.trim() || value === current?.key} loading={save.isPending}
-                        onClick={() => save.mutate({provider, key: value},
-                            {onSuccess: () => notifySuccess(`${label} saved`)})}>Save</Button>
+                <Input value={value} readOnly={removeOnly} onChange={event => setValue(event.target.value)}/>
+                {!removeOnly && (
+                    <Button variant="outline" disabled={!value.trim() || value === current?.key} loading={save.isPending}
+                            onClick={() => save.mutate({provider, key: value},
+                                {onSuccess: () => notifySuccess(`${label} saved`)})}>Save</Button>
+                )}
                 {current && (
                     <Button variant="ghost" colorPalette="red" loading={remove.isPending}
                             onClick={() => remove.mutate(provider, {onSuccess: () => setValue("")})}>Remove</Button>
@@ -105,7 +113,9 @@ export const ProfilePage = () => {
                     <Card.Body gap="4">
                         <Heading size="md">Sign-in methods</Heading>
                         <IdentityRow key={storedKey("LOCAL_USERNAME")} profile={profile} provider="LOCAL_USERNAME" label="Username"/>
-                        <IdentityRow key={storedKey("LOCAL_EMAIL")} profile={profile} provider="LOCAL_EMAIL" label="Email"/>
+                        {storedKey("LOCAL_EMAIL") !== "none" && (
+                            <IdentityRow key={storedKey("LOCAL_EMAIL")} profile={profile} provider="LOCAL_EMAIL" label="Email" removeOnly/>
+                        )}
                         <HStack justify="space-between" borderWidth="1px" borderRadius="md" p="3">
                             <HStack>
                                 <Image src={SteamIcon} alt="" boxSize="24px"/>

@@ -18,7 +18,10 @@ export const PrivacyPage = () => (
 
                 <Section title="What is stored about you">
                     <List.Root ps="5" gap="1">
-                        <List.Item>Your username, or your Steam ID if you signed up with Steam, and your display name.</List.Item>
+                        <List.Item>
+                            Your display name and the ways you sign in: a username and a Steam ID, whichever you
+                            add.
+                        </List.Item>
                         <List.Item>Your password as a one-way hash. Nobody can read the password itself.</List.Item>
                         <List.Item>
                             Your library: the items you add, your notes, titles, tags, groups, ratings and links between
@@ -33,8 +36,8 @@ export const PrivacyPage = () => (
 
                 <Section title="What is not stored">
                     <Text>
-                        No email address, real name or payment details. There is no tracking, no advertising and no
-                        analytics service. Item details come from the public Steam Workshop.
+                        No real name or payment details. There is no tracking, no advertising and no analytics
+                        service. Item details come from the public Steam Workshop.
                     </Text>
                 </Section>
 

@@ -39,8 +39,8 @@ export const AuthenticationSection = () => {
     return (
         <VStack minW="full" align="stretch" as="form" onSubmit={handleSubmit(onSubmit)} p="0" gap="3">
             <Field.Root invalid={!!errors.login}>
-                <Field.Label htmlFor="login">Username or email address</Field.Label>
-                <Input id="login" placeholder="Username or email" autoComplete="username" {...register("login")}/>
+                <Field.Label htmlFor="login">Username</Field.Label>
+                <Input id="login" placeholder="Username" autoComplete="username" {...register("login")}/>
                 <Field.ErrorText overflowWrap="anywhere">{errors.login?.message}</Field.ErrorText>
             </Field.Root>
 

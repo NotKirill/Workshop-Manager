@@ -65,13 +65,12 @@ const PermissionChecklist = ({value, onChange}: { value: Permission[]; onChange:
 };
 
 const CreateUserDialog = ({open, onOpenChange}: { open: boolean; onOpenChange: (open: boolean) => void }) => {
-    const [form, setForm] = useState({name: "", username: "", email: "", password: "", steam_id: ""});
+    const [form, setForm] = useState({name: "", username: "", password: "", steam_id: ""});
     const [permissions, setPermissions] = useState<Permission[]>(DEFAULT_PERMISSIONS);
     const create = useCreateUser();
     const submit = () => {
         const identities: Partial<Record<AuthSource, string>> = {};
         if (form.username) identities.LOCAL_USERNAME = form.username;
-        if (form.email) identities.LOCAL_EMAIL = form.email;
         if (form.steam_id) identities.STEAM = form.steam_id;
         create.mutate({
             name: form.name || null,
@@ -100,9 +99,8 @@ const CreateUserDialog = ({open, onOpenChange}: { open: boolean; onOpenChange: (
             <Stack gap="3">
                 {field("name", "Display name")}
                 {field("username", "Username", "Sign-in with username + password")}
-                {field("email", "Email", "Optional alternative to the username")}
                 {field("password", "Password",
-                    form.password ? <PasswordRules password={form.password}/> : "Required for username/email sign-in",
+                    form.password ? <PasswordRules password={form.password}/> : "Required for username sign-in",
                     "password")}
                 {field("steam_id", "SteamID64", "17 digits; allows signing in with Steam")}
                 <Text fontWeight="semibold" mt="2">Permissions</Text>
@@ -112,20 +110,24 @@ const CreateUserDialog = ({open, onOpenChange}: { open: boolean; onOpenChange: (
     );
 };
 
+// Long TODO: email disabled for now
 const AdminIdentityRow = ({user, provider}: { user: AdminUser; provider: AuthSource }) => {
     const stored = user.identities.find(identity => identity.provider === provider)?.key ?? "";
     const [value, setValue] = useState(stored);
     const save = useSaveUserIdentity(user.id);
+    const removeOnly = provider === "LOCAL_EMAIL";
     return (
         <HStack>
             <Badge w="16" justifyContent="center">{providerLabels[provider]}</Badge>
-            <Input size="sm" value={value} placeholder={provider === "STEAM" ? "SteamID64" : ""}
+            <Input size="sm" value={value} placeholder={provider === "STEAM" ? "SteamID64" : ""} readOnly={removeOnly}
                    onChange={event => setValue(event.target.value)}/>
-            <Button size="sm" variant="outline" disabled={!value.trim() || value === stored}
-                    loading={save.isPending && save.variables.key !== ""}
-                    onClick={() => save.mutate({provider, key: value}, {onSuccess: () => notifySuccess("Sign-in method saved")})}>
-                Save
-            </Button>
+            {!removeOnly && (
+                <Button size="sm" variant="outline" disabled={!value.trim() || value === stored}
+                        loading={save.isPending && save.variables.key !== ""}
+                        onClick={() => save.mutate({provider, key: value}, {onSuccess: () => notifySuccess("Sign-in method saved")})}>
+                    Save
+                </Button>
+            )}
             {stored && (
                 <Button size="sm" variant="ghost" colorPalette="red" loading={save.isPending && save.variables.key === ""}
                         onClick={() => save.mutate({provider, key: ""}, {onSuccess: () => notifySuccess("Sign-in method removed")})}>
@@ -176,7 +178,9 @@ const EditUserDialog = ({user, onClose}: { user: AdminUser; onClose: () => void 
                         stores the name, status and permissions.
                     </Text>
                 </Stack>
-                {(["LOCAL_USERNAME", "LOCAL_EMAIL", "STEAM"] as AuthSource[]).map(provider => (
+                {(["LOCAL_USERNAME", "LOCAL_EMAIL", "STEAM"] as AuthSource[])
+                    .filter(provider => provider !== "LOCAL_EMAIL" || user.identities.some(i => i.provider === provider))
+                    .map(provider => (
                     <AdminIdentityRow key={`${provider}-${user.identities.find(i => i.provider === provider)?.key ?? ""}`}
                                       user={user} provider={provider}/>
                 ))}

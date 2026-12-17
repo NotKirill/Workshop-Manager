@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.user;
 
 import notkirill.workshopmanager.content.usage.ContentQuotaService;
+import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthSource;
@@ -119,5 +120,16 @@ class UserAccountServiceTest {
         User steamOnly = new User(null, "name", new PermissionEnum[0]);
 
         assertThatCode(() -> service.requirePassword(steamOnly, null)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void noNewEmailSignIns() {
+        assertThatThrownBy(() -> service.create("someone", "Passw0rd!", Map.of(AuthSource.LOCAL_EMAIL, "a@example.org"),
+                                                PermissionEnum.DEFAULT_USER))
+                .isInstanceOfSatisfying(BadRequestException.class,
+                                        e -> assertThat(e.getCode()).isEqualTo("EMAIL_SIGN_IN_DISABLED"));
+        when(userService.require(USER)).thenReturn(new User("hash", "name", new PermissionEnum[0]));
+        assertThatThrownBy(() -> service.setIdentity(USER, AuthSource.LOCAL_EMAIL, "a@example.org"))
+                .isInstanceOf(BadRequestException.class);
     }
 }
