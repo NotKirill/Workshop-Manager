@@ -2,7 +2,7 @@ name: workshop-manager
 
 services:
   postgres:
-    image: postgres:17.10
+    image: postgres:17.12
     restart: unless-stopped
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -17,7 +17,7 @@ services:
       retries: 5
       start_period: 10s
   redis:
-    image: redis:8.8.0
+    image: redis:8.8.5
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -31,7 +31,7 @@ services:
       retries: 5
       start_period: 10s
   seaweedfs:
-    image: chrislusf/seaweedfs:4.48
+    image: chrislusf/seaweedfs:4.56
     restart: unless-stopped
     command: server -dir=/data -s3 -s3.port=8333
     volumes:
@@ -148,7 +148,7 @@ services:
       retries: 3
       start_period: 10s
   grafana:
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.3.2
     restart: unless-stopped
     network_mode: host
     depends_on:
@@ -178,7 +178,7 @@ services:
       retries: 3
       start_period: 30s
   nginx:
-    image: nginx:1.31.6-alpine
+    image: nginx:1.31.10-alpine
     restart: unless-stopped
     network_mode: host
     volumes:
