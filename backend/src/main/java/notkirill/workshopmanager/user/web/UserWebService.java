@@ -71,7 +71,7 @@ public class UserWebService {
         if (provider == AuthSource.STEAM) {
             throw new BadRequestException("STEAM_LINK_REQUIRED", "Steam accounts are linked through Steam sign-in");
         }
-        accountService.setIdentity(principal.getUserId(), provider, key);
+        accountService.setOwnIdentity(principal.getUserId(), provider, key);
         return getCurrentUser(principal);
     }
 

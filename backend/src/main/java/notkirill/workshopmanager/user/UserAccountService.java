@@ -11,6 +11,7 @@ import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthSource;
 import notkirill.workshopmanager.security.auth.AuthValidator;
 import notkirill.workshopmanager.security.auth.refresh.RefreshTokenService;
+import notkirill.workshopmanager.security.auth.registration.ReservedUsernames;
 import notkirill.workshopmanager.user.permission.PermissionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -181,6 +182,20 @@ public class UserAccountService {
         user.setPasswordHash(encodePassword(newPassword));
         userService.save(user);
         securityCache.evict(user.getId());
+    }
+
+    @Transactional
+    public UserIdentity setOwnIdentity(long userId, AuthSource provider, String rawKey) {
+        if (provider == AuthSource.LOCAL_USERNAME) {
+            String username = normalizer.normalizeUsername(rawKey);
+            boolean current = userService.findIdentity(userId, provider)
+                    .map(identity -> identity.getProviderKey().equals(username))
+                    .orElse(false);
+            if (!current && ReservedUsernames.isReserved(username)) {
+                throw new ConflictException("IDENTITY_TAKEN", "This username is already used by another account");
+            }
+        }
+        return setIdentity(userId, provider, rawKey);
     }
 
     @Transactional

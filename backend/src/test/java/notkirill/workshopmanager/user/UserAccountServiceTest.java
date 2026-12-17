@@ -2,6 +2,7 @@ package notkirill.workshopmanager.user;
 
 import notkirill.workshopmanager.content.usage.ContentQuotaService;
 import notkirill.workshopmanager.exception.BadRequestException;
+import notkirill.workshopmanager.exception.ConflictException;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthSource;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,5 +133,27 @@ class UserAccountServiceTest {
         when(userService.require(USER)).thenReturn(new User("hash", "name", new PermissionEnum[0]));
         assertThatThrownBy(() -> service.setIdentity(USER, AuthSource.LOCAL_EMAIL, "a@example.org"))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void usersCannotRenameThemselvesToAReservedUsername() {
+        when(userService.findIdentity(USER, AuthSource.LOCAL_USERNAME)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.setOwnIdentity(USER, AuthSource.LOCAL_USERNAME, " Admin "))
+                .isInstanceOfSatisfying(ConflictException.class,
+                                        e -> assertThat(e.getCode()).isEqualTo("IDENTITY_TAKEN"));
+        verify(userService, never()).saveIdentity(any());
+    }
+
+    @Test
+    void administratorsMaySetAReservedUsername() {
+        when(userService.require(USER)).thenReturn(new User("hash", "name", new PermissionEnum[0]));
+        when(userService.findIdentity(AuthSource.LOCAL_USERNAME, "admin")).thenReturn(Optional.empty());
+        when(userService.findIdentity(USER, AuthSource.LOCAL_USERNAME)).thenReturn(Optional.empty());
+        when(userService.saveIdentity(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserIdentity saved = service.setIdentity(USER, AuthSource.LOCAL_USERNAME, "admin");
+
+        assertThat(saved.getProviderKey()).isEqualTo("admin");
     }
 }
