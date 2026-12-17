@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -60,6 +61,7 @@ public class RefreshTokenService {
         return new NewRefreshTokenDto(tokenEntity, token);
     }
 
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public void validateToken(RefreshToken tokenEntity) {
         boolean expired = tokenEntity.getExpiresAt().isBefore(OffsetDateTime.now(clock));
         boolean revoked = tokenEntity.getRevokedAt() != null;
@@ -79,43 +81,44 @@ public class RefreshTokenService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public NewRefreshTokenDto rotateToken(RefreshToken tokenEntity, ClientInfo clientInfo) {
         validateToken(tokenEntity);
+        if (repository.revokeIfActive(tokenEntity.getId(), OffsetDateTime.now(clock)) == 0) {
+            revokeAllByFamilyId(tokenEntity.getFamilyId());
+            throw new UnauthorizedException("REFRESH_TOKEN_REUSED", "Refresh token has reused.");
+        }
         NewRefreshTokenDto newTokenData = create(tokenEntity.getUserId(), tokenEntity.getFamilyId(), clientInfo);
-
-        tokenEntity.setRevokedAt(OffsetDateTime.now(clock));
-        tokenEntity.setReplacedBy(newTokenData.tokenEntity().getId());
-        repository.save(tokenEntity);
-
+        repository.setReplacedBy(tokenEntity.getId(), newTokenData.tokenEntity().getId());
         return newTokenData;
     }
 
-    public void revokeToken(RefreshToken tokenEntity) {
-        tokenEntity.setRevokedAt(OffsetDateTime.now(clock));
-        repository.save(tokenEntity);
-    }
-
+    @Transactional
     public void revokeAllByUserId(long userId) {
-        repository.findByUserId(userId).forEach(this::revokeToken);
+        repository.revokeOfUser(userId, OffsetDateTime.now(clock));
     }
 
+    @Transactional
     public void revokeOtherSessions(long userId, String currentToken) {
-        UUID keptFamilyId = currentToken == null ? null : repository.findByTokenHash(getTokenHash(currentToken))
+        Optional<UUID> keptFamilyId = Optional.ofNullable(currentToken)
+                .flatMap(token -> repository.findByTokenHash(getTokenHash(token)))
                 .filter(token -> token.getUserId() == userId)
-                .map(RefreshToken::getFamilyId)
-                .orElse(null);
-        repository.findByUserId(userId).stream()
-                .filter(token -> token.getRevokedAt() == null && !token.getFamilyId().equals(keptFamilyId))
-                .forEach(this::revokeToken);
+                .map(RefreshToken::getFamilyId);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        if (keptFamilyId.isPresent()) {
+            repository.revokeOfUserExceptFamily(userId, keptFamilyId.get(), now);
+        } else {
+            repository.revokeOfUser(userId, now);
+        }
     }
 
     public void deleteAllByUserId(long userId) {
         repository.deleteByUserId(userId);
     }
 
+    @Transactional
     public void revokeAllByFamilyId(UUID familyId) {
-        repository.findByFamilyId(familyId).forEach(this::revokeToken);
+        repository.revokeFamily(familyId, OffsetDateTime.now(clock));
     }
 
     private String generateToken() {
