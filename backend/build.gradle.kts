@@ -2,7 +2,7 @@ import com.github.gradle.node.npm.task.NpmTask
 
 plugins {
     java
-    id("org.springframework.boot") version "4.1.1"
+    id("org.springframework.boot") version "4.1.3"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.github.node-gradle.node") version "7.1.0"
     antlr
@@ -63,13 +63,6 @@ dependencies {
 // FIX: The ANTLR plugin puts the whole ANTLR tool on the runtime classpath
 configurations.api {
     setExtendsFrom(extendsFrom.filterNot { it.name == "antlr" })
-}
-
-dependencyManagement {
-    dependencies {
-        // CVE-2026-54515 jjwt-jackson fix
-        dependency("com.fasterxml.jackson.core:jackson-databind:2.21.5")
-    }
 }
 
 tasks.withType<Test> {
