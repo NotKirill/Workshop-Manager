@@ -15,16 +15,7 @@
         html { background: #FFFFFF; color-scheme: light; }
         html.dark { background: #09090B; color-scheme: dark; }
     </style>
-    <script>
-        try {
-            const saved = localStorage.getItem("theme") || "system";
-            const dark = saved === "dark"
-                || (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-            document.documentElement.classList.add(dark ? "dark" : "light");
-        } catch {
-            // no storage: the app decides once it renders
-        }
-    </script>
+    <script src="/theme-init.js"></script>
 </head>
 <body>
 <div id="root"></div>
