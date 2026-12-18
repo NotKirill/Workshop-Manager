@@ -52,6 +52,10 @@ public class RefreshToken {
     @Column(name = "replaced_by", nullable = true)
     private UUID replacedBy = null;
 
+    @Nullable
+    @Column(name = "authenticated_at", nullable = true)
+    private OffsetDateTime authenticatedAt;
+
     // Long TODO maybe integrate?
     @Embedded
     private ClientInfo clientInfo;
@@ -60,12 +64,18 @@ public class RefreshToken {
         // Required by JPA
     }
 
-    public RefreshToken(long userId, UUID familyId, String tokenHash, OffsetDateTime expiresAt, ClientInfo clientInfo) {
+    public RefreshToken(long userId, UUID familyId, String tokenHash, OffsetDateTime expiresAt,
+                        @Nullable OffsetDateTime authenticatedAt, ClientInfo clientInfo) {
         this.userId = userId;
         this.familyId = familyId;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
+        this.authenticatedAt = authenticatedAt;
         this.clientInfo = clientInfo;
+    }
+
+    public @Nullable OffsetDateTime getAuthenticatedAt() {
+        return authenticatedAt;
     }
 
     public UUID getId() {
@@ -145,6 +155,7 @@ public class RefreshToken {
                 ", createdAt=" + createdAt +
                 ", revokedAt=" + revokedAt +
                 ", replacedBy=" + replacedBy +
+                ", authenticatedAt=" + authenticatedAt +
                 ", clientInfo=" + clientInfo +
                 '}';
     }

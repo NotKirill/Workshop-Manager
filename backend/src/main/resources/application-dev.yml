@@ -80,6 +80,7 @@ application:
     jwt:
       secret-key: mBAEd2D1Ce1d6nwGMepFnhOIpJwxQPJskBhcwIcAyW2
       expiration-seconds: 300
+      recent-sign-in: 10m
     refresh-token:
       expiration-seconds: 604800
       cleaning-job:

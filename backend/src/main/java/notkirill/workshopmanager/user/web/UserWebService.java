@@ -6,6 +6,7 @@ import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
 import notkirill.workshopmanager.security.UserPrincipal;
 import notkirill.workshopmanager.security.auth.AuthSource;
+import notkirill.workshopmanager.security.auth.RecentSignIn;
 import notkirill.workshopmanager.security.auth.provider.steam.ApprovedSteamLinkPayload;
 import notkirill.workshopmanager.security.auth.provider.steam.SteamOpenIdService;
 import notkirill.workshopmanager.user.User;
@@ -23,17 +24,20 @@ public class UserWebService {
     private final OneTimeTokenService oneTimeTokenService;
     private final SteamOpenIdService steamOpenIdService;
     private final UserDeletionService deletionService;
+    private final RecentSignIn recentSignIn;
 
     @Autowired
     public UserWebService(UserService userService, UserAccountService accountService,
                           PersonalItemService personalItemService, OneTimeTokenService oneTimeTokenService,
-                          SteamOpenIdService steamOpenIdService, UserDeletionService deletionService) {
+                          SteamOpenIdService steamOpenIdService, UserDeletionService deletionService,
+                          RecentSignIn recentSignIn) {
         this.userService = userService;
         this.accountService = accountService;
         this.personalItemService = personalItemService;
         this.oneTimeTokenService = oneTimeTokenService;
         this.steamOpenIdService = steamOpenIdService;
         this.deletionService = deletionService;
+        this.recentSignIn = recentSignIn;
     }
 
     public ProfileResponse getCurrentUser(UserPrincipal principal) {
@@ -52,6 +56,9 @@ public class UserWebService {
     }
 
     public void deleteAccount(UserPrincipal principal, String password) {
+        if (userService.require(principal.getUserId()).getPasswordHash() == null) {
+            recentSignIn.require();
+        }
         deletionService.deleteOwn(principal.getUserId(), password);
     }
 
@@ -61,6 +68,9 @@ public class UserWebService {
     }
 
     public void changePassword(UserPrincipal principal, ChangePasswordRequest request) {
+        if (userService.require(principal.getUserId()).getPasswordHash() == null) {
+            recentSignIn.require();
+        }
         accountService.changeOwnPassword(
                 principal.getUserId(), request.currentPassword(), request.newPassword(),
                 request.refreshToken()
@@ -71,11 +81,13 @@ public class UserWebService {
         if (provider == AuthSource.STEAM) {
             throw new BadRequestException("STEAM_LINK_REQUIRED", "Steam accounts are linked through Steam sign-in");
         }
+        recentSignIn.require();
         accountService.setOwnIdentity(principal.getUserId(), provider, key);
         return getCurrentUser(principal);
     }
 
     public String createSteamLinkUrl(UserPrincipal principal) {
+        recentSignIn.require();
         return steamOpenIdService.constructLinkRedirect(principal.getUserId());
     }
 
@@ -89,6 +101,7 @@ public class UserWebService {
     }
 
     public ProfileResponse removeIdentity(UserPrincipal principal, AuthSource provider) {
+        recentSignIn.require();
         accountService.removeIdentity(principal.getUserId(), provider);
         return getCurrentUser(principal);
     }

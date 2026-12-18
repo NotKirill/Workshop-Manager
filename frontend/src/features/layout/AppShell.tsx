@@ -6,6 +6,7 @@ import {useMe} from "@/features/auth/queries.ts";
 import {useLogout} from "@/features/auth/mutations.ts";
 import type {ReactNode} from "react";
 import {usePermissions} from "@/features/auth/queries.ts";
+import {ReauthenticationDialog} from "@/features/auth/components/ReauthenticationDialog.tsx";
 
 const NavItem = ({to, icon, label}: { to: string; icon: ReactNode; label: string }) => {
     const isActive = useMatch({path: to, end: false}) !== null;
@@ -84,6 +85,7 @@ export const AppShell = () => {
             </Box>
             <Box as="main" flex="1">
                 <Outlet/>
+                <ReauthenticationDialog/>
             </Box>
         </Flex>
     );

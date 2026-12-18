@@ -3,6 +3,7 @@ import tokenStorage from "@/app/tokenStorage.ts";
 import type {AuthResponse} from "@/features/auth/types.ts";
 import authApi from "@/features/auth/api.ts";
 import authService from "@/features/auth/service.ts";
+import {getErrorCode, REAUTHENTICATION_REQUIRED} from "@/lib/errors.ts";
 
 interface CustomRequestConfig extends InternalAxiosRequestConfig {
     _retry?: boolean;
@@ -94,6 +95,10 @@ privateApi.interceptors.response.use(
                 throw error;
                 // console.error('Failed to refresh token');
             }
+        }
+
+        if (error.response?.status === 403 && getErrorCode(error) === REAUTHENTICATION_REQUIRED) {
+            authService.requestReauthentication();
         }
 
         throw error;

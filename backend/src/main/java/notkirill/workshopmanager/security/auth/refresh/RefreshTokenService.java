@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.security.auth.refresh;
 
+import jakarta.annotation.Nullable;
 import notkirill.workshopmanager.common.Hashes;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,16 +46,17 @@ public class RefreshTokenService {
 
     @Transactional
     public NewRefreshTokenDto create(Long userId, ClientInfo clientInfo) {
-        return create(userId, UUID.randomUUID(), clientInfo);
+        return create(userId, UUID.randomUUID(), OffsetDateTime.now(clock), clientInfo);
     }
 
-    private NewRefreshTokenDto create(Long userId, UUID familyId, ClientInfo clientInfo) {
+    private NewRefreshTokenDto create(Long userId, UUID familyId, @Nullable OffsetDateTime authenticatedAt,
+                                      ClientInfo clientInfo) {
         String token = generateToken();
         String tokenHash = getTokenHash(token);
 
         RefreshToken tokenEntity = new RefreshToken(
                 userId, familyId, tokenHash,
-                OffsetDateTime.now(clock).plusSeconds(properties.expirationSeconds()), clientInfo
+                OffsetDateTime.now(clock).plusSeconds(properties.expirationSeconds()), authenticatedAt, clientInfo
         );
         repository.save(tokenEntity);
 
@@ -88,7 +90,8 @@ public class RefreshTokenService {
             revokeAllByFamilyId(tokenEntity.getFamilyId());
             throw new UnauthorizedException("REFRESH_TOKEN_REUSED", "Refresh token has reused.");
         }
-        NewRefreshTokenDto newTokenData = create(tokenEntity.getUserId(), tokenEntity.getFamilyId(), clientInfo);
+        NewRefreshTokenDto newTokenData = create(
+                tokenEntity.getUserId(), tokenEntity.getFamilyId(), tokenEntity.getAuthenticatedAt(), clientInfo);
         repository.setReplacedBy(tokenEntity.getId(), newTokenData.tokenEntity().getId());
         return newTokenData;
     }

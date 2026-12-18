@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: "029"
+      author: NotKirill
+      changes:
+        # NULL for tokens issued before this column
+        - addColumn:
+            tableName: refresh_tokens
+            columns:
+              - column:
+                  name: authenticated_at
+                  type: TIMESTAMPTZ
+                  constraints:
+                    nullable: true

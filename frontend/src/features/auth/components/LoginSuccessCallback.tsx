@@ -1,5 +1,5 @@
 import {useEffect, useRef} from "react";
-import {useNavigate, useSearchParams} from "react-router";
+import {useLocation, useNavigate, useSearchParams} from "react-router";
 import {useLoginSuccess} from "@/features/auth/mutations.ts";
 import {getErrorCode} from "@/lib/errors.ts";
 import steamOpenIdService from "@/features/auth/providers/steam/service.ts";
@@ -7,6 +7,7 @@ import {PageSpinner} from "@/features/shared/PageSpinner.tsx";
 
 function LoginSuccessCallback() {
     const navigate = useNavigate();
+    const location = useLocation();
     const [searchParams] = useSearchParams();
     const {mutate: loginSuccess} = useLoginSuccess();
     const consumed = useRef(false);
@@ -25,6 +26,7 @@ function LoginSuccessCallback() {
             return;
         }
         consumed.current = true;
+        void navigate(location.pathname, {replace: true, state: {from: steamOpenIdService.consumeReturnPath()}});
         loginSuccess({ott: token}, {
             onError: error => {
                 const code = getErrorCode(error);
@@ -34,7 +36,7 @@ function LoginSuccessCallback() {
                 void navigate(`/login?error=${reason}`, {replace: true});
             },
         });
-    }, [navigate, searchParams, loginSuccess]);
+    }, [navigate, searchParams, loginSuccess, location.pathname]);
 
     return <PageSpinner text="Signing you in…"/>;
 }

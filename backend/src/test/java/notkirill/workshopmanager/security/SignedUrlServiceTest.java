@@ -11,7 +11,7 @@ import java.time.ZoneOffset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SignedUrlServiceTest {
-    private static final JwtProperties JWT = new JwtProperties("mBAEd2D1Ce1d6nwGMepFnhOIpJwxQPJskBhcwIcAyW2", 300);
+    private static final JwtProperties JWT = new JwtProperties("mBAEd2D1Ce1d6nwGMepFnhOIpJwxQPJskBhcwIcAyW2", 300, null);
 
     @Test
     void acceptsValidSignatureOnlyForSameResource() {

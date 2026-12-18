@@ -1,15 +1,14 @@
 package notkirill.workshopmanager.security.auth.jwt;
 
 import io.jsonwebtoken.JwtException;
-import notkirill.workshopmanager.security.AccountStatus;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import notkirill.workshopmanager.security.AccountStatus;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -36,7 +35,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return path.startsWith("/api/auth") || path.startsWith("/api/public") || !path.startsWith("/api");
     }
 
-    // Changed: AccountStatus.isActive, so accounts waiting for approval are refused too
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
@@ -54,11 +52,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (payload.sub() != null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(payload.sub());
                 if (jwtService.isTokenValid(payload, userDetails) && AccountStatus.isActive(userDetails)) {
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
+                    JwtAuthentication authToken = new JwtAuthentication(userDetails, payload.authTime());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }

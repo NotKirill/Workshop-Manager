@@ -1,6 +1,8 @@
 import axios from "axios";
 import type {ApiError} from "@/lib/apiTypes.ts";
 
+export const REAUTHENTICATION_REQUIRED = "REAUTHENTICATION_REQUIRED";
+
 // Long TODO: remove hardcoded concrete meanings, like 'Steam' for generic codes
 const CODE_MESSAGES: Record<string, string> = {
     // Authentication and accounts
@@ -21,6 +23,7 @@ const CODE_MESSAGES: Record<string, string> = {
     STEAM_LINK_FOREIGN: "This Steam link was started by another user",
     SELF_LOCKOUT: "You cannot lock yourself out",
     USER_NOT_PENDING: "This account is not waiting for approval",
+    REAUTHENTICATION_REQUIRED: "Sign in again to change this",
     SELF_DELETE: "You cannot delete your own account",
     SELF_DELETE_ADMIN: "Administrators are deleted by another administrator",
     INVALID_EMAIL: "Enter a valid email address (3-254 characters)",

@@ -48,14 +48,24 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void rotationLinksTheOldTokenToTheNewOne() {
+    void aNewSessionRecordsItsSignInTime() {
+        NewRefreshTokenDto created = service.create(USER, clientInfo);
+
+        assertThat(created.tokenEntity().getAuthenticatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void rotationLinksTheOldTokenToTheNewOneAndKeepsTheSignInTime() {
         UUID id = UUID.randomUUID();
         UUID family = UUID.randomUUID();
+        RefreshToken old = activeToken(id, family);
+        when(old.getAuthenticatedAt()).thenReturn(NOW.minusDays(2));
         when(repository.revokeIfActive(id, NOW)).thenReturn(1);
 
-        NewRefreshTokenDto created = service.rotateToken(activeToken(id, family), clientInfo);
+        NewRefreshTokenDto created = service.rotateToken(old, clientInfo);
 
         assertThat(created.tokenEntity().getFamilyId()).isEqualTo(family);
+        assertThat(created.tokenEntity().getAuthenticatedAt()).isEqualTo(NOW.minusDays(2));
         verify(repository).setReplacedBy(eq(id), any());
         verify(repository, never()).revokeFamily(any(), any());
     }

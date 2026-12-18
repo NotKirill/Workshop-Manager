@@ -26,6 +26,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Objects;
 
 @Service
@@ -61,6 +63,11 @@ public class AuthService {
         this.userDetailsService = userDetailsService;
         this.accountService = accountService;
         this.meterRegistry = meterRegistry;
+    }
+
+    private static @Nullable Instant authTimeOf(NewRefreshTokenDto tokenData) {
+        OffsetDateTime authenticatedAt = tokenData.tokenEntity().getAuthenticatedAt();
+        return authenticatedAt == null ? null : authenticatedAt.toInstant();
     }
 
     public AuthResponse authenticateByAuthRequest(AuthRequest request, HttpServletRequest servletRequest) {
@@ -118,11 +125,11 @@ public class AuthService {
         }
         AccountStatus.requireActive(user);
 
-        String jwt = jwtService.generateToken(user);
         NewRefreshTokenDto newTokenData = refreshTokenService.rotateToken(
                 token,
                 clientInfoService.getClientInfo(servletRequest)
         );
+        String jwt = jwtService.generateToken(user, authTimeOf(newTokenData));
         return new AuthResponse(jwt, newTokenData.token());
     }
 
@@ -140,13 +147,12 @@ public class AuthService {
         return (UserDetails) Objects.requireNonNull(resolvedToken.getPrincipal());
     }
 
-    // Changed: public, registration signs a new active account in with it
     public AuthResponse approveAuthentication(HttpServletRequest servletRequest, UserDetails user) {
-        String jwt = jwtService.generateToken(user);
         NewRefreshTokenDto tokenData = refreshTokenService.create(
                 Long.valueOf(user.getUsername()),
                 clientInfoService.getClientInfo(servletRequest)
         );
+        String jwt = jwtService.generateToken(user, authTimeOf(tokenData));
         return new AuthResponse(jwt, tokenData.token());
     }
 

@@ -1,5 +1,6 @@
 import {useMutation} from "@tanstack/react-query";
 import axios from "axios";
+import {useLocation} from "react-router";
 import authService from "@/features/auth/service.ts";
 import type {
     AuthRequest,
@@ -52,15 +53,18 @@ export const useLoginSuccess = () =>
         onError: clearOnUnauthorized,
     });
 
-export const useSteamLogin = () =>
-    useMutation({
+export const useSteamLogin = () => {
+    const location = useLocation();
+    const from = (location.state as { from?: unknown } | null)?.from;
+    return useMutation({
         mutationFn: () => authApi.loginBySteam(),
 
         onSuccess: (data) => {
-            steamOpenIdService.saveLoginState(data.state);
+            steamOpenIdService.saveLoginState(data.state, typeof from === "string" ? from : null);
             steamOpenIdService.redirectToSteamLogin(data.url);
         },
     });
+};
 
 export const useRefresh = () =>
     useMutation({

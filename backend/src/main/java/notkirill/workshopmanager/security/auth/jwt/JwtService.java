@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,8 @@ import java.util.Date;
 
 @Service
 public class JwtService {
+    private static final String AUTH_TIME = "auth_time";
+
     private final JwtProperties jwtProperties;
 
     @Autowired
@@ -22,22 +25,25 @@ public class JwtService {
         this.jwtProperties = jwtProperties;
     }
 
-    public String generateToken(UserDetails userDetails) {
+    public String generateToken(UserDetails userDetails, @Nullable Instant authTime) {
         JwtPayload payload = new JwtPayload(
                 userDetails.getUsername(),
                 new Date(),
-                Date.from(Instant.now().plus(jwtProperties.expirationSeconds(), ChronoUnit.SECONDS))
+                Date.from(Instant.now().plus(jwtProperties.expirationSeconds(), ChronoUnit.SECONDS)),
+                authTime
         );
         return buildToken(payload);
     }
 
     public JwtPayload extractPayload(String token) {
         Claims claims = extractAllClaims(token);
+        Long authTime = claims.get(AUTH_TIME, Long.class);
 
         return new JwtPayload(
                 claims.getSubject(),
                 claims.getIssuedAt(),
-                claims.getExpiration()
+                claims.getExpiration(),
+                authTime == null ? null : Instant.ofEpochSecond(authTime)
         );
     }
 
@@ -51,6 +57,7 @@ public class JwtService {
                 .subject(payload.sub())
                 .issuedAt(payload.iat())
                 .expiration(payload.exp())
+                .claim(AUTH_TIME, payload.authTime() == null ? null : payload.authTime().getEpochSecond())
                 .signWith(getSigningKey())
                 .compact();
     }

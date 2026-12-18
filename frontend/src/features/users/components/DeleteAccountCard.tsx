@@ -5,7 +5,7 @@ import {useDeleteAccount} from "@/features/users/mutations.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
 import {Field} from "@/features/shared/Field.tsx";
-import {getErrorMessage} from "@/lib/errors.ts";
+import {getErrorCode, getErrorMessage, REAUTHENTICATION_REQUIRED} from "@/lib/errors.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 
 // Steam-only accounts have no password
@@ -43,6 +43,11 @@ export const DeleteAccountCard = ({hasPassword}: { hasPassword: boolean }) => {
                                onSuccess: () => {
                                    notifySuccess("Account deleted");
                                    void navigate("/login", {replace: true});
+                               },
+                               onError: error => {
+                                   if (getErrorCode(error) === REAUTHENTICATION_REQUIRED) {
+                                       openDialog(false);
+                                   }
                                },
                            })}>
                 <Stack gap="3">
