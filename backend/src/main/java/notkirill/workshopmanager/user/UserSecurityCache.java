@@ -6,7 +6,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.transaction.TransactionAwareCacheDecorator;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Objects;
 
@@ -22,12 +25,25 @@ public class UserSecurityCache {
         this.cache = Objects.requireNonNull(cacheManager.getCache(NAME));
     }
 
+    private static void evictNow(Cache target, long userId) {
+        try {
+            target.evict(userId);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "User {} not evicted from the security cache, it expires within the cache TTL: {}", userId,
+                    e.getMessage()
+            );
+        }
+    }
+
     public UserSecurityDto get(long userId) {
         try {
             return cache.get(userId, UserSecurityDto.class);
         } catch (RuntimeException e) {
-            log.warn("User security cache unavailable, reading user {} from the database: {}", userId,
-                    e.getMessage());
+            log.warn(
+                    "User security cache unavailable, reading user {} from the database: {}", userId,
+                    e.getMessage()
+            );
             return null;
         }
     }
@@ -41,6 +57,16 @@ public class UserSecurityCache {
     }
 
     public void evict(long userId) {
-        cache.evict(userId);
+        Cache target = cache instanceof TransactionAwareCacheDecorator decorator ? decorator.getTargetCache() : cache;
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            evictNow(target, userId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                evictNow(target, userId);
+            }
+        });
     }
 }
