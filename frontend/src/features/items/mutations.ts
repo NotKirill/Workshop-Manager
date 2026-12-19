@@ -1,4 +1,4 @@
-import {useMutation} from "@tanstack/react-query";
+import {type InfiniteData, useMutation} from "@tanstack/react-query";
 import queryClient from "@/app/queryClient.ts";
 import {organizersQueryKey} from "@/features/organization/queries.ts";
 import type {OrganizerKind} from "@/features/organization/types.ts";
@@ -6,7 +6,14 @@ import {gamesQueryKey} from "@/features/games/queries.ts";
 import itemsApi from "@/features/items/api.ts";
 import {itemQueryKey, itemsQueryKey} from "@/features/items/queries.ts";
 import {uploadResumable} from "@/features/items/content/resumableUpload.ts";
-import type {ItemDetail, LocalItemRequest, RelationType, UpdateItemRequest} from "@/features/items/types.ts";
+import type {
+    ItemDetail,
+    ItemPage,
+    ItemSummary,
+    LocalItemRequest,
+    RelationType,
+    UpdateItemRequest
+} from "@/features/items/types.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
 import {myStorageQueryKey} from "@/features/users/queries.ts";
 import {notifyError} from "@/lib/notify.ts";
@@ -14,6 +21,16 @@ import {notifyError} from "@/lib/notify.ts";
 const invalidateItem = (id: number) => void queryClient.invalidateQueries({queryKey: itemQueryKey(id)});
 
 const invalidateItemLists = () => void queryClient.invalidateQueries({queryKey: itemsQueryKey});
+
+const patchItemInLists = (id: number, patch: (item: ItemSummary) => ItemSummary) => {
+    const patchPage = (page: ItemPage): ItemPage =>
+        ({...page, items: page.items.map(item => (item.id === id ? patch(item) : item))});
+    queryClient.setQueriesData<InfiniteData<ItemPage> | ItemPage>({queryKey: itemsQueryKey}, data => {
+        if (!data) return data;
+        return "pages" in data ? {...data, pages: data.pages.map(patchPage)} : patchPage(data);
+    });
+    void queryClient.invalidateQueries({queryKey: itemsQueryKey, refetchType: "none"});
+};
 
 const invalidateItemAndLists = (id: number) => {
     invalidateItem(id);
@@ -58,7 +75,10 @@ export const useUnregisterItem = (id: number) =>
 export const useRateItem = (id: number) =>
     useMutation({
         mutationFn: (score: number | null) => score === null ? itemsApi.clearRating(id) : itemsApi.rate(id, score),
-        onSuccess: () => invalidateItemAndLists(id),
+        onSuccess: (_, score) => {
+            invalidateItem(id);
+            patchItemInLists(id, item => ({...item, rating: score}));
+        },
         onError: error => notifyError(error),
     });
 
@@ -67,7 +87,7 @@ export const useSetItemOrganizers = (id: number, kind: OrganizerKind) =>
         mutationFn: (ids: number[]) => kind === "tags" ? itemsApi.setTags(id, ids) : itemsApi.setGroups(id, ids),
         onSuccess: refs => {
             queryClient.setQueryData<ItemDetail>(itemQueryKey(id), item => item && {...item, [kind]: refs});
-            invalidateItemLists();
+            patchItemInLists(id, item => ({...item, [kind]: refs}));
             void queryClient.invalidateQueries({queryKey: organizersQueryKey(kind)});
         },
         onError: error => notifyError(error),
