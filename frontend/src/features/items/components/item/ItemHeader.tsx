@@ -1,5 +1,20 @@
-import {Avatar, Badge, Box, Button, Card, Center, Flex, Heading, HStack, Image, Text} from "@chakra-ui/react";
-import {FiArchive, FiEdit2, FiExternalLink, FiRefreshCw, FiTrash2} from "react-icons/fi";
+import {
+    Avatar,
+    Badge,
+    Box,
+    Button,
+    Card,
+    Center,
+    Flex,
+    Heading,
+    HStack,
+    IconButton,
+    Image,
+    Menu,
+    Portal,
+    Text,
+} from "@chakra-ui/react";
+import {FiArchive, FiEdit2, FiExternalLink, FiMoreHorizontal, FiRefreshCw, FiTrash2} from "react-icons/fi";
 import {useRefreshItem} from "@/features/items/mutations.ts";
 import {formatBytes, formatRelative, modspaceLabels} from "@/lib/format.ts";
 import {itemUrl} from "@/features/items/modspaceReferences.ts";
@@ -20,15 +35,18 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
     const isLocal = item.modspace === "LOCAL";
     const sourceUrl = itemUrl(item.modspace, item.original_id);
     const backupCount = item.content.summary.revisions.length;
+    const mayRefresh = !isLocal && can("ITEMS_REGISTER");
+    const mayRemove = can("ITEMS_WRITE");
     const preview = item.media.find(media => media.purpose === MEDIA_PURPOSES.PREVIEW && !media.hidden
         && !media.shadowed && media.type === "FILE");
 
     return (
         <Card.Root overflow="hidden">
             <Flex direction={{base: "column", md: "row"}}>
-                <Box w={{base: "full", md: "320px"}} flexShrink={0} bg="bg.muted" minH="200px">
+                <Box w={{base: "full", md: "320px"}} h={{base: "180px", md: "auto"}} minH={{md: "200px"}}
+                     flexShrink={0} bg="bg.muted">
                     {preview?.url ? (
-                        <Image src={preview.url} alt="" w="full" h="full" minH="200px" objectFit="cover"/>
+                        <Image src={preview.url} alt="" w="full" h="full" objectFit="cover"/>
                     ) : (
                         <Center h="full" color="fg.subtle"><FiArchive size={64}/></Center>
                     )}
@@ -81,17 +99,36 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
                                 </a>
                             </Button>
                         )}
-                        {!isLocal && can("ITEMS_REGISTER") && (
-                            <Button size="sm" variant="outline" loading={refresh.isPending}
-                                    onClick={() => refresh.mutate(undefined, {onSuccess: () => notifySuccess("Metadata refreshed")})}>
-                                <FiRefreshCw/> Refresh
-                            </Button>
-                        )}
-                        {can("ITEMS_WRITE") && (
-                            <Button size="sm" variant="subtle" colorPalette="red"
-                                    onClick={onRemove}>
-                                <FiTrash2/> Remove
-                            </Button>
+                        {(mayRefresh || mayRemove) && (
+                            <Menu.Root positioning={{placement: "bottom-end"}}>
+                                <Menu.Trigger asChild>
+                                    <IconButton aria-label="More actions" size="sm" variant="ghost"
+                                                loading={refresh.isPending}>
+                                        <FiMoreHorizontal/>
+                                    </IconButton>
+                                </Menu.Trigger>
+                                <Portal>
+                                    <Menu.Positioner>
+                                        <Menu.Content>
+                                            {mayRefresh && (
+                                                <Menu.Item value="refresh" disabled={refresh.isPending}
+                                                           onClick={() => refresh.mutate(undefined, {
+                                                               onSuccess: () => notifySuccess("Metadata refreshed"),
+                                                           })}>
+                                                    <FiRefreshCw/> Refresh metadata
+                                                </Menu.Item>
+                                            )}
+                                            {mayRemove && (
+                                                <Menu.Item value="remove" color="fg.error"
+                                                           _hover={{bg: "bg.error", color: "fg.error"}}
+                                                           onClick={onRemove}>
+                                                    <FiTrash2/> Remove from library
+                                                </Menu.Item>
+                                            )}
+                                        </Menu.Content>
+                                    </Menu.Positioner>
+                                </Portal>
+                            </Menu.Root>
                         )}
                     </HStack>
                 </Card.Body>

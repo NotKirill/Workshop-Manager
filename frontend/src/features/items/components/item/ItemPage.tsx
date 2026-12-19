@@ -3,6 +3,7 @@ import {
     Box,
     Button,
     Card,
+    type CardRootProps,
     Center,
     Container,
     Grid,
@@ -13,7 +14,7 @@ import {
     Tabs,
     Text,
 } from "@chakra-ui/react";
-import {useState} from "react";
+import {type ReactNode, useEffect, useRef, useState} from "react";
 import {Link as RouterLink, useNavigate, useParams} from "react-router";
 import {FiArrowLeft} from "react-icons/fi";
 import {useItem} from "@/features/items/queries.ts";
@@ -33,6 +34,62 @@ import {MediaPanel} from "@/features/items/components/item/MediaPanel.tsx";
 import {ItemHeader} from "@/features/items/components/item/ItemHeader.tsx";
 import {SteamStats} from "@/features/items/components/item/SteamStats.tsx";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
+import type {ItemDetail} from "@/features/items/types.ts";
+
+const COLLAPSED_HEIGHT = 400;
+const COLLAPSE_SLACK = 120;
+
+const CollapsedBlock = ({children}: { children: ReactNode }) => {
+    const outer = useRef<HTMLDivElement>(null);
+    const inner = useRef<HTMLDivElement>(null);
+    const [overflows, setOverflows] = useState<boolean | null>(null);
+    const [expanded, setExpanded] = useState(false);
+
+    useEffect(() => {
+        const element = inner.current;
+        if (!element) return;
+        const observer = new ResizeObserver(() =>
+            setOverflows(element.offsetHeight > COLLAPSED_HEIGHT + COLLAPSE_SLACK));
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
+    const collapsed = overflows === true && !expanded;
+    const maxH = overflows === null ? COLLAPSED_HEIGHT + COLLAPSE_SLACK : collapsed ? COLLAPSED_HEIGHT : undefined;
+    const toggle = () => {
+        if (expanded) outer.current?.scrollIntoView({block: "nearest"});
+        setExpanded(!expanded);
+    };
+    return (
+        <Box ref={outer}>
+            <Box position="relative" maxH={maxH && `${maxH}px`}
+                 overflow={maxH === undefined ? undefined : "hidden"}>
+                <Box ref={inner}>{children}</Box>
+                {collapsed && (
+                    <Box position="absolute" insetX="0" bottom="0" h="24" pointerEvents="none"
+                         bgGradient="to-b" gradientFrom="transparent" gradientTo="bg"/>
+                )}
+            </Box>
+            {overflows && (
+                <Button size="sm" variant="ghost" mt="2" aria-expanded={expanded} onClick={toggle}>
+                    {expanded ? "Show less" : "Show more"}
+                </Button>
+            )}
+        </Box>
+    );
+};
+
+const SteamCard = ({item, ...props}: { item: ItemDetail } & CardRootProps) => (
+    <Card.Root {...props}>
+        <Card.Body>
+            <Heading size="sm" mb="3">Steam Workshop</Heading>
+            <SteamStats item={item}/>
+            <Text fontSize="xs" color="fg.muted" mt="3">
+                Created {formatDate(item.source_time_created)}
+            </Text>
+        </Card.Body>
+    </Card.Root>
+);
 
 export const ItemPage = () => {
     const {id} = useParams();
@@ -80,8 +137,20 @@ export const ItemPage = () => {
                     </Tabs.List>
                     <Tabs.Content value="overview">
                         {/* long content wraps inside its column instead of widening it */}
-                        <Grid templateColumns={{base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 1fr)"}} gap="6">
-                            <Stack gap="6" minW="0">
+                        <Grid templateColumns={{base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 1fr)"}}
+                              gap="6" alignItems="start">
+                            <Stack gap="6" gridColumn={{lg: "2"}} gridRow={{lg: "1"}}
+                                   position={{lg: "sticky"}} top="calc({sizes.header} + {spacing.4})"
+                                   maxH={{lg: "calc(100vh - {sizes.header} - {spacing.8})"}}
+                                   overflowY={{lg: "auto"}}>
+                                <Card.Root>
+                                    <Card.Body><OrganizePanel item={item}/></Card.Body>
+                                </Card.Root>
+                                {item.steam && (
+                                    <SteamCard item={item} hideBelow="lg"/>
+                                )}
+                            </Stack>
+                            <Stack gap="6" minW="0" gridColumn={{lg: "1"}} gridRow={{lg: "1"}}>
                                 {item.personal.user_commentary && (
                                     <Card.Root variant="subtle">
                                         <Card.Body>
@@ -90,33 +159,22 @@ export const ItemPage = () => {
                                         </Card.Body>
                                     </Card.Root>
                                 )}
-                                <Box>
-                                    <HStack mb="2" gap="2">
-                                        <Heading size="md">Description</Heading>
-                                        {item.description_overridden && !isLocal && <Badge size="sm">edited by you</Badge>}
-                                    </HStack>
-                                    <MarkupView text={item.description} format={descriptionFormat(item.modspace)}
-                                                imageHosts={descriptionImageHosts(item.modspace)}/>
-                                </Box>
                                 <Stack gap="4">
                                     <RelationsPanel item={item}/>
                                     <DependenciesPanel item={item}/>
                                 </Stack>
-                            </Stack>
-                            <Stack gap="6">
-                                <Card.Root>
-                                    <Card.Body><OrganizePanel item={item}/></Card.Body>
-                                </Card.Root>
+                                <Box maxW="75ch">
+                                    <HStack mb="2" gap="2">
+                                        <Heading size="md">Description</Heading>
+                                        {item.description_overridden && !isLocal && <Badge size="sm">edited by you</Badge>}
+                                    </HStack>
+                                    <CollapsedBlock>
+                                        <MarkupView text={item.description} format={descriptionFormat(item.modspace)}
+                                                    imageHosts={descriptionImageHosts(item.modspace)}/>
+                                    </CollapsedBlock>
+                                </Box>
                                 {item.steam && (
-                                    <Card.Root>
-                                        <Card.Body>
-                                            <Heading size="sm" mb="3">Steam Workshop</Heading>
-                                            <SteamStats item={item}/>
-                                            <Text fontSize="xs" color="fg.muted" mt="3">
-                                                Created {formatDate(item.source_time_created)}
-                                            </Text>
-                                        </Card.Body>
-                                    </Card.Root>
+                                    <SteamCard item={item} hideFrom="lg"/>
                                 )}
                             </Stack>
                         </Grid>
