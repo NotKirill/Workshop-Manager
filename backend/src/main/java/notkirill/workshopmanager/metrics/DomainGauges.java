@@ -20,14 +20,17 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
+// Long TODO: split if class will grow
 @Component
 public class DomainGauges implements MeterBinder {
     private static final Set<ContentJobStatus> JOB_STATUSES =
             Set.of(ContentJobStatus.PENDING, ContentJobStatus.RUNNING, ContentJobStatus.FAILED);
+    private static final Duration STORAGE_TOTALS_TTL = Duration.ofMinutes(1);
 
     private final ItemInternalService internalService;
     private final ContentJobService contentJobService;
@@ -37,8 +40,8 @@ public class DomainGauges implements MeterBinder {
     private final GameLookupService gameLookupService;
     private final MediaSourceSyncService mediaSourceSyncService;
     private final ThirdPartyRateLimitService rateLimitService;
-    private final ContentUsageService contentUsageService;
-    private final MediaItemService mediaItemService;
+    private final Memo<ContentUsageService.Totals> contentTotals;
+    private final Memo<MediaItemService.StorageTotals> mediaTotals;
     private final List<ThirdPartyApi> apis;
 
     @Autowired
@@ -56,8 +59,8 @@ public class DomainGauges implements MeterBinder {
         this.gameLookupService = gameLookupService;
         this.mediaSourceSyncService = mediaSourceSyncService;
         this.rateLimitService = rateLimitService;
-        this.contentUsageService = contentUsageService;
-        this.mediaItemService = mediaItemService;
+        this.contentTotals = new Memo<>(contentUsageService::totals, STORAGE_TOTALS_TTL);
+        this.mediaTotals = new Memo<>(mediaItemService::storageTotals, STORAGE_TOTALS_TTL);
         this.apis = apis;
     }
 
@@ -97,10 +100,10 @@ public class DomainGauges implements MeterBinder {
     }
 
     private void bindStorage(MeterRegistry registry) {
-        storageGauge(registry, "shared_backups", () -> contentUsageService.totals().sharedBytes());
-        storageGauge(registry, "uploads", () -> contentUsageService.totals().uploadBytes());
-        storageGauge(registry, "source_media", () -> mediaItemService.storageTotals().sourceBytes());
-        storageGauge(registry, "own_media", () -> mediaItemService.storageTotals().ownBytes());
+        storageGauge(registry, "shared_backups", () -> contentTotals.get().sharedBytes());
+        storageGauge(registry, "uploads", () -> contentTotals.get().uploadBytes());
+        storageGauge(registry, "source_media", () -> mediaTotals.get().sourceBytes());
+        storageGauge(registry, "own_media", () -> mediaTotals.get().ownBytes());
     }
 
     private void storageGauge(MeterRegistry registry, String kind, Supplier<Number> bytes) {
@@ -129,5 +132,26 @@ public class DomainGauges implements MeterBinder {
                 .description("Calls scheduled jobs leave for users and admins")
                 .tag("api", api.getBeanName())
                 .register(registry);
+    }
+
+    private static final class Memo<T> {
+        private final Supplier<T> source;
+        private final long ttlNanos;
+        private T value;
+        private long readAt;
+
+        private Memo(Supplier<T> source, Duration ttl) {
+            this.source = source;
+            this.ttlNanos = ttl.toNanos();
+        }
+
+        private synchronized T get() {
+            long now = System.nanoTime();
+            if (value == null || now - readAt > ttlNanos) {
+                value = source.get();
+                readAt = now;
+            }
+            return value;
+        }
     }
 }
