@@ -1,6 +1,8 @@
 package notkirill.workshopmanager.item.organization.tag;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
@@ -17,5 +19,7 @@ public interface UserTagRepository extends JpaRepository<UserTag, Long> {
 
     Optional<UserTag> findByUserIdAndGameIdAndDisplayNameIgnoreCase(long userId, long gameId, String displayName);
 
-    List<UserTag> findByUserId(long userId);
+    @Modifying
+    @Query("DELETE FROM UserTag t WHERE t.userId = :userId")
+    int deleteByUserId(long userId);
 }

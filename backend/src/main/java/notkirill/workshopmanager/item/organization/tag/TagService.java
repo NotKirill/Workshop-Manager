@@ -86,10 +86,8 @@ public class TagService {
 
     @Transactional
     public void deleteAllOfUser(long userId) {
-        for (UserTag tag : tagRepository.findByUserId(userId)) {
-            itemTagRepository.deleteByTagId(tag.getId());
-            tagRepository.delete(tag);
-        }
+        itemTagRepository.deleteAllOfUser(userId);
+        tagRepository.deleteByUserId(userId);
     }
 
     @Transactional
@@ -100,15 +98,10 @@ public class TagService {
     @Transactional
     public int addToItems(long userId, long tagId, Collection<Long> personalIds) {
         UserTag tag = requireTag(userId, tagId);
-        int affected = 0;
-        for (ItemMetadataPersonal personal : matchingGame(userId, personalIds, tag.getGameId())) {
-            UserItemTag.CompositeId id = new UserItemTag.CompositeId(tag.getId(), personal.getId());
-            if (!itemTagRepository.existsById(id)) {
-                itemTagRepository.save(new UserItemTag(tag.getId(), personal.getId()));
-                affected++;
-            }
-        }
-        return affected;
+        List<Long> ids = matchingGame(userId, personalIds, tag.getGameId()).stream()
+                .map(ItemMetadataPersonal::getId)
+                .toList();
+        return ids.isEmpty() ? 0 : itemTagRepository.addItems(tag.getId(), ids);
     }
 
     @Transactional

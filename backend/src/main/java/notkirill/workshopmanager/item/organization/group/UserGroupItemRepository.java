@@ -35,4 +35,16 @@ public interface UserGroupItemRepository extends JpaRepository<UserGroupItem, Us
     @Modifying
     @Query("DELETE FROM UserGroupItem g WHERE g.userGroupId = :groupId AND g.itemPersonalMetadataId IN :personalIds")
     int deleteByUserGroupIdAndItemPersonalMetadataIdIn(long groupId, Collection<Long> personalIds);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO user_group_items (user_group_id, item_personal_metadata_id)
+            SELECT :groupId, p.id FROM item_metadata_personal p WHERE p.id IN (:personalIds)
+            ON CONFLICT DO NOTHING
+            """, nativeQuery = true)
+    int addItems(long groupId, Collection<Long> personalIds);
+
+    @Modifying
+    @Query("DELETE FROM UserGroupItem g WHERE g.userGroupId IN (SELECT ug.id FROM UserGroup ug WHERE ug.userId = :userId)")
+    int deleteAllOfUser(long userId);
 }

@@ -35,4 +35,16 @@ public interface UserItemTagRepository extends JpaRepository<UserItemTag, UserIt
     @Modifying
     @Query("DELETE FROM UserItemTag t WHERE t.tagId = :tagId AND t.itemPersonalMetadataId IN :personalIds")
     int deleteByTagIdAndItemPersonalMetadataIdIn(long tagId, Collection<Long> personalIds);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO user_item_tags (tag_id, item_personal_metadata_id)
+            SELECT :tagId, p.id FROM item_metadata_personal p WHERE p.id IN (:personalIds)
+            ON CONFLICT DO NOTHING
+            """, nativeQuery = true)
+    int addItems(long tagId, Collection<Long> personalIds);
+
+    @Modifying
+    @Query("DELETE FROM UserItemTag t WHERE t.tagId IN (SELECT tag.id FROM UserTag tag WHERE tag.userId = :userId)")
+    int deleteAllOfUser(long userId);
 }

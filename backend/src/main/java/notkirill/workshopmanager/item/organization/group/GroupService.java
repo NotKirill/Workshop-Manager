@@ -82,10 +82,8 @@ public class GroupService {
 
     @Transactional
     public void deleteAllOfUser(long userId) {
-        for (UserGroup group : groupRepository.findByUserId(userId)) {
-            groupItemRepository.deleteByUserGroupId(group.getId());
-            groupRepository.delete(group);
-        }
+        groupItemRepository.deleteAllOfUser(userId);
+        groupRepository.deleteByUserId(userId);
     }
 
     @Transactional
@@ -96,15 +94,10 @@ public class GroupService {
     @Transactional
     public int addItems(long userId, long groupId, Collection<Long> personalIds) {
         UserGroup group = requireGroup(userId, groupId);
-        int affected = 0;
-        for (ItemMetadataPersonal personal : matchingGame(userId, personalIds, group.getGameId())) {
-            UserGroupItem.CompositeId id = new UserGroupItem.CompositeId(group.getId(), personal.getId());
-            if (!groupItemRepository.existsById(id)) {
-                groupItemRepository.save(new UserGroupItem(group.getId(), personal.getId()));
-                affected++;
-            }
-        }
-        return affected;
+        List<Long> ids = matchingGame(userId, personalIds, group.getGameId()).stream()
+                .map(ItemMetadataPersonal::getId)
+                .toList();
+        return ids.isEmpty() ? 0 : groupItemRepository.addItems(group.getId(), ids);
     }
 
     @Transactional
