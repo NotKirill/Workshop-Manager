@@ -42,7 +42,7 @@ export const LandingFeatures = () => (
             <Stack key={feature.title} gap="2" p="5" rounded="lg" bg="bg.panel" borderWidth="1px">
                 <HStack gap="3">
                     <Box color="brand.fg" fontSize="xl">{feature.icon}</Box>
-                    <Heading size="sm">{feature.title}</Heading>
+                    <Heading as="h3" size="sm">{feature.title}</Heading>
                 </HStack>
                 <Text color="fg.muted" fontSize="sm">{feature.text}</Text>
             </Stack>

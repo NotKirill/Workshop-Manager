@@ -1,7 +1,6 @@
-import {Box, Button, Container, Flex, Heading, HStack, Image, Link as ChakraLink, Stack, Text} from "@chakra-ui/react";
+import {Box, Button, Container, Flex, Grid, Heading, HStack, Image, Link as ChakraLink, Stack, Text} from "@chakra-ui/react";
 import {Link as RouterLink} from "react-router";
 import {FiArchive} from "react-icons/fi";
-import type {ReactNode} from "react";
 import {ColorModeButton} from "@/components/ui/chakra/color-mode.tsx";
 import {useAppSelector} from "@/app/hooks.ts";
 import type {PublicInfo} from "@/features/public/types.ts";
@@ -10,12 +9,6 @@ import {LandingStats} from "@/features/public/components/LandingStats.tsx";
 import {usePublicStats} from "@/features/public/queries.ts";
 
 const SOURCE_URL = "https://github.com/NotKirill/workshop-manager";
-
-const STEPS = [
-    {title: "Add", text: "Paste Workshop links or upload your own files."},
-    {title: "Organize", text: "Tag, group, rate and describe them your way."},
-    {title: "Keep", text: "Back up the files and keep every detail, whatever happens to the original."},
-];
 
 const Actions = ({info, size}: { info: PublicInfo; size: "sm" | "lg" }) => {
     const signedIn = useAppSelector(state => state.auth.isAuthenticated);
@@ -41,13 +34,6 @@ const Actions = ({info, size}: { info: PublicInfo; size: "sm" | "lg" }) => {
     );
 };
 
-const Section = ({title, children}: { title: string; children: ReactNode }) => (
-    <Stack gap="4">
-        <Heading size="lg">{title}</Heading>
-        {children}
-    </Stack>
-);
-
 export const LandingPage = ({info}: { info: PublicInfo }) => {
     const {data: stats} = usePublicStats(info.stats);
     return (
@@ -70,55 +56,33 @@ export const LandingPage = ({info}: { info: PublicInfo }) => {
             <Box as="main" flex="1">
                 <Container maxW="6xl" py={{base: "10", md: "16"}}>
                     <Stack gap={{base: "12", md: "16"}}>
-                        <Stack gap="5" maxW="2xl">
-                            <Heading size={{base: "3xl", md: "4xl"}}>A library for your game mods</Heading>
-                            <Text fontSize="lg" color="fg.muted">
-                                Workshop Manager keeps track of the mods you use, what you think of them and copies of
-                                their files. Mods come from the Steam Workshop or from your own computer.
-                            </Text>
-                            <Box><Actions info={info} size="lg"/></Box>
-                        </Stack>
-
-                        <Section title="What you can do">
-                            <LandingFeatures/>
-                        </Section>
-
-                        <Section title="How it works">
-                            <Stack direction={{base: "column", md: "row"}} gap="4">
-                                {STEPS.map((step, index) => (
-                                    <HStack key={step.title} flex="1" align="start" gap="3">
-                                        <Flex boxSize="8" flexShrink={0} align="center" justify="center" rounded="full"
-                                              bg="brand.subtle" color="brand.fg" fontWeight="bold">{index + 1}</Flex>
-                                        <Stack gap="0">
-                                            <Text fontWeight="semibold">{step.title}</Text>
-                                            <Text color="fg.muted" fontSize="sm">{step.text}</Text>
-                                        </Stack>
-                                    </HStack>
-                                ))}
+                        <Grid templateColumns={{base: "minmax(0, 1fr)", lg: "minmax(0, 5fr) minmax(0, 7fr)"}}
+                              gap={{base: "8", lg: "10"}} alignItems="center">
+                            <Stack gap="5">
+                                <Heading as="h1" size={{base: "3xl", md: "4xl"}}>A library for your game mods</Heading>
+                                <Text fontSize="lg" color="fg.muted">
+                                    Add mods from the Steam Workshop or your own computer, organize them your way and
+                                    keep copies of their files, whatever happens to the originals.
+                                </Text>
+                                <Box><Actions info={info} size="lg"/></Box>
                             </Stack>
-                        </Section>
-
-                        <Section title="What it looks like">
                             <Stack as="figure" gap="2">
                                 <Image src="/images/library.webp" htmlWidth="1440" htmlHeight="900" w="full" h="auto"
-                                       loading="lazy" rounded="lg" borderWidth="1px" boxShadow="md"
+                                       fetchPriority="high" rounded="lg" borderWidth="1px" boxShadow="md"
                                        alt="The library with one game picked: its groups and tags next to the items"/>
                                 <Text as="figcaption" textStyle="hint">
-                                    One game picked in a library: its groups and tags on the left, the items with their
-                                    ratings and tags on the right.
+                                    One game picked: its groups and tags on the left, the items with their ratings and
+                                    tags on the right.
                                 </Text>
                             </Stack>
-                        </Section>
+                        </Grid>
 
-                        {stats && (
+                        <Stack gap="4">
+                            <Heading as="h2" size="lg">What you can do</Heading>
+                            <LandingFeatures/>
+                        </Stack>
 
-                            <Section title="This server">
-
-                                <LandingStats stats={stats}/>
-
-                            </Section>
-
-                        )}
+                        {stats && <LandingStats stats={stats}/>}
                     </Stack>
                 </Container>
             </Box>
