@@ -34,7 +34,12 @@ public class AdminUserWebService {
         List<User> users = userService.getAll();
         Map<Long, List<UserIdentity>> identities = userService.getIdentities(
                 users.stream().map(User::getId).toList());
-        return users.stream().map(user -> toResponse(user, identities.getOrDefault(user.getId(), List.of())))
+        Map<Long, Long> itemCounts = personalItemService.countPerUser();
+        return users.stream()
+                .map(user -> toResponse(
+                        user, identities.getOrDefault(user.getId(), List.of()),
+                        itemCounts.getOrDefault(user.getId(), 0L)
+                ))
                 .toList();
     }
 
@@ -83,10 +88,10 @@ public class AdminUserWebService {
     }
 
     private AdminUserResponse toResponse(User user) {
-        return toResponse(user, userService.getIdentities(user.getId()));
+        return toResponse(user, userService.getIdentities(user.getId()), personalItemService.countOfUser(user.getId()));
     }
 
-    private AdminUserResponse toResponse(User user, List<UserIdentity> identities) {
+    private AdminUserResponse toResponse(User user, List<UserIdentity> identities, long itemCount) {
         return new AdminUserResponse(
                 user.getId(),
                 user.getName(),
@@ -97,7 +102,7 @@ public class AdminUserWebService {
                 user.getPasswordHash() != null,
                 userService.getPermissions(user),
                 identities.stream().map(i -> new IdentityResponse(i.getProvider(), i.getProviderKey())).toList(),
-                personalItemService.countOfUser(user.getId())
+                itemCount
         );
     }
 }

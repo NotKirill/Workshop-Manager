@@ -16,6 +16,14 @@ public interface UserItemTagRepository extends JpaRepository<UserItemTag, UserIt
 
     long countByTagId(long tagId);
 
+    @Query("""
+            SELECT new notkirill.workshopmanager.item.organization.tag.TagItemCount(t.tagId, COUNT(t))
+            FROM UserItemTag t
+            WHERE t.tagId IN :tagIds
+            GROUP BY t.tagId
+            """)
+    List<TagItemCount> countByTagIdIn(Collection<Long> tagIds);
+
     @Modifying
     @Query("DELETE FROM UserItemTag t WHERE t.itemPersonalMetadataId IN :personalIds")
     int deleteByItemPersonalMetadataIdIn(Collection<Long> personalIds);

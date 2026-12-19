@@ -30,6 +30,12 @@ public interface ItemMetadataPersonalRepository extends JpaRepository<ItemMetada
 
     long countByUserId(long userId);
 
+    @Query("""
+            SELECT new notkirill.workshopmanager.item.personal.UserItemCount(p.userId, COUNT(p))
+            FROM ItemMetadataPersonal p GROUP BY p.userId
+            """)
+    List<UserItemCount> countPerUser();
+
     @Query("SELECT p.userId FROM ItemMetadataPersonal p WHERE p.internalMetadataId = :internalId AND p.autoBackup")
     List<Long> findAutoBackupUserIds(long internalId);
 

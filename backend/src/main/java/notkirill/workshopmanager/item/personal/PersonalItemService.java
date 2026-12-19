@@ -76,6 +76,11 @@ public class PersonalItemService {
         return repository.countByUserId(userId);
     }
 
+    public Map<Long, Long> countPerUser() {
+        return repository.countPerUser().stream()
+                .collect(Collectors.toMap(UserItemCount::userId, UserItemCount::itemCount));
+    }
+
     public boolean isReferenced(long internalId) {
         return repository.existsByInternalMetadataId(internalId);
     }

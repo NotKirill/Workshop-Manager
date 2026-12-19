@@ -38,8 +38,13 @@ public class TagService {
         List<UserTag> tags = gameId == null
                 ? tagRepository.findByUserIdOrderByDisplayNameAsc(userId)
                 : tagRepository.findByUserIdAndGameIdOrderByDisplayNameAsc(userId, gameId);
+        if (tags.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> counts = itemTagRepository.countByTagIdIn(tags.stream().map(UserTag::getId).toList()).stream()
+                .collect(Collectors.toMap(TagItemCount::tagId, TagItemCount::itemCount));
         return tags.stream()
-                .map(tag -> new CountedTag(tag, itemTagRepository.countByTagId(tag.getId())))
+                .map(tag -> new CountedTag(tag, counts.getOrDefault(tag.getId(), 0L)))
                 .toList();
     }
 
