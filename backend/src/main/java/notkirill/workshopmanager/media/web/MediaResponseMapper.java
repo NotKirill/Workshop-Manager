@@ -15,6 +15,7 @@ public class MediaResponseMapper {
                 item.id(),
                 item.type(),
                 item.url(),
+                item.thumbnailUrl(),
                 item.provider(),
                 item.externalId(),
                 item.fileName(),

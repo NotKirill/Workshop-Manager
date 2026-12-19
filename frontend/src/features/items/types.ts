@@ -84,6 +84,7 @@ export interface MediaEntry {
     media_item_id: number;
     type: "FILE" | "EMBED";
     url: string | null;
+    thumbnail_url: string | null;
     provider: "UNKNOWN" | "YOUTUBE" | "SKETCHFAB" | null;
     external_id: string | null;
     file_name: string | null;

@@ -7,6 +7,7 @@ public record MediaItemDetails(
         long id,
         MediaType type,
         String url,
+        String thumbnailUrl,
         MediaProvider provider,
         String externalId,
         String fileName

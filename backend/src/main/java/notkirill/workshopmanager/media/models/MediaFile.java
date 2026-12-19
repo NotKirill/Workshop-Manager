@@ -31,6 +31,14 @@ public class MediaFile {
     @Column(name = "s3_key", nullable = false)
     private String s3Key;
 
+    @Nullable
+    @Column(name = "thumbnail_s3_key", nullable = true)
+    private String thumbnailS3Key;
+
+    @Nullable
+    @Column(name = "thumbnail_size", nullable = true)
+    private Long thumbnailSize;
+
     protected MediaFile() {
         // Required by JPA
     }
@@ -84,6 +92,21 @@ public class MediaFile {
         this.s3Key = s3Key;
     }
 
+    @Nullable
+    public String getThumbnailS3Key() {
+        return thumbnailS3Key;
+    }
+
+    @Nullable
+    public Long getThumbnailSize() {
+        return thumbnailSize;
+    }
+
+    public void setThumbnail(String thumbnailS3Key, long thumbnailSize) {
+        this.thumbnailS3Key = thumbnailS3Key;
+        this.thumbnailSize = thumbnailSize;
+    }
+
     @Override
     public String toString() {
         return "MediaFile{" +
@@ -92,6 +115,8 @@ public class MediaFile {
                 ", fileSize=" + fileSize +
                 ", fileName='" + fileName + '\'' +
                 ", s3Key='" + s3Key + '\'' +
+                ", thumbnailS3Key='" + thumbnailS3Key + '\'' +
+                ", thumbnailSize=" + thumbnailSize +
                 '}';
     }
 }

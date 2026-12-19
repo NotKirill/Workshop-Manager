@@ -89,7 +89,7 @@ public class ItemQueryService {
         Map<Long, List<UserGroup>> groups = groupService.getGroupsOfItems(personalIds);
         List<Long> internalIds = items.stream().map(item -> item.internal().getId()).toList();
         Map<Long, ContentService.Brief> backups = contentService.getBriefs(userId, internalIds);
-        Map<Long, String> previews = mediaService.singleImageUrls(
+        Map<Long, String> previews = mediaService.singleThumbnailUrls(
                 userId, EntityType.ITEM, internalIds,
                 MediaPurposes.PREVIEW
         );

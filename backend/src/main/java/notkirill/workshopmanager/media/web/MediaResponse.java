@@ -9,6 +9,7 @@ public record MediaResponse(
         @JsonProperty("media_item_id") long mediaItemId,
         @JsonProperty("type") MediaType type,
         @JsonProperty("url") String url,
+        @JsonProperty("thumbnail_url") String thumbnailUrl,
         @JsonProperty("provider") MediaProvider provider,
         @JsonProperty("external_id") String externalId,
         @JsonProperty("file_name") String fileName,

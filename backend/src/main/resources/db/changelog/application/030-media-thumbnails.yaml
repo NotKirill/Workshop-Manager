@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: "030"
+      author: NotKirill
+      changes:
+        # NULL = not made yet
+        - addColumn:
+            tableName: media_files
+            columns:
+              - column:
+                  name: thumbnail_s3_key
+                  type: TEXT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: thumbnail_size
+                  type: BIGINT
+                  constraints:
+                    nullable: true

@@ -30,4 +30,12 @@ public class MediaDownloadController {
         StoredObject object = mediaItemService.openFile(mediaItemId, expiresAt, signature);
         return StoredObjectResponses.inline(object, Math.max(0, expiresAt - Instant.now(clock).getEpochSecond()));
     }
+
+    @GetMapping("/{mediaItemId}/thumbnail")
+    public ResponseEntity<InputStreamResource> thumbnail(@PathVariable long mediaItemId,
+                                                         @RequestParam("exp") long expiresAt,
+                                                         @RequestParam("sig") String signature) {
+        StoredObject object = mediaItemService.openThumbnail(mediaItemId, expiresAt, signature);
+        return StoredObjectResponses.inline(object, Math.max(0, expiresAt - Instant.now(clock).getEpochSecond()));
+    }
 }

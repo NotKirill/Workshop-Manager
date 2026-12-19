@@ -29,12 +29,14 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -137,12 +139,9 @@ public class MediaItemService {
             } catch (IOException e) {
                 throw new UncheckedIOException("Cannot store image", e);
             }
-            transactionTemplate.executeWithoutResult(status ->
-                                                             fileRepository.save(
-                                                                     new MediaFile(
-                                                                             item.getId(), sourceVersion, size,
-                                                                             fileName, key
-                                                                     )));
+            MediaFile file = transactionTemplate.execute(status -> fileRepository.save(
+                    new MediaFile(item.getId(), sourceVersion, size, fileName, key)));
+            makeThumbnailNow(file, data);
             return item;
         } catch (RuntimeException e) {
             try {
@@ -237,18 +236,19 @@ public class MediaItemService {
                         resource(item.getId()),
                         properties.downloadLinkTtl()
                 );
-                String url = "/api/public/downloads/media/" + item.getId()
-                        + "?exp=" + signature.expiresAt() + "&sig=" + signature.value();
+                String path = "/api/public/downloads/media/" + item.getId();
+                String query = "?exp=" + signature.expiresAt() + "&sig=" + signature.value();
                 result.put(
                         item.getId(), new MediaItemDetails(
-                                item.getId(), MediaType.FILE, url, null, null, file.getFileName()
+                                item.getId(), MediaType.FILE, path + query, path + "/thumbnail" + query, null, null,
+                                file.getFileName()
                         )
                 );
             } else {
                 MediaEmbed embed = embeds.get(item.getId());
                 result.put(
                         item.getId(), new MediaItemDetails(
-                                item.getId(), MediaType.EMBED, embedUrl(embed), embed.getProvider(),
+                                item.getId(), MediaType.EMBED, embedUrl(embed), null, embed.getProvider(),
                                 embed.getExternalId(),
                                 null
                         )
@@ -263,6 +263,9 @@ public class MediaItemService {
         fileRepository.findById(mediaItemId).ifPresent(file -> {
             fileRepository.delete(file);
             deleteObjectAfterCommit(file.getS3Key());
+            if (file.getThumbnailS3Key() != null && !file.getThumbnailS3Key().equals(file.getS3Key())) {
+                deleteObjectAfterCommit(file.getThumbnailS3Key());
+            }
         });
         embedRepository.findById(mediaItemId).ifPresent(embedRepository::delete);
         itemRepository.findById(mediaItemId).ifPresent(itemRepository::delete);
@@ -282,6 +285,67 @@ public class MediaItemService {
                 storage.get(file.getS3Key()), file.getFileName(), format.mimeType(),
                 file.getFileSize()
         );
+    }
+
+    public StoredObject openThumbnail(long mediaItemId, long expiresAt, String signature) {
+        if (!signedUrlService.verify(resource(mediaItemId), expiresAt, signature)) {
+            throw new NotFoundException("LINK_EXPIRED", "Media link is invalid or expired");
+        }
+        MediaFile file = fileRepository.findById(mediaItemId)
+                .orElseThrow(() -> new NotFoundException("MEDIA_NOT_FOUND", "Media not found"));
+        if (file.getThumbnailS3Key() == null || file.getThumbnailSize() == null) {
+            try (InputStream in = storage.get(file.getS3Key())) {
+                makeThumbnail(file, in.readAllBytes());
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot read media " + mediaItemId, e);
+            }
+        }
+        String key = Objects.requireNonNull(file.getThumbnailS3Key());
+        long size = Objects.requireNonNull(file.getThumbnailSize());
+        ImageFormat format = ImageFormat.fromFileName(key)
+                .orElseThrow(() -> new IllegalStateException("Thumbnail without image extension: " + mediaItemId));
+        return new StoredObject(
+                storage.get(key), key.substring(key.lastIndexOf('/') + 1), format.mimeType(), size
+        );
+    }
+
+    private void makeThumbnailNow(MediaFile file, InputStreamSource data) {
+        try (InputStream in = data.getInputStream()) {
+            makeThumbnail(file, in.readAllBytes());
+        } catch (IOException | RuntimeException e) {
+            log.warn("Could not make the thumbnail of media {} now: {}", file.getMediaItemId(), e.getMessage());
+        }
+    }
+
+    private void makeThumbnail(MediaFile file, byte[] original) {
+        long mediaItemId = file.getMediaItemId();
+        Optional<ImageThumbnails.Thumbnail> thumbnail;
+        try {
+            thumbnail = ImageThumbnails.make(original);
+        } catch (IOException | RuntimeException e) {
+            log.info("Media {} is its own thumbnail, it could not be decoded: {}", mediaItemId, e.getMessage());
+            thumbnail = Optional.empty();
+        }
+        String key = file.getS3Key();
+        long size = file.getFileSize();
+        if (thumbnail.isPresent() && thumbnail.get().data().length < size) {
+            byte[] data = thumbnail.get().data();
+            key = "media/" + mediaItemId + "/thumbnail." + thumbnail.get().format().extension();
+            size = data.length;
+            storage.put(key, new ByteArrayInputStream(data), size, thumbnail.get().format().mimeType());
+        }
+        String storedKey = key;
+        long storedSize = size;
+        Boolean recorded = transactionTemplate.execute(status -> fileRepository.findById(mediaItemId)
+                .map(stored -> {
+                    stored.setThumbnail(storedKey, storedSize);
+                    return true;
+                })
+                .orElse(false));
+        if (Boolean.FALSE.equals(recorded) && !storedKey.equals(file.getS3Key())) {
+            storage.delete(storedKey);
+        }
+        file.setThumbnail(storedKey, storedSize);
     }
 
     private void deleteObjectAfterCommit(String key) {

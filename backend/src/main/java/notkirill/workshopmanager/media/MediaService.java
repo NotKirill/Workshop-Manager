@@ -43,22 +43,22 @@ public class MediaService {
         mediaItems.forEach((entityId, mediaItemId) -> {
             MediaItemDetails item = details.get(mediaItemId);
             if (item.type() == MediaType.FILE) {
-                urls.put(entityId, item.url());
+                urls.put(entityId, item.thumbnailUrl());
             }
         });
         return urls;
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, String> singleImageUrls(long userId, EntityType entity, Collection<Long> entityIds,
-                                             String purpose) {
+    public Map<Long, String> singleThumbnailUrls(long userId, EntityType entity, Collection<Long> entityIds,
+                                                 String purpose) {
         Map<Long, Long> mediaItems = linkService.singleMediaItems(userId, entity, entityIds, purpose);
         Map<Long, MediaItemDetails> details = itemService.describe(mediaItems.values());
         Map<Long, String> urls = new HashMap<>();
         mediaItems.forEach((entityId, mediaItemId) -> {
             MediaItemDetails item = details.get(mediaItemId);
             if (item.type() == MediaType.FILE) {
-                urls.put(entityId, item.url());
+                urls.put(entityId, item.thumbnailUrl());
             }
         });
         return urls;

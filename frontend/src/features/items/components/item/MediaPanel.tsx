@@ -36,7 +36,7 @@ const MediaTile = ({media, badges, actions}: { media: MediaEntry; badges: ReactN
     <Box position="relative" opacity={media.hidden ? 0.5 : 1}>
         {media.type === "FILE" && media.url ? (
             <a href={media.url} target="_blank" rel="noopener noreferrer">
-                <Image src={media.url} alt={media.file_name ?? ""} borderRadius="md" w="full" h="160px"
+                <Image src={media.thumbnail_url ?? media.url} alt={media.file_name ?? ""} borderRadius="md" w="full" h="160px"
                        objectFit="cover"/>
             </a>
         ) : media.url ? (

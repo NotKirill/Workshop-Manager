@@ -74,7 +74,7 @@ export const PreviewPicker = ({item, open, onOpenChange, candidates, currentId, 
                                            outline={isSelected ? "3px solid" : "1px solid"}
                                            outlineColor={isSelected ? "colorPalette.solid" : "border"}
                                            colorPalette="brand" onClick={() => setSelected(media.media_item_id)}>
-                                <Image src={media.url ?? ""} alt={media.file_name ?? ""} w="full" h="120px"
+                                <Image src={media.thumbnail_url ?? media.url ?? ""} alt={media.file_name ?? ""} w="full" h="120px"
                                        objectFit="cover"/>
                                 <HStack gap="1" p="1.5" minH="8" wrap="wrap" bg="bg.subtle">
                                     {media.media_item_id === sourcePreview?.media_item_id && (
