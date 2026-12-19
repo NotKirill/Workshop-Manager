@@ -1,6 +1,7 @@
 import {Button, chakra, Input, NativeSelect, Stack, Text} from "@chakra-ui/react";
 import {useState} from "react";
 import {useRelationCandidates} from "@/features/items/queries.ts";
+import {useDebouncedValue} from "@/lib/useDebouncedValue.ts";
 import {useAddRelation} from "@/features/items/mutations.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import type {ItemDetail, RelationType} from "@/features/items/types.ts";
@@ -11,7 +12,10 @@ export const AddRelationDialog = ({item, open, onOpenChange}: { item: ItemDetail
     const [search, setSearch] = useState("");
     const [targetId, setTargetId] = useState("");
     const [relation, setRelation] = useState<RelationType>("DEPENDENCY");
-    const {data} = useRelationCandidates(search, open);
+    const {data} = useRelationCandidates(useDebouncedValue(search, 300), open);
+    const related = new Set(item.relations
+                                .filter(other => other.direction === "OUTGOING" && other.relation === relation)
+                                .map(other => other.item_id));
     const add = useAddRelation(item.id);
     return (
         <AppDialog open={open} onOpenChange={onOpenChange} title="Add relation" lazy footer={<>
@@ -41,7 +45,7 @@ export const AddRelationDialog = ({item, open, onOpenChange}: { item: ItemDetail
                            onChange={event => setSearch(event.target.value)}/>
                 </Field>
                 <Stack gap="1" maxH="56" overflowY="auto">
-                    {data?.items.filter(candidate => candidate.id !== item.id).map(candidate => (
+                    {data?.items.filter(candidate => candidate.id !== item.id && !related.has(candidate.id)).map(candidate => (
                         <chakra.button type="button" key={candidate.id} display="block" w="full" textAlign="left"
                                        p="2" borderRadius="md" cursor="pointer"
                                        bg={String(candidate.id) === targetId ? "brand.subtle" : undefined}
