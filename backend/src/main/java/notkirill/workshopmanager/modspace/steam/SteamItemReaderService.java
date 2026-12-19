@@ -8,8 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class SteamItemReaderService {
@@ -33,13 +32,27 @@ public class SteamItemReaderService {
     public Optional<SteamWorkshopItem> findItem(String publishedFileId) {
         return itemRepository.findByPublishedFileId(publishedFileId);
     }
-    
+
     @Transactional(readOnly = true)
     public List<String> getDependencyIds(String publishedFileId) {
         return itemRepository.findByPublishedFileId(publishedFileId)
                 .flatMap(item -> extendedRepository.findById(item.getLocalId()))
                 .map(extended -> SteamJsonUtil.childIds(extended.getChildren()))
                 .orElse(List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<String>> getDependencyIds(Collection<String> publishedFileIds) {
+        if (publishedFileIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> idsByLocal = new HashMap<>();
+        itemRepository.findByPublishedFileIdIn(publishedFileIds)
+                .forEach(item -> idsByLocal.put(item.getLocalId(), item.getPublishedFileId()));
+        Map<String, List<String>> result = new HashMap<>();
+        extendedRepository.findAllById(idsByLocal.keySet()).forEach(extended -> result.put(
+                idsByLocal.get(extended.getLocalId()), SteamJsonUtil.childIds(extended.getChildren())));
+        return result;
     }
 
     @Transactional(readOnly = true)

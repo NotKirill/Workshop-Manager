@@ -78,6 +78,11 @@ public class SteamModspaceAdapter implements ModspaceAdapter {
     }
 
     @Override
+    public Map<String, List<String>> getDependencies(Collection<String> originalIds) {
+        return itemReaderService.getDependencyIds(originalIds);
+    }
+
+    @Override
     public void deleteModspaceData(String originalId) {
         itemWriterService.delete(originalId);
     }

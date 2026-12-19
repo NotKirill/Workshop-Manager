@@ -142,7 +142,7 @@ public class ItemDetailService {
                 internal.getTimeSynced(),
                 item.rating(),
                 organizerMapper.tagRefs(tagService.getTagsOfItems(List.of(personalId))
-                                                 .getOrDefault(personalId, List.of())),
+                                                .getOrDefault(personalId, List.of())),
                 organizerMapper.groupRefs(groupService.getGroupsOfItem(personalId)),
                 getRelations(userId, personalId),
                 getDependencies(userId, internal),
@@ -163,10 +163,7 @@ public class ItemDetailService {
         if (ids.isEmpty()) {
             return List.of();
         }
-        Map<String, ItemMetadataInternal> known = new HashMap<>();
-        for (String id : ids) {
-            internalService.find(internal.getSourceModspace(), id).ifPresent(i -> known.put(id, i));
-        }
+        Map<String, ItemMetadataInternal> known = internalService.findAll(internal.getSourceModspace(), ids);
         Map<Long, ItemMetadataPersonal> owned = personalService.findOfInternals(
                         userId,
                         known.values().stream().map(ItemMetadataInternal::getId).toList()

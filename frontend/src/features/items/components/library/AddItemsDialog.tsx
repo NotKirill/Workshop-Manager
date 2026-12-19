@@ -43,6 +43,7 @@ const REASON_TEXTS: Record<string, string> = {
     SOURCE_UNAVAILABLE: "No longer available in the modspace; stored metadata is used",
     SOURCE_UNKNOWN: "The modspace does not show this item (removed, private or a wrong id); it is kept under the unknown game until the modspace shows it",
     CONCURRENT_CHANGE: "Changed at the same time, please retry",
+    NOT_RETURNED_BY_SOURCE: "The modspace did not answer for this item, please retry",
 };
 
 const registrationReasonText = (reason: string): string =>

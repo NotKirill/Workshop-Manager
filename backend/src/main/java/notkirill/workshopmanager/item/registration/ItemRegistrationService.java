@@ -244,21 +244,21 @@ public class ItemRegistrationService {
     }
 
     private List<Parent> parentsWithDependencies(long userId, List<Long> layer, Set<Long> visited) {
+        List<Long> fresh = layer.stream().filter(visited::add).toList();
+        Map<Long, ItemMetadataPersonal> personals = new HashMap<>();
+        personalService.findOwnedAll(userId, fresh).forEach(personal -> personals.put(personal.getId(), personal));
+        Map<Long, ItemMetadataInternal> internals = internalService.findAll(
+                personals.values().stream().map(ItemMetadataPersonal::getInternalMetadataId).toList());
+        Map<ModspaceType, Map<String, List<String>>> dependencies = dependenciesOf(internals.values());
         List<Parent> parents = new ArrayList<>();
-        for (long personalId : layer) {
-            if (!visited.add(personalId)) {
+        for (long personalId : fresh) {
+            ItemMetadataPersonal personal = personals.get(personalId);
+            if (personal == null) {
                 continue;
             }
-            Optional<ItemMetadataPersonal> personal = personalService.findOwned(userId, personalId);
-            if (personal.isEmpty()) {
-                continue;
-            }
-            ItemMetadataInternal internal = internalService.require(personal.get().getInternalMetadataId());
-            Optional<ModspaceAdapter> adapter = modspaceRegistry.find(internal.getSourceModspace());
-            if (adapter.isEmpty()) {
-                continue;
-            }
-            List<String> dependencyIds = adapter.get().getDependencies(internal.getOriginalId());
+            ItemMetadataInternal internal = internals.get(personal.getInternalMetadataId());
+            List<String> dependencyIds = dependencies.getOrDefault(internal.getSourceModspace(), Map.of())
+                    .getOrDefault(internal.getOriginalId(), List.of());
             if (!dependencyIds.isEmpty()) {
                 parents.add(new Parent(
                         personalId, internal.getSourceModspace(), dependencyIds,
@@ -267,6 +267,16 @@ public class ItemRegistrationService {
             }
         }
         return parents;
+    }
+
+    private Map<ModspaceType, Map<String, List<String>>> dependenciesOf(Collection<ItemMetadataInternal> internals) {
+        Map<ModspaceType, List<String>> byModspace = new EnumMap<>(ModspaceType.class);
+        internals.forEach(internal -> byModspace.computeIfAbsent(internal.getSourceModspace(), m -> new ArrayList<>())
+                .add(internal.getOriginalId()));
+        Map<ModspaceType, Map<String, List<String>>> result = new EnumMap<>(ModspaceType.class);
+        byModspace.forEach((modspace, originalIds) -> modspaceRegistry.find(modspace)
+                .ifPresent(adapter -> result.put(modspace, adapter.getDependencies(originalIds))));
+        return result;
     }
 
     private List<Parent> takeWithinLimit(Deque<Parent> parents, int budget) {
@@ -310,12 +320,14 @@ public class ItemRegistrationService {
     }
 
     private Resolved resolve(ModspaceType modspace, Collection<String> originalIds) {
+        Set<String> unique = new LinkedHashSet<>(originalIds);
+        Map<String, ItemMetadataInternal> known = internalService.findAll(modspace, unique);
         Map<String, Long> internalIds = new HashMap<>();
         Set<String> toFetch = new LinkedHashSet<>();
-        for (String originalId : new LinkedHashSet<>(originalIds)) {
-            Optional<ItemMetadataInternal> internal = internalService.find(modspace, originalId);
-            if (internal.isPresent() && internal.get().getLifecycleState() == ItemLifecycleState.ACTIVE) {
-                internalIds.put(originalId, internal.get().getId());
+        for (String originalId : unique) {
+            ItemMetadataInternal internal = known.get(originalId);
+            if (internal != null && internal.getLifecycleState() == ItemLifecycleState.ACTIVE) {
+                internalIds.put(originalId, internal.getId());
             } else {
                 toFetch.add(originalId);
             }
@@ -338,33 +350,54 @@ public class ItemRegistrationService {
     private List<RegistrationResult> attachResolved(long userId, ModspaceType modspace, Resolved resolved,
                                                     Collection<String> originalIds, boolean autoBackup,
                                                     Long dependencyOf) {
+        Set<String> unique = new LinkedHashSet<>(originalIds);
+        List<Long> ids = unique.stream().map(resolved.internalIds()::get).filter(Objects::nonNull).distinct().toList();
+        Map<Long, ItemMetadataInternal> internals = internalService.findAll(ids);
+        Map<Long, ItemMetadataProjection> projections = projectionService.findAll(ids);
+        Map<Long, ItemMetadataPersonal> owned = new HashMap<>();
+        personalService.findOfInternals(userId, ids).forEach(p -> owned.put(p.getInternalMetadataId(), p));
         List<RegistrationResult> results = new ArrayList<>();
-        for (String originalId : new LinkedHashSet<>(originalIds)) {
+        for (String originalId : unique) {
             Long internalId = resolved.internalIds().get(originalId);
             if (resolved.fetchError() != null && resolved.fetched().contains(originalId)) {
                 results.add(result(
                         modspace, originalId, Status.FAILED, null, null, null, resolved.fetchError(),
                         dependencyOf
                 ));
+            } else if (internalId == null) {
+                results.add(result(
+                        modspace, originalId, Status.FAILED, null, null, null, "NOT_RETURNED_BY_SOURCE",
+                        dependencyOf
+                ));
             } else {
-                results.add(attach(userId, modspace, originalId, internalId, autoBackup, dependencyOf));
+                ItemMetadataProjection projection = projections.get(internalId);
+                results.add(attach(
+                        userId, modspace, originalId, internalId, internals.get(internalId),
+                        projection == null ? null : projection.getTitle(), owned.get(internalId), autoBackup,
+                        dependencyOf
+                ));
             }
         }
         return results;
     }
 
     private RegistrationResult attach(long userId, ModspaceType modspace, String originalId, long internalId,
-                                      boolean autoBackup, Long dependencyOf) {
-        Optional<ItemMetadataInternal> current = internalService.find(internalId);
-        if (current.isEmpty()) {
+                                      @Nullable ItemMetadataInternal current, @Nullable String title,
+                                      @Nullable ItemMetadataPersonal owned, boolean autoBackup, Long dependencyOf) {
+        if (current == null) {
             return result(
                     modspace, originalId, Status.FAILED, null, internalId, null,
                     "ITEM_BEING_DELETED", dependencyOf
             );
         }
-        String title = projectionService.find(internalId).map(ItemMetadataProjection::getTitle).orElse(null);
-        String reason = unavailableReason(current.get().getSourceStatus() == ItemSourceStatus.UNAVAILABLE, title);
-        boolean backup = autoBackup && internalService.supportsBackup(current.get());
+        String reason = unavailableReason(current.getSourceStatus() == ItemSourceStatus.UNAVAILABLE, title);
+        if (owned != null) {
+            return result(
+                    modspace, originalId, Status.ALREADY_REGISTERED, owned.getId(), internalId, title, reason,
+                    dependencyOf
+            );
+        }
+        boolean backup = autoBackup && internalService.supportsBackup(current);
         try {
             Attachment attachment = transactionTemplate.execute(status -> {
                 lifecycleService.prepareForRegistration(internalId);

@@ -1,9 +1,6 @@
 package notkirill.workshopmanager.modspace;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Function;
 
 public interface ModspaceAdapter {
@@ -14,6 +11,12 @@ public interface ModspaceAdapter {
     <R> List<R> sync(Collection<String> originalIds, Function<SourceItem, R> store);
 
     List<String> getDependencies(String originalId);
+
+    default Map<String, List<String>> getDependencies(Collection<String> originalIds) {
+        Map<String, List<String>> result = new HashMap<>();
+        originalIds.forEach(originalId -> result.put(originalId, getDependencies(originalId)));
+        return result;
+    }
 
     void deleteModspaceData(String originalId);
 

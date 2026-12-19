@@ -29,10 +29,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -43,7 +40,10 @@ class ItemRegistrationServiceTest {
     private static final OffsetDateTime DAY_AGO = OffsetDateTime.now(CLOCK).minusHours(24);
 
     private static final long USER_ID = 1;
-
+    private final Map<String, ItemMetadataInternal> byOriginal = new HashMap<>();
+    private final Map<Long, ItemMetadataInternal> byId = new HashMap<>();
+    private final Set<Long> removed = new HashSet<>();
+    private final Map<Long, ItemMetadataPersonal> owned = new HashMap<>();
     private ItemInternalService internalService;
     private PersonalItemService personalService;
     private RelationService relationService;
@@ -51,6 +51,13 @@ class ItemRegistrationServiceTest {
     private SourceFetchService sourceFetchService;
     private ItemProjectionService projectionService;
     private ItemRegistrationService service;
+    private boolean ownsEveryItem;
+
+    private static ItemMetadataPersonal personal(long personalId, long internalId) {
+        ItemMetadataPersonal personal = new ItemMetadataPersonal(USER_ID, internalId, null, null, null, false);
+        personal.setId(personalId);
+        return personal;
+    }
 
     @BeforeEach
     void setUp() {
@@ -59,20 +66,38 @@ class ItemRegistrationServiceTest {
         sourceFetchService = mock(SourceFetchService.class);
         when(steam.type()).thenReturn(ModspaceType.STEAM);
         when(steam.isValidOriginalId(any())).thenReturn(true);
-        when(internalService.find(any(), any())).thenReturn(Optional.empty());
-        when(internalService.find(anyLong())).thenAnswer(invocation ->
-                                                                 Optional.of(
-                                                                         new ItemMetadataInternal(
-                                                                                 ModspaceType.STEAM, 1,
-                                                                                 "fetched"
-                                                                         )));
+        when(internalService.findAll(any(ModspaceType.class), anyCollection())).thenAnswer(invocation -> {
+            Collection<String> originalIds = invocation.getArgument(1);
+            Map<String, ItemMetadataInternal> found = new HashMap<>();
+            originalIds.stream().filter(byOriginal::containsKey).forEach(id -> found.put(id, byOriginal.get(id)));
+            return found;
+        });
+        when(internalService.findAll(anyCollection())).thenAnswer(invocation -> {
+            Collection<Long> ids = invocation.getArgument(0);
+            Map<Long, ItemMetadataInternal> found = new HashMap<>();
+            ids.stream().filter(id -> byId.containsKey(id) && !removed.contains(id))
+                    .forEach(id -> found.put(id, byId.get(id)));
+            return found;
+        });
+        when(steam.getDependencies(anyCollection())).thenAnswer(invocation -> {
+            Collection<String> originalIds = invocation.getArgument(0);
+            Map<String, List<String>> dependencies = new HashMap<>();
+            originalIds.forEach(id -> dependencies.put(id, steam.getDependencies(id)));
+            return dependencies;
+        });
 
         personalService = mock(PersonalItemService.class);
         relationService = mock(RelationService.class);
         when(personalService.findOfInternal(anyLong(), anyLong())).thenReturn(Optional.empty());
+        when(personalService.findOwnedAll(eq(USER_ID), anyCollection())).thenAnswer(invocation -> {
+            Collection<Long> ids = invocation.getArgument(1);
+            return ids.stream()
+                    .map(id -> owned.containsKey(id) ? owned.get(id) : ownsEveryItem ? personal(id, id) : null)
+                    .filter(Objects::nonNull)
+                    .toList();
+        });
         when(personalService.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         projectionService = mock(ItemProjectionService.class);
-        when(projectionService.find(anyLong())).thenReturn(Optional.empty());
 
         service = newService(new ItemProperties(null, null, null));
     }
@@ -95,8 +120,8 @@ class ItemRegistrationServiceTest {
         known("200", 8, ItemLifecycleState.ORPHANED);
         when(sourceFetchService.sync(eq(ModspaceType.STEAM), any())).thenReturn(List.of(
                 new SyncOutcome("200", SyncStatus.SYNCED, 8L, false, false),
-                new SyncOutcome("300", SyncStatus.SYNCED, 9L, false, false),
-                new SyncOutcome("400", SyncStatus.UNAVAILABLE, 10L, false, false)
+                synced("300", 9L, SyncStatus.SYNCED),
+                synced("400", 10L, SyncStatus.UNAVAILABLE)
         ));
 
         List<RegistrationResult> results = register("100", "200", "300", "400");
@@ -132,9 +157,9 @@ class ItemRegistrationServiceTest {
     void itemRemovedBeforeAttachingFailsOnlyItself() {
         known("100", 7, ItemLifecycleState.ACTIVE);
         when(sourceFetchService.sync(eq(ModspaceType.STEAM), any())).thenReturn(List.of(
-                new SyncOutcome("300", SyncStatus.SYNCED, 9L, false, false)
+                synced("300", 9L, SyncStatus.SYNCED)
         ));
-        when(internalService.find(9L)).thenReturn(Optional.empty());
+        removed.add(9L);
 
         List<RegistrationResult> results = register("100", "300");
 
@@ -143,6 +168,34 @@ class ItemRegistrationServiceTest {
                 .containsExactly(
                         tuple("100", RegistrationResult.Status.REGISTERED),
                         tuple("300", RegistrationResult.Status.FAILED)
+                );
+    }
+
+    @Test
+    void itemAlreadyInTheLibraryIsReportedWithoutSavingAnything() {
+        known("100", 7, ItemLifecycleState.ACTIVE);
+        when(personalService.findOfInternals(eq(USER_ID), anyCollection())).thenReturn(List.of(personal(70, 7)));
+
+        List<RegistrationResult> results = register("100");
+
+        assertThat(results).extracting(RegistrationResult::status, RegistrationResult::personalId)
+                .containsExactly(tuple(RegistrationResult.Status.ALREADY_REGISTERED, 70L));
+        verify(personalService, never()).save(any());
+    }
+
+    @Test
+    void idTheSourceDidNotAnswerForFailsOnItsOwn() {
+        when(sourceFetchService.sync(eq(ModspaceType.STEAM), any())).thenReturn(List.of(
+                synced("300", 9L, SyncStatus.SYNCED)
+        ));
+
+        List<RegistrationResult> results = register("300", "400");
+
+        assertThat(results)
+                .extracting(RegistrationResult::originalId, RegistrationResult::status, RegistrationResult::reason)
+                .containsExactly(
+                        tuple("300", RegistrationResult.Status.REGISTERED, null),
+                        tuple("400", RegistrationResult.Status.FAILED, "NOT_RETURNED_BY_SOURCE")
                 );
     }
 
@@ -187,7 +240,7 @@ class ItemRegistrationServiceTest {
         when(sourceFetchService.sync(eq(ModspaceType.STEAM), any())).thenAnswer(invocation -> {
             Collection<String> ids = invocation.getArgument(1);
             return ids.stream()
-                    .map(id -> new SyncOutcome(id, SyncStatus.SYNCED, Long.parseLong(id), false, false))
+                    .map(id -> synced(id, Long.parseLong(id), SyncStatus.SYNCED))
                     .toList();
         });
         when(personalService.save(any())).thenAnswer(invocation -> {
@@ -195,14 +248,7 @@ class ItemRegistrationServiceTest {
             personal.setId(personal.getInternalMetadataId());
             return personal;
         });
-        when(personalService.findOwned(eq(USER_ID), anyLong())).thenAnswer(invocation -> {
-            long id = invocation.getArgument(1);
-            return Optional.of(new ItemMetadataPersonal(USER_ID, id, null, null, null, false));
-        });
-        when(internalService.require(anyLong())).thenAnswer(invocation -> {
-            long id = invocation.getArgument(0);
-            return new ItemMetadataInternal(ModspaceType.STEAM, 1, String.valueOf(id));
-        });
+        ownsEveryItem = true;
     }
 
     private ItemRegistrationService newService(ItemProperties properties) {
@@ -244,17 +290,22 @@ class ItemRegistrationServiceTest {
         ItemMetadataInternal internal = new ItemMetadataInternal(ModspaceType.STEAM, 1, originalId);
         internal.setId(internalId);
         internal.setLifecycleState(state);
-        when(internalService.find(ModspaceType.STEAM, originalId)).thenReturn(Optional.of(internal));
-        when(internalService.find(internalId)).thenReturn(Optional.of(internal));
+        byOriginal.put(originalId, internal);
+        byId.put(internalId, internal);
         return internal;
+    }
+
+    private SyncOutcome synced(String originalId, long internalId, SyncStatus status) {
+        ItemMetadataInternal internal = new ItemMetadataInternal(ModspaceType.STEAM, 1, originalId);
+        internal.setId(internalId);
+        byId.put(internalId, internal);
+        return new SyncOutcome(originalId, status, internalId, false, false);
     }
 
     private void source(String originalId, long internalId, long personalId, ItemKind kind) {
         ItemMetadataInternal internal = known(originalId, internalId, ItemLifecycleState.ACTIVE);
         internal.setKind(kind);
-        when(internalService.require(internalId)).thenReturn(internal);
-        when(personalService.findOwned(USER_ID, personalId)).thenReturn(Optional.of(
-                new ItemMetadataPersonal(USER_ID, internalId, null, null, null, false)));
+        owned.put(personalId, personal(personalId, internalId));
     }
 
     private List<RegistrationResult> register(String... originalIds) {

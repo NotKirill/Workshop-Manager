@@ -35,6 +35,16 @@ public class ItemInternalService {
         return repository.findFirstBySourceModspaceAndOriginalId(modspace, originalId);
     }
 
+    public Map<String, ItemMetadataInternal> findAll(ModspaceType modspace, Collection<String> originalIds) {
+        if (originalIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, ItemMetadataInternal> result = new HashMap<>();
+        repository.findBySourceModspaceAndOriginalIdIn(modspace, originalIds)
+                .forEach(internal -> result.putIfAbsent(internal.getOriginalId(), internal));
+        return result;
+    }
+
     public Optional<ItemMetadataInternal> find(long id) {
         return repository.findById(id);
     }
