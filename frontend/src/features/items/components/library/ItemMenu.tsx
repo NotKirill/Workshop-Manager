@@ -18,11 +18,13 @@ const OrganizerSubmenu = ({item, kind, enabled, onNew}: {
 }) => {
     const {data: organizers} = useOrganizers(kind, item.game.id, enabled);
     const save = useSetItemOrganizers(item.id, kind);
-    const current = new Set((kind === "tags" ? item.tags : item.groups).map(c => c.id));
+    const [draft, setDraft] = useState<Set<number> | null>(null);
+    const current = draft ?? new Set((kind === "tags" ? item.tags : item.groups).map(c => c.id));
     const toggle = (id: number) => {
         const next = new Set(current);
         if (next.has(id)) next.delete(id); else next.add(id);
-        save.mutate([...next]);
+        setDraft(next);
+        save.mutate([...next], {onError: () => setDraft(null)});
     };
     return (
         <Menu.Root positioning={{placement: "right-start", gutter: 2}}>
