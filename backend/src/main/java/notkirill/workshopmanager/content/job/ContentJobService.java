@@ -87,6 +87,10 @@ public class ContentJobService {
 
     @Transactional
     public void requestDeleteRevision(long internalId, long revision, @Nullable Long requestedByUserId) {
+        if (repository.existsByInternalMetadataIdAndTypeAndRevisionAndStatusIn(
+                internalId, ContentJobType.DELETE_REVISION, revision, ACTIVE_STATUSES)) {
+            return;
+        }
         OffsetDateTime now = OffsetDateTime.now(clock);
         repository.save(new ContentJob(
                 internalId, ContentJobType.DELETE_REVISION, revision, requestedByUserId,

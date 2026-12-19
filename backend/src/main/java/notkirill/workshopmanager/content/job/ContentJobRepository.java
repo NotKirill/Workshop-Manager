@@ -31,6 +31,10 @@ public interface ContentJobRepository extends JpaRepository<ContentJob, Long> {
     Optional<ContentJob> findFirstByInternalMetadataIdAndStatusOrderByIdDesc(long internalMetadataId,
                                                                              ContentJobStatus status);
 
+    boolean existsByInternalMetadataIdAndTypeAndRevisionAndStatusIn(long internalMetadataId, ContentJobType type,
+                                                                    long revision,
+                                                                    Collection<ContentJobStatus> statuses);
+
     List<ContentJob> findByInternalMetadataIdInAndStatusIn(Collection<Long> internalMetadataIds,
                                                            Collection<ContentJobStatus> statuses);
 
