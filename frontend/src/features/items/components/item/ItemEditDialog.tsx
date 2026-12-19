@@ -8,6 +8,7 @@ import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
 import {MarkupEditor} from "@/features/shared/markup/MarkupEditor.tsx";
 import {descriptionFormat, descriptionImageHosts} from "@/features/items/modspaceReferences.ts";
+import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 
 interface ItemEditDialogProps {
     item: ItemDetail;
@@ -24,6 +25,13 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
     const [autoBackup, setAutoBackup] = useState(item.personal.auto_backup);
 
     const mutation = useUpdateItem(item.id);
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    const dirty = title !== (item.personal.title ?? "") || description !== (item.personal.description ?? "")
+        || commentary !== (item.personal.user_commentary ?? "") || autoBackup !== item.personal.auto_backup;
+    const requestClose = () => {
+        if (dirty) setConfirmDiscard(true);
+        else onOpenChange(false);
+    };
     const save = () => mutation.mutate({
         title: title.trim() || null,
         description: description.trim() || null,
@@ -37,9 +45,9 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
     });
 
     return (
-        <AppDialog open={open} onOpenChange={onOpenChange} title="Edit item" size="xl" closeButton footer={<>
+        <AppDialog open={open} onOpenChange={next => (next ? onOpenChange(true) : requestClose())} title="Edit item" size="xl" closeButton footer={<>
             <HStack>
-                <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button variant="outline" onClick={requestClose}>Cancel</Button>
                 <Button colorPalette="brand" loading={mutation.isPending}
                         disabled={isLocal && title.trim().length === 0}
                         onClick={save}>
@@ -76,6 +84,13 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
                 </Field>
                 {!isLocal && item.kind !== "COLLECTION" && <AutoBackupCheckbox checked={autoBackup} onChange={setAutoBackup}/>}
             </Stack>
+            <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} destructive title="Discard changes?"
+                           confirmLabel="Discard" onConfirm={() => {
+                setConfirmDiscard(false);
+                onOpenChange(false);
+            }}>
+                Your edits to this item are not saved.
+            </ConfirmDialog>
         </AppDialog>
     );
 };
