@@ -6,6 +6,7 @@ import {gamesQueryKey} from "@/features/games/queries.ts";
 import itemsApi from "@/features/items/api.ts";
 import {itemQueryKey, itemsQueryKey} from "@/features/items/queries.ts";
 import {uploadResumable} from "@/features/items/content/resumableUpload.ts";
+import {discardUpload} from "@/features/items/content/uploads.ts";
 import type {
     ItemDetail,
     ItemPage,
@@ -16,7 +17,7 @@ import type {
 } from "@/features/items/types.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
 import {myStorageQueryKey} from "@/features/users/queries.ts";
-import {notifyError} from "@/lib/notify.ts";
+import {notifyError, notifyInfo} from "@/lib/notify.ts";
 
 const invalidateItem = (id: number) => void queryClient.invalidateQueries({queryKey: itemQueryKey(id)});
 
@@ -156,25 +157,38 @@ export const useRequestBackup = (id: number) =>
 
 export const useUploadVersions = () =>
     useMutation({
-        mutationFn: async ({id, files, onProgress}: {
+        mutationFn: async ({id, files, onProgress, signal}: {
             id: number;
             files: File[];
-            onProgress: (fileIndex: number, percent: number) => void;
+            onProgress: (fileIndex: number, percent: number, storing: boolean) => void;
+            signal: AbortSignal;
         }) => {
             const ordered = [...files].sort((a, b) => a.lastModified - b.lastModified);
             const summary = await itemsApi.content(id);
             if (ordered.length > summary.max_revisions) {
                 await itemsApi.setMaxRevisions(id, ordered.length);
             }
-            const signal = new AbortController().signal;
             for (const [index, file] of ordered.entries()) {
-                await uploadResumable(id, file, progress => onProgress(
-                    index, progress.size === 0 ? 100 : Math.round(progress.sent / progress.size * 100)
-                ), signal);
+                let uploadId: number | null = null;
+                try {
+                    await uploadResumable(id, file, progress => {
+                        uploadId = progress.uploadId;
+                        onProgress(
+                            index, progress.size === 0 ? 100 : Math.round(progress.sent / progress.size * 100),
+                            progress.phase === "storing"
+                        );
+                    }, signal);
+                } catch (error) {
+                    if (signal.aborted) await discardUpload(id, file, uploadId);
+                    throw error;
+                }
             }
         },
         onSettled: (_data, _error, {id}) => invalidateItemAndLists(id),
-        onError: error => notifyError(error, "Upload failed"),
+        onError: (error, {signal}) => {
+            if (signal.aborted) notifyInfo("Upload cancelled");
+            else notifyError(error, "Upload failed");
+        },
     });
 
 export const useDownloadRevision = (id: number) =>

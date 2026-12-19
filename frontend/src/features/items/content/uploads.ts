@@ -73,11 +73,15 @@ export const cancelUpload = async (itemId: number) => {
     const control = controls.get(itemId);
     if (!control) return;
     control.controller.abort();
-    forgetUpload(itemId, control.file);
     notifyInfo("Upload cancelled", control.file.name);
-    if (control.uploadId === null) return;
+    await discardUpload(itemId, control.file, control.uploadId);
+};
+
+export const discardUpload = async (itemId: number, file: File, uploadId: number | null) => {
+    forgetUpload(itemId, file);
+    if (uploadId === null) return;
     try {
-        await itemsApi.cancelContentUpload(itemId, control.uploadId);
+        await itemsApi.cancelContentUpload(itemId, uploadId);
     } catch (error) {
         // The housekeeping job deletes unfinished uploads after a day
         if (getErrorCode(error) !== "UPLOAD_BUSY" && getErrorCode(error) !== "UPLOAD_NOT_FOUND") {

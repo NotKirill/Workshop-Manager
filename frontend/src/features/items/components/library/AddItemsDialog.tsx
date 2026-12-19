@@ -15,7 +15,7 @@ import {
     Text,
     Textarea,
 } from "@chakra-ui/react";
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {Link as RouterLink, useNavigate} from "react-router";
 import {LuUpload} from "react-icons/lu";
 import {useRegisterExternalItems, useRegisterLocalItem, useUploadVersions} from "@/features/items/mutations.ts";
@@ -25,6 +25,7 @@ import {MarkupEditor} from "@/features/shared/markup/MarkupEditor.tsx";
 import {notifySuccess} from "@/lib/notify.ts";
 import {getCodeMessage} from "@/lib/errors.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
+import {useServerSettings} from "@/features/settings/queries.ts";
 import {externalModspaces, parseReferences} from "@/features/items/modspaceReferences.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
 import type {RegistrationResult, RegistrationStatus} from "@/features/items/types.ts";
@@ -141,7 +142,9 @@ const LocalForm = ({onDone}: { onDone: () => void }) => {
     const [description, setDescription] = useState("");
     const [commentary, setCommentary] = useState("");
     const [files, setFiles] = useState<File[]>([]);
-    const [progress, setProgress] = useState<{ index: number; percent: number } | null>(null);
+    const [progress, setProgress] = useState<{ index: number; percent: number; storing: boolean } | null>(null);
+    const uploadAbort = useRef<AbortController | null>(null);
+    const maxFiles = useServerSettings().data?.max_revisions_limit ?? 1;
 
     const register = useRegisterLocalItem();
     const upload = useUploadVersions();
@@ -170,7 +173,11 @@ const LocalForm = ({onDone}: { onDone: () => void }) => {
                 openItem(id);
                 return;
             }
-            upload.mutate({id, files, onProgress: (index, percent) => setProgress({index, percent})}, {
+            uploadAbort.current = new AbortController();
+            upload.mutate({
+                id, files, signal: uploadAbort.current.signal,
+                onProgress: (index, percent, storing) => setProgress({index, percent, storing}),
+            }, {
                 onSuccess: () => notifySuccess("Local item created", `${files.length} file(s) stored`),
                 onSettled: () => openItem(id),
             });
@@ -185,8 +192,8 @@ const LocalForm = ({onDone}: { onDone: () => void }) => {
             </Field>
             {mayUpload && (
                 <Field label="Files"
-                       helperText="Optional, you can add files later too. Each file is kept as a version of this item, oldest first. Zip folders before adding them.">
-                    <FileUpload.Root maxFiles={50} disabled={busy} onFileChange={details => {
+                       helperText={`Optional, you can add files later too. Each file is kept as a version of this item, oldest first (up to ${maxFiles}). Zip folders before adding them.`}>
+                    <FileUpload.Root maxFiles={maxFiles} disabled={busy} onFileChange={details => {
                         setFiles(details.acceptedFiles);
                         const first = details.acceptedFiles[0];
                         if (first && title.trim().length === 0) setTitle(titleFromFile(first));
@@ -213,11 +220,19 @@ const LocalForm = ({onDone}: { onDone: () => void }) => {
             </Field>
             {upload.isPending && progress && (
                 <Stack gap="1">
-                    <Text fontSize="sm">
-                        Uploading file {progress.index + 1} of {files.length}: {progress.percent}%. Keep this window
-                        open until it finishes.
-                    </Text>
-                    <Progress.Root value={progress.percent} size="sm" colorPalette="brand">
+                    <HStack justify="space-between" gap="2">
+                        <Text fontSize="sm">
+                            {progress.storing
+                                ? `Saving file ${progress.index + 1} of ${files.length}…`
+                                : `Uploading file ${progress.index + 1} of ${files.length}: ${progress.percent}%.`}
+                            {" "}Keep this window open until it finishes.
+                        </Text>
+                        <Button size="2xs" variant="ghost" disabled={progress.storing}
+                                onClick={() => uploadAbort.current?.abort()}>
+                            Cancel
+                        </Button>
+                    </HStack>
+                    <Progress.Root value={progress.storing ? null : progress.percent} size="sm" colorPalette="brand">
                         <Progress.Track><Progress.Range/></Progress.Track>
                     </Progress.Root>
                 </Stack>
