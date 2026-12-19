@@ -89,11 +89,11 @@ privateApi.interceptors.response.use(
                 originalRequest.headers.Authorization = `Bearer ${tokens.access_token}`;
 
                 return privateApi(originalRequest);
-            } catch {
-                // TODO difference between errors???
-                authService.clearAuth();
+            } catch (refreshError) {
+                if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+                    authService.clearAuth();
+                }
                 throw error;
-                // console.error('Failed to refresh token');
             }
         }
 
