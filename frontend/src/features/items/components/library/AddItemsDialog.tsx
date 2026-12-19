@@ -89,6 +89,7 @@ const ExternalForm = ({onDone}: { onDone: () => void }) => {
     const register = () => mutation.mutate({items: parsed.items, autoBackup, includeDependencies}, {
         onSuccess: data => {
             setResults(data.results);
+            setReferences("");
             const added = data.results.filter(r => r.status === "REGISTERED").length;
             notifySuccess(`${added} item(s) added`);
         },
@@ -158,7 +159,7 @@ const LocalForm = ({onDone}: { onDone: () => void }) => {
     const create = () => register.mutate({
         game_id: game && "id" in game ? game.id : null,
         game_name: game && "name" in game ? game.name : null,
-        title,
+        title: title.trim(),
         description: description.trim() || null,
         user_commentary: commentary.trim() || null,
     }, {

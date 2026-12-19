@@ -55,7 +55,7 @@ export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
             {item.dependencies.length === 0 && (
                 <Text textStyle="hint">{collection ? "The collection is empty now." : "The source declares no dependencies anymore."}</Text>
             )}
-            <Stack gap="1">
+            <Stack gap="1" maxH="72" overflowY="auto">
                 {item.dependencies.map(dep => {
                     const url = itemUrl(item.modspace, dep.original_id);
                     return (

@@ -7,6 +7,7 @@ import {
     HStack,
     Image,
     Input,
+    Link,
     Stack,
     Text,
 } from "@chakra-ui/react";
@@ -22,7 +23,7 @@ import {
 import SteamIcon from "@/assets/steam.svg";
 import {formatDate} from "@/lib/format.ts";
 import {notifySuccess} from "@/lib/notify.ts";
-import type {AuthSource, Profile} from "@/features/users/types.ts";
+import type {AuthSource, Permission, Profile} from "@/features/users/types.ts";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
 import {redirectErrorMessage} from "@/features/auth/redirectErrors.ts";
 import {Field} from "@/features/shared/Field.tsx";
@@ -32,6 +33,9 @@ import {DeleteAccountCard} from "@/features/users/components/DeleteAccountCard.t
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 
 // Long TODO: email disabled for now
+const DEFAULT_PERMISSIONS = new Set<Permission>(
+    ["ITEMS_READ", "ITEMS_WRITE", "ITEMS_REGISTER", "CONTENT_IMPORT", "MEDIA_UPLOAD"]);
+
 const IdentityRow = ({profile, provider, label, removeOnly = false}: {
     profile: Profile;
     provider: AuthSource;
@@ -87,6 +91,7 @@ export const ProfilePage = () => {
         profile.identities.find(identity => identity.provider === provider)?.key ?? "none";
     const error = searchParams.get("error");
     const isAdmin = profile.permissions.some(info => info.permission === "USERS_MANAGE");
+    const extraPermissions = profile.permissions.filter(info => !DEFAULT_PERMISSIONS.has(info.permission));
 
     return (
         <Container maxW="3xl" py="6">
@@ -99,8 +104,8 @@ export const ProfilePage = () => {
                     <Card.Body gap="4">
                         <Stack gap="2">
                             <Text color="fg.muted">Member since {formatDate(profile.time_created)} · {profile.item_count} item(s)</Text>
-                            {profile.permissions.length > 0 && (
-                                <HStack wrap="wrap">{profile.permissions.map(info => (
+                            {extraPermissions.length > 0 && (
+                                <HStack wrap="wrap">{extraPermissions.map(info => (
                                     <Badge key={info.permission} colorPalette="purple" title={info.description ?? undefined}>
                                         {info.name}
                                     </Badge>
@@ -132,7 +137,10 @@ export const ProfilePage = () => {
                         <HStack justify="space-between" borderWidth="1px" borderRadius="md" p="3">
                             <HStack>
                                 <Image src={SteamIcon} alt="" boxSize="24px"/>
-                                <Text>{steam ? `Steam account ${steam.key}` : "No Steam account linked"}</Text>
+                                {steam ? (
+                                    <Link href={`https://steamcommunity.com/profiles/${steam.key}`} target="_blank"
+                                          rel="noopener noreferrer">Steam account {steam.key}</Link>
+                                ) : <Text>No Steam account linked</Text>}
                             </HStack>
                             {steam ? (
                                 <Button size="sm" variant="ghost" colorPalette="red"

@@ -1,9 +1,16 @@
-import {Button, Checkbox, Stack, Text} from "@chakra-ui/react";
+import {Button, Checkbox, HStack, Stack, Text} from "@chakra-ui/react";
 import {useState} from "react";
 import {useReviewDependencies} from "@/features/items/mutations.ts";
 import {notifySuccess} from "@/lib/notify.ts";
 import type {ItemDetail} from "@/features/items/types.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
+
+const AllOrNone = ({onAll, onNone}: { onAll: () => void; onNone: () => void }) => (
+    <HStack gap="1">
+        <Button size="2xs" variant="ghost" onClick={onAll}>All</Button>
+        <Button size="2xs" variant="ghost" onClick={onNone}>None</Button>
+    </HStack>
+);
 
 export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: ItemDetail; open: boolean; onOpenChange: (o: boolean) => void }) => {
     // Items of a collection aren't linked to it
@@ -42,9 +49,14 @@ export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: Ite
                 )}
                 {declaredNew.length > 0 && (
                     <Stack gap="1">
-                        <Text textStyle="sectionTitle">
-                            {collection ? "In the collection, not in your library" : "Declared by the source, not in your list"}
-                        </Text>
+                        <HStack justify="space-between">
+                            <Text textStyle="sectionTitle">
+                                {collection ? "In the collection, not in your library" : "Declared by the source, not in your list"}
+                            </Text>
+                            <AllOrNone onAll={() => setAdd(new Set(declaredNew.map(dep => dep.original_id)))}
+                                       onNone={() => setAdd(new Set())}/>
+                        </HStack>
+                        <Stack gap="1" maxH="64" overflowY="auto">
                         {declaredNew.map(dep => (
                             <Checkbox.Root key={dep.original_id} size="sm" checked={add.has(dep.original_id)}
                                            onCheckedChange={() => setAdd(set => toggle(set, dep.original_id))}>
@@ -53,11 +65,17 @@ export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: Ite
                                 <Checkbox.Label>Add {dep.title ?? dep.original_id}</Checkbox.Label>
                             </Checkbox.Root>
                         ))}
+                        </Stack>
                     </Stack>
                 )}
                 {dropped.length > 0 && (
                     <Stack gap="1">
-                        <Text textStyle="sectionTitle">In your list, no longer declared by the source</Text>
+                        <HStack justify="space-between">
+                            <Text textStyle="sectionTitle">In your list, no longer declared by the source</Text>
+                            <AllOrNone onAll={() => setRemove(new Set(dropped.map(r => r.item_id)))}
+                                       onNone={() => setRemove(new Set())}/>
+                        </HStack>
+                        <Stack gap="1" maxH="64" overflowY="auto">
                         {dropped.map(r => (
                             <Checkbox.Root key={r.item_id} size="sm" checked={remove.has(r.item_id)}
                                            onCheckedChange={() => setRemove(set => toggle(set, r.item_id))}>
@@ -66,6 +84,7 @@ export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: Ite
                                 <Checkbox.Label>Remove {r.title ?? `#${r.item_id}`}</Checkbox.Label>
                             </Checkbox.Root>
                         ))}
+                        </Stack>
                         <Text fontSize="xs" color="fg.muted">Removed items stay in your library.</Text>
                     </Stack>
                 )}

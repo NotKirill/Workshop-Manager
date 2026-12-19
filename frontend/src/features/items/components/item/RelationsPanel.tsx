@@ -36,6 +36,11 @@ export const RelationsPanel = ({item}: { item: ItemDetail }) => {
                             <Link asChild color="brand.fg" fontSize="sm">
                                 <RouterLink to={`/items/${relation.item_id}`}>{relation.title ?? `#${relation.item_id}`}</RouterLink>
                             </Link>
+                            {!outgoing && (
+                                <Text fontSize="xs" color="fg.muted" title="Set on the other item">
+                                    (set there)
+                                </Text>
+                            )}
                             {outgoing && can("ITEMS_WRITE") && (
                                 <IconButton aria-label="Remove relation" size="2xs" variant="ghost"
                                             onClick={() => remove.mutate({targetId: relation.item_id, relation: relation.relation})}>
