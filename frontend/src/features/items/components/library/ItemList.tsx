@@ -3,7 +3,7 @@ import {memo, type ReactNode} from "react";
 import {Link as RouterLink} from "react-router";
 import {useDraggable} from "@dnd-kit/core";
 import {FiArchive, FiArrowDown, FiArrowUp, FiEdit2, FiLoader} from "react-icons/fi";
-import {formatBytes, formatRelative} from "@/lib/format.ts";
+import {formatBytes, formatDate, formatShortDate} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
@@ -87,11 +87,13 @@ const ItemRowCells = memo(function ItemRowCells({item, selected, onToggle}: {
             ) : (item.backup?.revision_count ?? 0) > 0 ? item.backup?.revision_count : ""}
         </Table.Cell>
         <Table.Cell hideBelow="lg" fontSize="sm" color="fg.muted" whiteSpace="nowrap"
-                    title="Last update of the original">
-            {item.source_time_updated ? formatRelative(item.source_time_updated) : ""}
+                    title={item.source_time_updated
+                        ? `Original updated ${formatDate(item.source_time_updated)}` : undefined}>
+            {item.source_time_updated ? formatShortDate(item.source_time_updated) : ""}
         </Table.Cell>
-        <Table.Cell hideBelow="2xl" fontSize="sm" color="fg.muted" whiteSpace="nowrap">
-            {formatRelative(item.time_registered)}
+        <Table.Cell hideBelow="2xl" fontSize="sm" color="fg.muted" whiteSpace="nowrap"
+                    title={`Added ${formatDate(item.time_registered)}`}>
+            {formatShortDate(item.time_registered)}
         </Table.Cell>
         <Table.Cell w="1" data-no-select><ItemMenu item={item}/></Table.Cell>
         </>

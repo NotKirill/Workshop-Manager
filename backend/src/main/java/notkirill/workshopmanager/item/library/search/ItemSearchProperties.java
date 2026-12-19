@@ -21,7 +21,7 @@ public record ItemSearchProperties(
             maxQueryLength = 1000;
         }
         if (defaultPageSize == null) {
-            defaultPageSize = 20;
+            defaultPageSize = 24;
         }
         if (maxPageSize == null) {
             maxPageSize = 50;

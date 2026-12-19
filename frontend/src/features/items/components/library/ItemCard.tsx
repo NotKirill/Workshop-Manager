@@ -5,7 +5,7 @@ import {useDraggable} from "@dnd-kit/core";
 import {FiArchive, FiEdit2, FiHardDrive, FiLoader} from "react-icons/fi";
 import {toPlainText} from "@/lib/markup.ts";
 import {descriptionFormat} from "@/features/items/modspaceReferences.ts";
-import {formatRelative} from "@/lib/format.ts";
+import {formatDate, formatShortDate} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
@@ -84,8 +84,9 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, showCheck
             {snippet && <Text textStyle="hint" lineClamp={2}>{snippet}</Text>}
             <Flex justify="space-between" align="center" mt="auto" pt="1">
                 <RatingStars value={item.rating} size={12}/>
-                <Text fontSize="xs" color="fg.subtle" title="Last update of the original">
-                    {item.source_time_updated ? formatRelative(item.source_time_updated) : ""}
+                <Text fontSize="xs" color="fg.subtle" title={item.source_time_updated
+                    ? `Original updated ${formatDate(item.source_time_updated)}` : undefined}>
+                    {item.source_time_updated ? formatShortDate(item.source_time_updated) : ""}
                 </Text>
             </Flex>
             {item.tags.length > 0 && (

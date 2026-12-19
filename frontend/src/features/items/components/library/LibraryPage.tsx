@@ -11,7 +11,13 @@ import type {Organizer} from "@/features/organization/types.ts";
 import {getErrorMessage} from "@/lib/errors.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
-import {addToSearch, buildQuery, type LibraryScope} from "@/features/items/components/library/libraryQuery.ts";
+import {
+    addToSearch,
+    allItemsScope,
+    buildQuery,
+    type LibraryScope,
+    sameScope,
+} from "@/features/items/components/library/libraryQuery.ts";
 import {LibraryPanel} from "@/features/items/components/library/LibraryPanel.tsx";
 import {LibraryToolbar} from "@/features/items/components/library/LibraryToolbar.tsx";
 import {ItemList} from "@/features/items/components/library/ItemList.tsx";
@@ -82,6 +88,8 @@ export const LibraryPage = () => {
     const knownGame = scope.gameId !== null && scope.gameId !== UNKNOWN_GAME_ID ? scope.gameId
         : selection.loadedItems.length === selection.count && selectionGames.size === 1 ? [...selectionGames][0]
             : null;
+    const scoped = !sameScope(scope, allItemsScope);
+    const searchText = text.trim();
     const scopeLabel = scope.gameId === null ? "All items"
         : scope.gameId === UNKNOWN_GAME_ID ? "Unknown game"
             : [games?.find(game => game.id === scope.gameId)?.name ?? "…",
@@ -116,12 +124,13 @@ export const LibraryPage = () => {
 
                             {scope.gameId === UNKNOWN_GAME_ID && <UnknownGameNotice/>}
 
-                            <HStack justify="space-between" color="fg.muted" fontSize="sm" gap="4">
+                            <HStack justify="space-between" color="fg.muted" fontSize="sm" gap="4"
+                                    hideFrom={scoped || searchText ? undefined : "md"}>
                                 <HStack gap="2" minW="0">
                                     <Text fontWeight="semibold" color="fg" truncate>{scopeLabel}</Text>
                                     {items.isSuccess && <Badge variant="subtle">{total}</Badge>}
                                 </HStack>
-                                {query && <Text truncate maxW="60%" title={query}>Query: {query}</Text>}
+                                {searchText && <Text truncate maxW="60%" title={searchText}>Search: {searchText}</Text>}
                             </HStack>
 
                             {items.isError && (
