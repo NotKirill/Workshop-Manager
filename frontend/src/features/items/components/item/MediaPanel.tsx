@@ -1,9 +1,7 @@
 import {
-    AspectRatio,
     Badge,
     Box,
     Button,
-    chakra,
     Grid,
     HStack,
     IconButton,
@@ -29,12 +27,10 @@ import {IMAGE_FILE_TYPES, MEDIA_PURPOSES} from "@/features/items/components/item
 import {PreviewPicker} from "@/features/items/components/item/PreviewPicker.tsx";
 import type {ItemDetail, MediaEntry} from "@/features/items/types.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
+import {EmbedFrame} from "@/features/shared/EmbedFrame.tsx";
 
-const Embed = ({url, title}: { url: string; title: string }) => (
-    <AspectRatio ratio={16 / 9}>
-        <chakra.iframe src={url} title={title} allowFullScreen border="0" borderRadius="lg"/>
-    </AspectRatio>
-);
+const providerName = (provider: string | null) =>
+    provider === "YOUTUBE" ? "YouTube video" : provider === "SKETCHFAB" ? "Sketchfab model" : "embed";
 
 const MediaTile = ({media, badges, actions}: { media: MediaEntry; badges: ReactNode; actions?: ReactNode }) => (
     <Box position="relative" opacity={media.hidden ? 0.5 : 1}>
@@ -44,7 +40,7 @@ const MediaTile = ({media, badges, actions}: { media: MediaEntry; badges: ReactN
                        objectFit="cover"/>
             </a>
         ) : media.url ? (
-            <Embed url={media.url} title={media.provider ?? "embed"}/>
+            <EmbedFrame url={media.url} title={providerName(media.provider)}/>
         ) : null}
         <HStack position="absolute" top="2" left="2" gap="1">{badges}</HStack>
         {actions && <HStack position="absolute" top="2" right="2" gap="1">{actions}</HStack>}

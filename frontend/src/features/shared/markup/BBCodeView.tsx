@@ -1,8 +1,9 @@
-import {Box, chakra, Code, Heading, Link, List, Separator, Table, Text} from "@chakra-ui/react";
+import {Box, Code, Heading, Link, List, Separator, Table, Text} from "@chakra-ui/react";
 import {type ReactNode, useState} from "react";
 import {type BBNode, parse, plainText} from "@/lib/bbcodeParser.ts";
 import {toSafeUrl} from "@/lib/markup.ts";
 import {ExternalImage} from "@/features/shared/markup/ExternalImage.tsx";
+import {EmbedFrame} from "@/features/shared/EmbedFrame.tsx";
 
 const Spoiler = ({children}: { children: ReactNode }) => {
     const [revealed, setRevealed] = useState(false);
@@ -84,9 +85,8 @@ const renderNode = (node: BBNode, key: string, imageHosts: string[]): ReactNode 
             const id = (node.arg ?? "").split(";")[0];
             if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
             return (
-                <Box key={key} my="3" maxW="640px" aspectRatio={16 / 9}>
-                    <chakra.iframe title="YouTube" src={`https://www.youtube-nocookie.com/embed/${id}`}
-                                   w="full" h="full" border="0" allowFullScreen/>
+                <Box key={key} my="3" maxW="640px">
+                    <EmbedFrame url={`https://www.youtube-nocookie.com/embed/${id}`} title="YouTube video"/>
                 </Box>
             );
         }
