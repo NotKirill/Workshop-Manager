@@ -29,6 +29,7 @@ import {Field} from "@/features/shared/Field.tsx";
 import {PasswordCard} from "@/features/users/components/PasswordCard.tsx";
 import {StorageCard} from "@/features/users/components/StorageCard.tsx";
 import {DeleteAccountCard} from "@/features/users/components/DeleteAccountCard.tsx";
+import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 
 // Long TODO: email disabled for now
 const IdentityRow = ({profile, provider, label, removeOnly = false}: {
@@ -41,6 +42,7 @@ const IdentityRow = ({profile, provider, label, removeOnly = false}: {
     const [value, setValue] = useState(current?.key ?? "");
     const save = useSetIdentity();
     const remove = useRemoveIdentity();
+    const [confirmRemove, setConfirmRemove] = useState(false);
     return (
         <Field label={label} helperText={removeOnly ? "Email sign-in is turned off for now; you can only remove it." : undefined}>
             <HStack w="full">
@@ -51,10 +53,20 @@ const IdentityRow = ({profile, provider, label, removeOnly = false}: {
                                 {onSuccess: () => notifySuccess(`${label} saved`)})}>Save</Button>
                 )}
                 {current && (
-                    <Button variant="ghost" colorPalette="red" loading={remove.isPending}
-                            onClick={() => remove.mutate(provider, {onSuccess: () => setValue("")})}>Remove</Button>
+                    <Button variant="ghost" colorPalette="red" onClick={() => setConfirmRemove(true)}>Remove</Button>
                 )}
             </HStack>
+            <ConfirmDialog open={confirmRemove} onOpenChange={setConfirmRemove} destructive
+                           title={`Remove the ${label.toLowerCase()} sign-in?`} confirmLabel="Remove"
+                           loading={remove.isPending}
+                           onConfirm={() => remove.mutate(provider, {
+                               onSuccess: () => {
+                                   setValue("");
+                                   setConfirmRemove(false);
+                               },
+                           })}>
+                You can no longer sign in with it. Your other sign-in methods keep working.
+            </ConfirmDialog>
         </Field>
     );
 };
@@ -67,6 +79,7 @@ export const ProfilePage = () => {
     const rename = useRenameProfile();
     const linkSteam = useStartSteamLink();
     const removeIdentity = useRemoveIdentity();
+    const [confirmUnlink, setConfirmUnlink] = useState(false);
 
     if (!profile) return null;
     const steam = profile.identities.find(identity => identity.provider === "STEAM");
@@ -122,8 +135,8 @@ export const ProfilePage = () => {
                                 <Text>{steam ? `Steam account ${steam.key}` : "No Steam account linked"}</Text>
                             </HStack>
                             {steam ? (
-                                <Button size="sm" variant="ghost" colorPalette="red" loading={removeIdentity.isPending}
-                                        onClick={() => removeIdentity.mutate("STEAM")}>Unlink</Button>
+                                <Button size="sm" variant="ghost" colorPalette="red"
+                                        onClick={() => setConfirmUnlink(true)}>Unlink</Button>
                             ) : (
                                 <Button size="sm" variant="outline" loading={linkSteam.isPending}
                                         onClick={() => linkSteam.mutate()}>Link Steam account</Button>
@@ -132,6 +145,11 @@ export const ProfilePage = () => {
                     </Card.Body>
                 </Card.Root>
 
+                <ConfirmDialog open={confirmUnlink} onOpenChange={setConfirmUnlink} destructive
+                               title="Unlink the Steam account?" confirmLabel="Unlink" loading={removeIdentity.isPending}
+                               onConfirm={() => removeIdentity.mutate("STEAM", {onSuccess: () => setConfirmUnlink(false)})}>
+                    You can no longer sign in with Steam. Your other sign-in methods keep working.
+                </ConfirmDialog>
                 <StorageCard/>
 
                 <PasswordCard key={String(profile.has_password)} hasPassword={profile.has_password}/>

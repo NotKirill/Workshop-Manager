@@ -77,6 +77,8 @@ const UploadStatus = ({itemId, upload}: { itemId: number; upload: RunningUpload 
 export const ContentPanel = ({item}: { item: ItemDetail }) => {
     const fileInput = useRef<HTMLInputElement>(null);
     const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+    const [deletingRevision, setDeletingRevision] = useState<number | null>(null);
+    const [confirmRetention, setConfirmRetention] = useState(false);
     const {summary, can_backup: canBackup, can_upload: canUpload, can_delete: canDelete} = item.content;
     const can = usePermissions();
     const mayImport = can("CONTENT_IMPORT");
@@ -94,6 +96,16 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
     const storage = useMyStorage();
     const {data: settings} = useServerSettings();
     const autoBackupEnabled = settings?.auto_backup_enabled ?? false;
+    const keepLast = Number(maxRevisions);
+    const shared = summary.revisions.filter(revision => !revision.uploaded).length;
+    const ownUploads = summary.revisions.length - shared;
+    const surplus = Math.max(0, shared - keepLast) + Math.max(0, ownUploads - keepLast);
+    const saveRetention = () => saveMax.mutate(keepLast, {
+        onSuccess: () => {
+            notifySuccess("Retention updated");
+            setConfirmRetention(false);
+        },
+    });
 
     return (
         <Stack gap="4">
@@ -114,7 +126,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                         <Button size="sm" colorPalette="brand" loading={backup.isPending}
                                 disabled={!!summary.active_job} onClick={() => backup.mutate(undefined, {
                                     onSuccess: () => notifyInfo("Backup queued",
-                                        "The download runs in the background; refresh in a moment."),
+                                        "The download runs in the background; this page updates when it's done."),
                                 })}>
                             <FiHardDrive/> Backup now
                         </Button>
@@ -228,8 +240,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                                             {(mayDelete || (mayWrite && revision.uploaded)) && (
                                                 <IconButton aria-label="Delete revision" size="xs" variant="ghost"
                                                             colorPalette="red"
-                                                            onClick={() => deleteRevision.mutate(revision.revision,
-                                                                {onSuccess: () => notifyInfo("Deletion queued")})}>
+                                                            onClick={() => setDeletingRevision(revision.revision)}>
                                                     <FiTrash2/>
                                                 </IconButton>
                                             )}
@@ -256,8 +267,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                         </Text>
                         <Button size="xs" variant="outline" loading={saveMax.isPending}
                                 disabled={Number(maxRevisions) === summary.max_revisions}
-                                onClick={() => saveMax.mutate(Number(maxRevisions),
-                                    {onSuccess: () => notifySuccess("Retention updated")})}>Save</Button>
+                                onClick={() => surplus > 0 ? setConfirmRetention(true) : saveRetention()}>Save</Button>
                     </HStack>
                     {summary.revisions.length > 0 && (
                         <Button size="xs" colorPalette="red" variant="subtle" onClick={() => setConfirmDeleteAll(true)}>
@@ -267,6 +277,22 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                 </HStack>
             )}
 
+            <ConfirmDialog open={deletingRevision !== null} onOpenChange={open => !open && setDeletingRevision(null)}
+                           destructive title={`Delete revision ${deletingRevision}?`} confirmLabel="Delete"
+                           loading={deleteRevision.isPending}
+                           onConfirm={() => deletingRevision !== null && deleteRevision.mutate(deletingRevision, {
+                               onSuccess: () => {
+                                   notifyInfo("Deletion queued");
+                                   setDeletingRevision(null);
+                               },
+                           })}>
+                The file is deleted from storage. This cannot be undone.
+            </ConfirmDialog>
+            <ConfirmDialog open={confirmRetention} onOpenChange={setConfirmRetention} destructive
+                           title={`Keep only the last ${maxRevisions}?`} confirmLabel="Delete older revisions"
+                           loading={saveMax.isPending} onConfirm={saveRetention}>
+                {`${surplus} older revision(s) shown here will be deleted from storage right away. This cannot be undone.`}
+            </ConfirmDialog>
             <ConfirmDialog open={confirmDeleteAll} onOpenChange={setConfirmDeleteAll} destructive
                            title="Delete all backups?" confirmLabel="Delete" loading={deleteAll.isPending}
                            onConfirm={() => deleteAll.mutate(undefined, {

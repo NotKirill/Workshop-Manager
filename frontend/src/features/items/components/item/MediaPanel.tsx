@@ -28,6 +28,7 @@ import {usePermissions} from "@/features/auth/queries.ts";
 import {IMAGE_FILE_TYPES, MEDIA_PURPOSES} from "@/features/items/components/item/mediaPurposes.ts";
 import {PreviewPicker} from "@/features/items/components/item/PreviewPicker.tsx";
 import type {ItemDetail, MediaEntry} from "@/features/items/types.ts";
+import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 
 const Embed = ({url, title}: { url: string; title: string }) => (
     <AspectRatio ratio={16 / 9}>
@@ -98,6 +99,7 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
     const fileInput = useRef<HTMLInputElement>(null);
     const [embedUrl, setEmbedUrl] = useState("");
     const [picking, setPicking] = useState(false);
+    const [removing, setRemoving] = useState<MediaEntry | null>(null);
     const can = usePermissions();
     const canWrite = can("ITEMS_WRITE");
 
@@ -117,7 +119,7 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
         .filter((media, index, all) => all.findIndex(other => other.media_item_id === media.media_item_id) === index);
 
     const removeOrHide = (media: MediaEntry) => media.owned
-        ? remove.mutate(media.id)
+        ? setRemoving(media)
         : setHidden.mutate({linkId: media.id, hidden: true});
 
     const restoreSourcePreview = () => {
@@ -229,6 +231,13 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                 </Box>
             )}
 
+            <ConfirmDialog open={removing !== null} onOpenChange={open => !open && setRemoving(null)} destructive
+                           title="Remove this media?" confirmLabel="Remove" loading={remove.isPending}
+                           onConfirm={() => removing && remove.mutate(removing.id, {onSuccess: () => setRemoving(null)})}>
+                {removing?.type === "FILE"
+                    ? "The image is deleted from storage unless it is used elsewhere. This cannot be undone."
+                    : "The embed is removed from this item."}
+            </ConfirmDialog>
             {picking && (
                 <PreviewPicker item={item} open={picking} onOpenChange={setPicking} candidates={candidates}
                                currentId={preview?.media_item_id} sourcePreview={sourcePreview}
