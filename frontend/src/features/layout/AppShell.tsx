@@ -1,4 +1,4 @@
-import {Avatar, Box, Button, Container, Flex, HStack, Menu, Portal, Spinner, Text} from "@chakra-ui/react";
+import {Avatar, Box, Button, Container, Flex, HStack, Menu, Portal, Skeleton, Spinner, Text} from "@chakra-ui/react";
 import {Link as RouterLink, NavLink, Outlet, useMatch, useNavigate} from "react-router";
 import {FiArchive, FiGrid, FiLogOut, FiSettings, FiTag, FiUser} from "react-icons/fi";
 import {ColorModeButton} from "@/components/ui/chakra/color-mode.tsx";
@@ -7,6 +7,7 @@ import {useLogout} from "@/features/auth/mutations.ts";
 import type {ReactNode} from "react";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {ReauthenticationDialog} from "@/features/auth/components/ReauthenticationDialog.tsx";
+import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
 
 const NavItem = ({to, icon, label}: { to: string; icon: ReactNode; label: string }) => {
     const isActive = useMatch({path: to, end: false}) !== null;
@@ -48,9 +49,11 @@ export const AppShell = () => {
                                 </RouterLink>
                             </HStack>
                             <HStack gap="1">
-                                {canRead && <NavItem to="/library" icon={<FiGrid/>} label="Library"/>}
-                                {canRead && <NavItem to="/organize" icon={<FiTag/>} label="Tags"/>}
-                                {isAdmin && <NavItem to="/admin" icon={<FiSettings/>} label="Admin"/>}
+                                {isLoading ? <Skeleton h="8" w={{base: "20", sm: "48"}} borderRadius="md"/> : <>
+                                    {canRead && <NavItem to="/library" icon={<FiGrid/>} label="Library"/>}
+                                    {canRead && <NavItem to="/organize" icon={<FiTag/>} label="Tags"/>}
+                                    {isAdmin && <NavItem to="/admin" icon={<FiSettings/>} label="Admin"/>}
+                                </>}
                             </HStack>
                         </HStack>
                         <HStack gap={{base: "1", sm: "2"}}>
@@ -84,7 +87,7 @@ export const AppShell = () => {
                 </Container>
             </Box>
             <Box as="main" flex="1">
-                <Outlet/>
+                {isLoading ? <SectionSpinner/> : <Outlet/>}
                 <ReauthenticationDialog/>
             </Box>
         </Flex>

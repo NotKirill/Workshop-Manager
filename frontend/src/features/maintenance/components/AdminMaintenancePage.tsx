@@ -24,6 +24,7 @@ import type {ContentJobStatus} from "@/lib/apiTypes.ts";
 import type {UseMutationResult} from "@tanstack/react-query";
 import {type ReactNode, useState} from "react";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
+import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
 
 const statusColors: Record<ContentJobStatus, string> = {
     PENDING: "blue",
@@ -176,41 +177,43 @@ export const AdminMaintenancePage = () => {
 
             <Stack gap="2">
                 <Heading size="sm">Recent content jobs</Heading>
-                <Table.ScrollArea maxW="full">
-                    <Table.Root>
-                        <Table.Header>
-                            <Table.Row>
-                                <Table.ColumnHeader>Job</Table.ColumnHeader>
-                                <Table.ColumnHeader>Item</Table.ColumnHeader>
-                                <Table.ColumnHeader>Status</Table.ColumnHeader>
-                                <Table.ColumnHeader>Info</Table.ColumnHeader>
-                                <Table.ColumnHeader/>
-                            </Table.Row>
-                        </Table.Header>
-                        <Table.Body>
-                            {jobs.data?.map(job => (
-                                <Table.Row key={job.id}>
-                                    <Table.Cell>#{job.id} {job.type}{job.revision ? ` r${job.revision}` : ""}</Table.Cell>
-                                    <Table.Cell>{job.title ?? `#${job.internal_id}`}</Table.Cell>
-                                    <Table.Cell>
-                                        <Badge colorPalette={statusColors[job.status]}>{job.status}</Badge>
-                                    </Table.Cell>
-                                    <Table.Cell maxW="md" truncate title={job.note ?? job.last_error ?? ""}>
-                                        {job.note ?? job.last_error ?? `created ${formatRelative(job.time_created)}`}
-                                    </Table.Cell>
-                                    <Table.Cell textAlign="end">
-                                        {(job.status === "FAILED" || job.status === "CANCELLED") && (
-                                            <RetryButton pending={retryJob.isPending && retryJob.variables === job.id}
-                                                         onClick={() => retryJob.mutate(job.id, {
-                                                             onSuccess: () => notifySuccess("Job queued again"),
-                                                         })}/>
-                                        )}
-                                    </Table.Cell>
+                {!jobs.data ? <SectionSpinner/> : (
+                    <Table.ScrollArea maxW="full">
+                        <Table.Root>
+                            <Table.Header>
+                                <Table.Row>
+                                    <Table.ColumnHeader>Job</Table.ColumnHeader>
+                                    <Table.ColumnHeader>Item</Table.ColumnHeader>
+                                    <Table.ColumnHeader>Status</Table.ColumnHeader>
+                                    <Table.ColumnHeader>Info</Table.ColumnHeader>
+                                    <Table.ColumnHeader/>
                                 </Table.Row>
-                            ))}
-                        </Table.Body>
-                    </Table.Root>
-                </Table.ScrollArea>
+                            </Table.Header>
+                            <Table.Body>
+                                {jobs.data?.map(job => (
+                                    <Table.Row key={job.id}>
+                                        <Table.Cell>#{job.id} {job.type}{job.revision ? ` r${job.revision}` : ""}</Table.Cell>
+                                        <Table.Cell>{job.title ?? `#${job.internal_id}`}</Table.Cell>
+                                        <Table.Cell>
+                                            <Badge colorPalette={statusColors[job.status]}>{job.status}</Badge>
+                                        </Table.Cell>
+                                        <Table.Cell maxW="md" truncate title={job.note ?? job.last_error ?? ""}>
+                                            {job.note ?? job.last_error ?? `created ${formatRelative(job.time_created)}`}
+                                        </Table.Cell>
+                                        <Table.Cell textAlign="end">
+                                            {(job.status === "FAILED" || job.status === "CANCELLED") && (
+                                                <RetryButton pending={retryJob.isPending && retryJob.variables === job.id}
+                                                             onClick={() => retryJob.mutate(job.id, {
+                                                                 onSuccess: () => notifySuccess("Job queued again"),
+                                                             })}/>
+                                            )}
+                                        </Table.Cell>
+                                    </Table.Row>
+                                ))}
+                            </Table.Body>
+                        </Table.Root>
+                    </Table.ScrollArea>
+                )}
             </Stack>
         </Stack>
     );

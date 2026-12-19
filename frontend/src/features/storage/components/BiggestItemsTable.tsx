@@ -1,11 +1,13 @@
 import {Badge, Table, Text} from "@chakra-ui/react";
+import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
 import {useItemStorage} from "@/features/storage/queries.ts";
 import {formatBytes} from "@/lib/format.ts";
 import {ItemStorageActions} from "@/features/storage/components/ItemStorageActions.tsx";
 
 export const BiggestItemsTable = () => {
     const {data: items} = useItemStorage();
-    if (items?.length === 0) return <Text textStyle="hint">No backups yet.</Text>;
+    if (!items) return <SectionSpinner/>;
+    if (items.length === 0) return <Text textStyle="hint">No backups yet.</Text>;
     return (
         <Table.ScrollArea maxW="full">
             <Table.Root size="sm">

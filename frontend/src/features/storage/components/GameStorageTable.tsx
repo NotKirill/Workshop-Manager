@@ -1,10 +1,12 @@
-import {Table} from "@chakra-ui/react";
+import {Table, Text} from "@chakra-ui/react";
+import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
 import {useGameStorage} from "@/features/storage/queries.ts";
 import {formatBytes} from "@/lib/format.ts";
 
 export const GameStorageTable = () => {
     const {data: games} = useGameStorage();
-    if (!games?.length) return null;
+    if (!games) return <SectionSpinner/>;
+    if (games.length === 0) return <Text textStyle="hint">No backups yet.</Text>;
     return (
         <Table.ScrollArea maxW="full">
             <Table.Root size="sm">

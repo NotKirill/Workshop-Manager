@@ -4,6 +4,7 @@ import {FiCheck, FiEdit2, FiX} from "react-icons/fi";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import {useAddGameCompatibility, useRemoveGameCompatibility, useRenameGame} from "@/features/games/mutations.ts";
 import type {Game} from "@/features/games/types.ts";
+import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
 
 const GameRow = ({game, games}: { game: Game; games: Game[] }) => {
     const [editing, setEditing] = useState(false);
@@ -85,20 +86,22 @@ export const AdminGamesPage = () => {
                 A compatibility link is one-way and is listed on the game it was added to; add it on both games
                 for a two-way link.
             </Text>
-            <Table.ScrollArea maxW="full">
-                <Table.Root>
-                    <Table.Header>
-                        <Table.Row>
-                            <Table.ColumnHeader>Name</Table.ColumnHeader>
-                            <Table.ColumnHeader>Modspace ids</Table.ColumnHeader>
-                            <Table.ColumnHeader>Compatibility</Table.ColumnHeader>
-                        </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                        {games?.map(game => <GameRow key={game.id} game={game} games={games}/>)}
-                    </Table.Body>
-                </Table.Root>
-            </Table.ScrollArea>
+            {!games ? <SectionSpinner/> : (
+                <Table.ScrollArea maxW="full">
+                    <Table.Root>
+                        <Table.Header>
+                            <Table.Row>
+                                <Table.ColumnHeader>Name</Table.ColumnHeader>
+                                <Table.ColumnHeader>Modspace ids</Table.ColumnHeader>
+                                <Table.ColumnHeader>Compatibility</Table.ColumnHeader>
+                            </Table.Row>
+                        </Table.Header>
+                        <Table.Body>
+                            {games?.map(game => <GameRow key={game.id} game={game} games={games}/>)}
+                        </Table.Body>
+                    </Table.Root>
+                </Table.ScrollArea>
+            )}
         </Stack>
     );
 };

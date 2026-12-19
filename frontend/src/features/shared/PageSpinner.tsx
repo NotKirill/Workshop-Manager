@@ -6,4 +6,8 @@ export const PageSpinner = ({text}: { text?: string }) => (
     </Center>
 );
 
+export const SectionSpinner = () => (
+    <Center py="10"><Spinner/></Center>
+);
+
 export default PageSpinner;

@@ -33,6 +33,7 @@ import {PasswordRules} from "@/features/auth/components/PasswordRules.tsx";
 import {passwordSignUpSchema} from "@/features/auth/schemas.ts";
 import {usePublicInfo} from "@/features/public/queries.ts";
 import type {RegistrationMode} from "@/features/public/types.ts";
+import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
 
 const SIGN_UP_HINTS: Record<RegistrationMode, string> = {
     CLOSED: "There is no public sign-up: only accounts created here can sign in.",
@@ -225,69 +226,71 @@ export const AdminUsersPage = () => {
                 <Button colorPalette="brand" size="sm" onClick={() => setCreating(true)}><FiPlus/> New user</Button>
             </HStack>
             {info && <Text textStyle="hint">{SIGN_UP_HINTS[info.registration]}</Text>}
-            <Table.ScrollArea maxW="full">
-                <Table.Root>
-                    <Table.Header>
-                        <Table.Row>
-                            <Table.ColumnHeader>Name</Table.ColumnHeader>
-                            <Table.ColumnHeader>Sign-in</Table.ColumnHeader>
-                            <Table.ColumnHeader>Permissions</Table.ColumnHeader>
-                            <Table.ColumnHeader>Items</Table.ColumnHeader>
-                            <Table.ColumnHeader>Created</Table.ColumnHeader>
-                            <Table.ColumnHeader/>
-                        </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                        {sorted.map(user => (
-                            <Table.Row key={user.id}>
-                                <Table.Cell>
-                                    <HStack>
-                                        <Text>{user.name}</Text>
-                                        {user.approval_pending && <Badge colorPalette="yellow">waiting for approval</Badge>}
-                                        {!user.enabled && !user.approval_pending && <Badge colorPalette="red">disabled</Badge>}
-                                        {!user.account_non_locked && <Badge colorPalette="orange">locked</Badge>}
-                                    </HStack>
-                                </Table.Cell>
-                                <Table.Cell>
-                                    <HStack gap="1" wrap="wrap">
-                                        {user.identities.map(i => (
-                                            <Badge key={i.provider} variant="surface">{providerLabels[i.provider]}: {i.key}</Badge>
-                                        ))}
-                                    </HStack>
-                                </Table.Cell>
-                                <Table.Cell>
-                                    <HStack gap="1" wrap="wrap">
-                                        {user.permissions.map(p => <Badge key={p} colorPalette="purple" size="sm">{permissionName(p)}</Badge>)}
-                                    </HStack>
-                                </Table.Cell>
-                                <Table.Cell>{user.item_count}</Table.Cell>
-                                <Table.Cell>{formatShortDate(user.time_created)}</Table.Cell>
-                                <Table.Cell textAlign="end" whiteSpace="nowrap">
-                                    {user.approval_pending && (
-                                        <Button size="xs" colorPalette="green" variant="subtle" me="1"
-                                                loading={approve.isPending && approve.variables === user.id}
-                                                onClick={() => approve.mutate(user.id, {
-                                                    onSuccess: () => notifySuccess(`${user.name} can sign in now`),
-                                                })}>
-                                            <FiCheck/> Approve
-                                        </Button>
-                                    )}
-                                    <IconButton aria-label="Edit" size="xs" variant="ghost" onClick={() => setEditingId(user.id)}>
-                                        <FiEdit2/>
-                                    </IconButton>
-                                    {user.id !== me?.id && (
-                                        <IconButton aria-label={user.approval_pending ? "Reject" : "Delete"} size="xs"
-                                                    variant="ghost" colorPalette="red"
-                                                    onClick={() => setDeleting(user)}>
-                                            <FiTrash2/>
-                                        </IconButton>
-                                    )}
-                                </Table.Cell>
+            {!users ? <SectionSpinner/> : (
+                <Table.ScrollArea maxW="full">
+                    <Table.Root>
+                        <Table.Header>
+                            <Table.Row>
+                                <Table.ColumnHeader>Name</Table.ColumnHeader>
+                                <Table.ColumnHeader>Sign-in</Table.ColumnHeader>
+                                <Table.ColumnHeader>Permissions</Table.ColumnHeader>
+                                <Table.ColumnHeader>Items</Table.ColumnHeader>
+                                <Table.ColumnHeader>Created</Table.ColumnHeader>
+                                <Table.ColumnHeader/>
                             </Table.Row>
-                        ))}
-                    </Table.Body>
-                </Table.Root>
-            </Table.ScrollArea>
+                        </Table.Header>
+                        <Table.Body>
+                            {sorted.map(user => (
+                                <Table.Row key={user.id}>
+                                    <Table.Cell>
+                                        <HStack>
+                                            <Text>{user.name}</Text>
+                                            {user.approval_pending && <Badge colorPalette="yellow">waiting for approval</Badge>}
+                                            {!user.enabled && !user.approval_pending && <Badge colorPalette="red">disabled</Badge>}
+                                            {!user.account_non_locked && <Badge colorPalette="orange">locked</Badge>}
+                                        </HStack>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                        <HStack gap="1" wrap="wrap">
+                                            {user.identities.map(i => (
+                                                <Badge key={i.provider} variant="surface">{providerLabels[i.provider]}: {i.key}</Badge>
+                                            ))}
+                                        </HStack>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                        <HStack gap="1" wrap="wrap">
+                                            {user.permissions.map(p => <Badge key={p} colorPalette="purple" size="sm">{permissionName(p)}</Badge>)}
+                                        </HStack>
+                                    </Table.Cell>
+                                    <Table.Cell>{user.item_count}</Table.Cell>
+                                    <Table.Cell>{formatShortDate(user.time_created)}</Table.Cell>
+                                    <Table.Cell textAlign="end" whiteSpace="nowrap">
+                                        {user.approval_pending && (
+                                            <Button size="xs" colorPalette="green" variant="subtle" me="1"
+                                                    loading={approve.isPending && approve.variables === user.id}
+                                                    onClick={() => approve.mutate(user.id, {
+                                                        onSuccess: () => notifySuccess(`${user.name} can sign in now`),
+                                                    })}>
+                                                <FiCheck/> Approve
+                                            </Button>
+                                        )}
+                                        <IconButton aria-label="Edit" size="xs" variant="ghost" onClick={() => setEditingId(user.id)}>
+                                            <FiEdit2/>
+                                        </IconButton>
+                                        {user.id !== me?.id && (
+                                            <IconButton aria-label={user.approval_pending ? "Reject" : "Delete"} size="xs"
+                                                        variant="ghost" colorPalette="red"
+                                                        onClick={() => setDeleting(user)}>
+                                                <FiTrash2/>
+                                            </IconButton>
+                                        )}
+                                    </Table.Cell>
+                                </Table.Row>
+                            ))}
+                        </Table.Body>
+                    </Table.Root>
+                </Table.ScrollArea>
+            )}
             <CreateUserDialog open={creating} onOpenChange={setCreating}/>
             {editing && <EditUserDialog user={editing} onClose={() => setEditingId(null)}/>}
             <ConfirmDialog open={deleting !== null} onOpenChange={open => !open && setDeleting(null)} destructive
