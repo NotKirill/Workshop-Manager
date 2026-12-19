@@ -34,6 +34,7 @@ import {passwordSignUpSchema} from "@/features/auth/schemas.ts";
 import {usePublicInfo} from "@/features/public/queries.ts";
 import type {RegistrationMode} from "@/features/public/types.ts";
 import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
+import {DEFAULT_PERMISSIONS} from "@/features/users/permissions.ts";
 
 const SIGN_UP_HINTS: Record<RegistrationMode, string> = {
     CLOSED: "There is no public sign-up: only accounts created here can sign in.",
@@ -41,9 +42,29 @@ const SIGN_UP_HINTS: Record<RegistrationMode, string> = {
     OPEN: "People can sign up themselves and use the app right away.",
 };
 
-const DEFAULT_PERMISSIONS: Permission[] = ["ITEMS_READ", "ITEMS_WRITE", "ITEMS_REGISTER", "CONTENT_IMPORT", "MEDIA_UPLOAD"];
 
 const providerLabels: Record<AuthSource, string> = {LOCAL_USERNAME: "user", LOCAL_EMAIL: "email", STEAM: "steam"};
+
+const PermissionSummary = ({permissions, nameOf, adminCount}: {
+    permissions: Permission[];
+    nameOf: (permission: Permission) => string;
+    adminCount: number | undefined;
+}) => {
+    const missing = DEFAULT_PERMISSIONS.filter(permission => !permissions.includes(permission));
+    const extra = permissions.filter(permission => !DEFAULT_PERMISSIONS.includes(permission));
+    const base = missing.length === 0 ? "Default"
+        : missing.length === DEFAULT_PERMISSIONS.length ? "No basic"
+            : `${DEFAULT_PERMISSIONS.length - missing.length} of ${DEFAULT_PERMISSIONS.length} basic`;
+    return (
+        <HStack gap="1" wrap="wrap" title={permissions.map(nameOf).join(", ") || "No permissions"}>
+            <Badge size="sm" variant={missing.length === 0 ? "subtle" : "outline"}
+                   colorPalette={missing.length === 0 ? "gray" : "orange"}>{base}</Badge>
+            {extra.length > 0 && extra.length === adminCount
+                ? <Badge size="sm" colorPalette="purple">Full admin</Badge>
+                : extra.map(permission => <Badge key={permission} size="sm" colorPalette="purple">{nameOf(permission)}</Badge>)}
+        </HStack>
+    );
+};
 
 const PermissionChecklist = ({value, onChange}: { value: Permission[]; onChange: (value: Permission[]) => void }) => {
     const {data: permissions} = usePermissionInfo();
@@ -210,6 +231,7 @@ export const AdminUsersPage = () => {
     const {data: permissionInfo} = usePermissionInfo();
     const permissionName = (permission: Permission) =>
         permissionInfo?.find(info => info.permission === permission)?.name ?? permission;
+    const adminCount = permissionInfo && permissionInfo.length - DEFAULT_PERMISSIONS.length;
     const [creating, setCreating] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
     const editing = users?.find(user => user.id === editingId);
@@ -258,9 +280,8 @@ export const AdminUsersPage = () => {
                                         </HStack>
                                     </Table.Cell>
                                     <Table.Cell>
-                                        <HStack gap="1" wrap="wrap">
-                                            {user.permissions.map(p => <Badge key={p} colorPalette="purple" size="sm">{permissionName(p)}</Badge>)}
-                                        </HStack>
+                                        <PermissionSummary permissions={user.permissions} nameOf={permissionName}
+                                                           adminCount={adminCount}/>
                                     </Table.Cell>
                                     <Table.Cell>{user.item_count}</Table.Cell>
                                     <Table.Cell>{formatShortDate(user.time_created)}</Table.Cell>

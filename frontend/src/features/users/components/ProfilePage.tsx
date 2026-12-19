@@ -31,10 +31,10 @@ import {PasswordCard} from "@/features/users/components/PasswordCard.tsx";
 import {StorageCard} from "@/features/users/components/StorageCard.tsx";
 import {DeleteAccountCard} from "@/features/users/components/DeleteAccountCard.tsx";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
+import {DEFAULT_PERMISSIONS} from "@/features/users/permissions.ts";
 
 // Long TODO: email disabled for now
-const DEFAULT_PERMISSIONS = new Set<Permission>(
-    ["ITEMS_READ", "ITEMS_WRITE", "ITEMS_REGISTER", "CONTENT_IMPORT", "MEDIA_UPLOAD"]);
+const DEFAULT_PERMISSION_SET = new Set<Permission>(DEFAULT_PERMISSIONS);
 
 const IdentityRow = ({profile, provider, label, removeOnly = false}: {
     profile: Profile;
@@ -91,7 +91,7 @@ export const ProfilePage = () => {
         profile.identities.find(identity => identity.provider === provider)?.key ?? "none";
     const error = searchParams.get("error");
     const isAdmin = profile.permissions.some(info => info.permission === "USERS_MANAGE");
-    const extraPermissions = profile.permissions.filter(info => !DEFAULT_PERMISSIONS.has(info.permission));
+    const extraPermissions = profile.permissions.filter(info => !DEFAULT_PERMISSION_SET.has(info.permission));
 
     return (
         <Container maxW="3xl" py="6">
