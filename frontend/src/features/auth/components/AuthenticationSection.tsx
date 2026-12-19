@@ -1,5 +1,4 @@
-import {Button, Field, HStack, Input, Link as ChakraLink, VStack} from "@chakra-ui/react";
-import {Link as RouterLink} from "react-router";
+import {Button, Field, Input, VStack} from "@chakra-ui/react";
 import {z} from "zod";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -45,14 +44,7 @@ export const AuthenticationSection = () => {
             </Field.Root>
 
             <Field.Root invalid={!!errors.password}>
-                <HStack justify="space-between" w="full">
-                    <Field.Label htmlFor="password">
-                        Password
-                    </Field.Label>
-                    <ChakraLink asChild fontSize="sm">
-                        <RouterLink to="/change-password">Change password</RouterLink>
-                    </ChakraLink>
-                </HStack>
+                <Field.Label htmlFor="password">Password</Field.Label>
                 <Input id="password" type="password" placeholder="Password" autoComplete="current-password"
                        {...register("password")}/>
                 <Field.ErrorText overflowWrap="anywhere">{errors.password?.message}</Field.ErrorText>

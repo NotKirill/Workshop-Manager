@@ -1,4 +1,4 @@
-import {Box, HStack, Link as ChakraLink, Separator, Text} from "@chakra-ui/react";
+import {Box, HStack, Link as ChakraLink, Separator, Stack, Text} from "@chakra-ui/react";
 import {Link as RouterLink, useSearchParams} from "react-router";
 import {AuthenticationSection} from "@/features/auth/components/AuthenticationSection.tsx";
 import {AuthCard} from "@/features/auth/components/AuthCard.tsx";
@@ -35,11 +35,16 @@ const LoginPage = () => {
                 <ExternalAuthSection providers={providers}/>
             </Box>
 
-            {canSignUp && (
-                <ChakraLink asChild fontSize="sm" alignSelf="center">
-                    <RouterLink to="/register">No account yet? Create one</RouterLink>
+            <Stack gap="1" align="center" fontSize="sm">
+                {canSignUp && (
+                    <ChakraLink asChild>
+                        <RouterLink to="/register">No account yet? Create one</RouterLink>
+                    </ChakraLink>
+                )}
+                <ChakraLink asChild color="fg.muted">
+                    <RouterLink to="/change-password">Change your password</RouterLink>
                 </ChakraLink>
-            )}
+            </Stack>
         </AuthCard>
     );
 };
