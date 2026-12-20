@@ -189,7 +189,7 @@ public class ItemRegistrationService {
     public RegistrationResult registerLocal(long userId, LocalItemRegisteringRequest request) {
         long gameId;
         if (request.gameId() != null) {
-            gameService.requireKnownGame(request.gameId());
+            gameService.requirePickable(userId, request.gameId());
             gameId = request.gameId();
         } else {
             gameId = gameService.create(request.gameName()).getId();

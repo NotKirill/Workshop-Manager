@@ -50,7 +50,7 @@ public class TagService {
 
     @Transactional
     public UserTag create(long userId, String name, long gameId) {
-        gameService.requireKnownGame(gameId);
+        gameService.requirePickable(userId, gameId);
         String normalized = name.strip();
         if (tagRepository.findByUserIdAndGameIdAndDisplayNameIgnoreCase(userId, gameId, normalized).isPresent()) {
             throw new ConflictException("TAG_EXISTS", "A tag with this name already exists for the game");

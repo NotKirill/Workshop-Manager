@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.game;
 
+import notkirill.workshopmanager.common.Texts;
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.NotFoundException;
 import notkirill.workshopmanager.game.models.GameCompatibility;
@@ -9,13 +10,11 @@ import notkirill.workshopmanager.game.repositories.GameCompatibilityRepository;
 import notkirill.workshopmanager.game.repositories.GameMetadataRepository;
 import notkirill.workshopmanager.game.repositories.GameToModspaceIdRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,6 +36,23 @@ public class GameService {
     @Transactional(readOnly = true)
     public List<GameMetadata> getAll() {
         return gameRepository.findAllByOrderByNameAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GameMetadata> getAllById(Collection<Long> gameIds) {
+        return gameIds.isEmpty() ? List.of() : gameRepository.findByIdInOrderByNameAsc(gameIds);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GameMetadata> searchPickable(long userId, String query, int limit) {
+        String exact = query.strip().toLowerCase(Locale.ROOT);
+        String pattern = "%" + Texts.escapeLike(exact) + "%";
+        return gameRepository.searchPickable(userId, pattern, exact, PageRequest.of(0, limit));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isPickable(long userId, long gameId) {
+        return gameRepository.isPickable(userId, gameId);
     }
 
     @Transactional(readOnly = true)
@@ -120,6 +136,15 @@ public class GameService {
             throw new BadRequestException("UNKNOWN_GAME", "Not available for items whose game is not known yet");
         }
         return requireGame(id);
+    }
+
+    @Transactional(readOnly = true)
+    public GameMetadata requirePickable(long userId, long id) {
+        GameMetadata game = requireKnownGame(id);
+        if (!gameRepository.isPickable(userId, id)) {
+            throw new NotFoundException("GAME_NOT_FOUND", "Game not found: " + id);
+        }
+        return game;
     }
 
     public boolean exists(long id) {

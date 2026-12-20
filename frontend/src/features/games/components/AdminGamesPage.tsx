@@ -1,7 +1,7 @@
 import {Badge, Button, Heading, HStack, IconButton, Input, NativeSelect, Stack, Table, Text} from "@chakra-ui/react";
 import {useState} from "react";
 import {FiCheck, FiEdit2, FiX} from "react-icons/fi";
-import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
+import {UNKNOWN_GAME_ID, useAllGames} from "@/features/games/queries.ts";
 import {useAddGameCompatibility, useRemoveGameCompatibility, useRenameGame} from "@/features/games/mutations.ts";
 import type {Game} from "@/features/games/types.ts";
 import {SectionSpinner} from "@/features/shared/PageSpinner.tsx";
@@ -77,7 +77,7 @@ const GameRow = ({game, games}: { game: Game; games: Game[] }) => {
 };
 
 export const AdminGamesPage = () => {
-    const games = useGames().data?.filter(game => game.id !== UNKNOWN_GAME_ID);
+    const games = useAllGames().data?.filter(game => game.id !== UNKNOWN_GAME_ID);
     return (
         <Stack gap="4">
             <Heading size="lg">Games</Heading>

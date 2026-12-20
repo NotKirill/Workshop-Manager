@@ -1,11 +1,15 @@
 package notkirill.workshopmanager.game.web;
 
+import notkirill.workshopmanager.exception.NotFoundException;
 import notkirill.workshopmanager.game.GameService;
 import notkirill.workshopmanager.game.models.GameMetadata;
 import notkirill.workshopmanager.game.models.GameToModspaceId;
 import notkirill.workshopmanager.media.MediaPurposes;
 import notkirill.workshopmanager.media.MediaService;
 import notkirill.workshopmanager.media.enums.EntityType;
+import notkirill.workshopmanager.security.PermissionAuthorities;
+import notkirill.workshopmanager.security.UserPrincipal;
+import notkirill.workshopmanager.user.permission.PermissionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +19,8 @@ import java.util.Map;
 
 @Service
 public class GameWebService {
+    private static final int SEARCH_LIMIT = 20;
+
     private final GameService gameService;
     private final MediaService mediaService;
 
@@ -24,11 +30,24 @@ public class GameWebService {
         this.mediaService = mediaService;
     }
 
+    public List<GameResponse> getOfUser(long userId) {
+        Map<Long, Long> counts = gameService.itemCounts(userId);
+        return toResponses(gameService.getAllById(counts.keySet()), counts);
+    }
+
     public List<GameResponse> getAll(long userId) {
         return toResponses(gameService.getAll(), gameService.itemCounts(userId));
     }
 
-    public GameResponse getById(long id, long userId) {
+    public List<GameResponse> search(String query, long userId) {
+        return toResponses(gameService.searchPickable(userId, query, SEARCH_LIMIT), gameService.itemCounts(userId));
+    }
+
+    public GameResponse getById(long id, UserPrincipal principal) {
+        long userId = principal.getUserId();
+        if (!PermissionAuthorities.has(principal, PermissionEnum.GAMES_MANAGE) && !gameService.isPickable(userId, id)) {
+            throw new NotFoundException("GAME_NOT_FOUND", "Game not found: " + id);
+        }
         GameMetadata game = gameService.requireGame(id);
         return toResponses(List.of(game), Map.of(id, gameService.itemCount(userId, id))).getFirst();
     }

@@ -1,6 +1,7 @@
 import {Combobox, createListCollection, useFilter} from "@chakra-ui/react";
 import {useMemo, useState} from "react";
-import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
+import {useGameSearch} from "@/features/games/queries.ts";
+import {useDebouncedValue} from "@/lib/useDebouncedValue.ts";
 
 export type PickedGame = { id: number } | { name: string };
 
@@ -11,12 +12,12 @@ interface GamePickerProps {
 }
 
 export const GamePicker = ({onChange}: GamePickerProps) => {
-    const {data: games} = useGames();
     const filter = useFilter({sensitivity: "base"});
     const [query, setQuery] = useState("");
+    const {data: games} = useGameSearch(useDebouncedValue(query.trim(), 250));
 
     const collection = useMemo(() => {
-        const known = (games ?? []).filter(game => game.id !== UNKNOWN_GAME_ID);
+        const known = games ?? [];
         const name = query.trim();
         const items = known
             .filter(game => filter.contains(game.name, name))

@@ -51,7 +51,7 @@ public class GroupService {
 
     @Transactional
     public UserGroup create(long userId, String name, long gameId) {
-        gameService.requireKnownGame(gameId);
+        gameService.requirePickable(userId, gameId);
         String normalized = name.strip();
         if (groupRepository.findByUserIdAndGameIdAndNameIgnoreCase(userId, gameId, normalized).isPresent()) {
             throw new ConflictException("GROUP_EXISTS", "A group with this name already exists for the game");

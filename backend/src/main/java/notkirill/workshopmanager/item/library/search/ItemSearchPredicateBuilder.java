@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.item.library.search;
 
 import jakarta.persistence.criteria.*;
+import notkirill.workshopmanager.common.Texts;
 import notkirill.workshopmanager.content.revision.ItemContent;
 import notkirill.workshopmanager.content.revision.ItemContentRevision;
 import notkirill.workshopmanager.exception.BadRequestException;
@@ -144,7 +145,7 @@ public class ItemSearchPredicateBuilder {
                                            SearchField field, String value) {
         return switch (field.type()) {
             case STRING_LIKE -> cb.like(
-                    cb.lower(path.as(String.class)), "%" + escapeLike(value.toLowerCase(Locale.ROOT)) + "%",
+                    cb.lower(path.as(String.class)), "%" + Texts.escapeLike(value.toLowerCase(Locale.ROOT)) + "%",
                     '\\'
             );
             case ENUM -> {
@@ -345,11 +346,5 @@ public class ItemSearchPredicateBuilder {
                 )
         );
         return expected ? cb.exists(subquery) : cb.not(cb.exists(subquery));
-    }
-
-    private String escapeLike(String value) {
-        return value.replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
     }
 }

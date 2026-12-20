@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.game.web;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import notkirill.workshopmanager.security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,13 +23,25 @@ public class GameController {
     }
 
     @GetMapping
+    public List<GameResponse> getOfUser(@AuthenticationPrincipal UserPrincipal principal) {
+        return gameWebService.getOfUser(principal.getUserId());
+    }
+
+    @GetMapping("/all")
+    @PreAuthorize("hasAuthority('GAMES_MANAGE')")
     public List<GameResponse> getAll(@AuthenticationPrincipal UserPrincipal principal) {
         return gameWebService.getAll(principal.getUserId());
     }
 
+    @GetMapping("/search")
+    public List<GameResponse> search(@RequestParam(name = "q", defaultValue = "") @Size(max = 200) String query,
+                                     @AuthenticationPrincipal UserPrincipal principal) {
+        return gameWebService.search(query, principal.getUserId());
+    }
+
     @GetMapping("/{id}")
     public GameResponse getById(@PathVariable long id, @AuthenticationPrincipal UserPrincipal principal) {
-        return gameWebService.getById(id, principal.getUserId());
+        return gameWebService.getById(id, principal);
     }
 
     @PostMapping
