@@ -67,7 +67,7 @@ class RegistrationServiceTest {
     }
 
     private RegistrationService service(RegistrationMode mode, DataSize quota) {
-        RegistrationProperties properties = new RegistrationProperties(mode, null, quota, Duration.ofMinutes(15), 20);
+        RegistrationProperties properties = new RegistrationProperties(mode, null, quota, Duration.ofMinutes(15), 20, 50);
         return new RegistrationService(
                 properties, accountService, userService, tokenService, authService,
                 userDetailsService, new AuthNormalizer(), meterRegistry, CLOCK
@@ -154,7 +154,7 @@ class RegistrationServiceTest {
     @Test
     void configuredQuotaAndPermissionsApply() {
         RegistrationProperties properties = new RegistrationProperties(
-                RegistrationMode.APPROVAL, Set.of(PermissionEnum.ITEMS_READ), DataSize.ofMegabytes(5), null, null);
+                RegistrationMode.APPROVAL, Set.of(PermissionEnum.ITEMS_READ), DataSize.ofMegabytes(5), null, null, null);
         RegistrationService service = new RegistrationService(
                 properties, accountService, userService, tokenService, authService, userDetailsService,
                 new AuthNormalizer(), meterRegistry, CLOCK
@@ -236,6 +236,32 @@ class RegistrationServiceTest {
                 .isInstanceOf(ApiException.class);
         verifyNoInteractions(accountService, tokenService);
         assertThat(count("USERNAME", "LIMITED")).isEqualTo(1);
+    }
+
+    @Test
+    void fullApprovalListStopsSignUps() {
+        when(userService.countPending()).thenReturn(50L);
+        RegistrationService service = service(RegistrationMode.APPROVAL, null);
+
+        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), servletRequest))
+                .isInstanceOfSatisfying(
+                        ApiException.class, e -> assertThat(e.getCode()).isEqualTo("SIGN_UP_PENDING_LIMIT"));
+        verifyNoInteractions(accountService);
+        assertThat(count("USERNAME", "PENDING_FULL")).isEqualTo(1);
+    }
+
+    @Test
+    void openModeIgnoresPendingAccounts() {
+        when(userService.countPending()).thenReturn(500L);
+        User user = user(false);
+        UserDetails details = mock(UserDetails.class);
+        when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user);
+        when(userDetailsService.loadUserByUsername(String.valueOf(user.getId()))).thenReturn(details);
+        when(authService.approveAuthentication(servletRequest, details)).thenReturn(new AuthResponse("a", "r"));
+
+        service(RegistrationMode.OPEN, null).registerByUsername(usernameRequest("someone"), servletRequest);
+
+        verify(accountService).register(any(), any(), any(), any(), anyBoolean(), any());
     }
 
     @Test

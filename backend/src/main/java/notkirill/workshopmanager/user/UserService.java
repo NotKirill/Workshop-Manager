@@ -63,6 +63,10 @@ public class UserService {
         return repository.countByTimeCreatedGreaterThanEqual(since);
     }
 
+    public long countPending() {
+        return repository.countByApprovalPendingTrue();
+    }
+
     public User save(User user) {
         return repository.save(user);
     }

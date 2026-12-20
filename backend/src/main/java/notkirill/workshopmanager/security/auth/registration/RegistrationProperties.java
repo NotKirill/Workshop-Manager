@@ -16,7 +16,8 @@ public record RegistrationProperties(
         @Name("permissions") Set<PermissionEnum> permissions,
         @Name("quota") DataSize quota,
         @Name("steam-signup-ttl") Duration steamSignupTtl,
-        @Name("max-per-hour") Integer maxPerHour
+        @Name("max-per-hour") Integer maxPerHour,
+        @Name("max-pending") Integer maxPending
 ) {
     public static final String CONF_PATH = "application.registration";
 
@@ -30,6 +31,9 @@ public record RegistrationProperties(
         }
         if (maxPerHour == null || maxPerHour < 1) {
             maxPerHour = 20;
+        }
+        if (maxPending == null || maxPending < 1) {
+            maxPending = 50;
         }
     }
 

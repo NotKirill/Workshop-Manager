@@ -96,6 +96,13 @@ public class RegistrationService {
                     lastHour + " accounts were created in the last hour"
             );
         }
+        if (properties.mode() == RegistrationMode.APPROVAL && userService.countPending() >= properties.maxPending()) {
+            count(method, "PENDING_FULL");
+            throw new RateLimitExceededException(
+                    "SIGN_UP_PENDING_LIMIT",
+                    properties.maxPending() + " sign-ups are waiting for approval"
+            );
+        }
     }
 
     private User createAccount(Method method, String name, @Nullable String password,

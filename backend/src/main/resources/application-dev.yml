@@ -205,6 +205,7 @@ application:
     mode: ${REGISTRATION_MODE:APPROVAL}
     steam-signup-ttl: 15m
     max-per-hour: 20
+    max-pending: 50
   bootstrap:
     admin:
       username: admin
