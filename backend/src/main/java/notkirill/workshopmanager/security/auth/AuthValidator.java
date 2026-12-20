@@ -3,8 +3,12 @@ package notkirill.workshopmanager.security.auth;
 import notkirill.workshopmanager.exception.BadRequestException;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+
 @Component
 public class AuthValidator {
+    private static final int MAX_PASSWORD_BYTES = 72;
+
     public void validateEmail(String email) {
         if (email == null) {
             throw new BadRequestException("INVALID_EMAIL", "Email cannot be empty");
@@ -52,8 +56,11 @@ public class AuthValidator {
             throw new BadRequestException("WEAK_PASSWORD", "Password cannot be empty");
         }
 
-        if (password.length() < 8 || password.length() > 128) {
-            throw new BadRequestException("WEAK_PASSWORD", "Password must be between 8 and 128 characters");
+        if (password.length() < 8 || password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new BadRequestException(
+                    "WEAK_PASSWORD",
+                    "Password must be 8 to 72 characters (letters outside A-Z and emoji count as more)"
+            );
         }
 
         if (!password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+}{';?>.<,]).*$")) {

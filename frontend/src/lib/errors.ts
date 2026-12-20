@@ -28,7 +28,7 @@ const CODE_MESSAGES: Record<string, string> = {
     SELF_DELETE_ADMIN: "Administrators are deleted by another administrator",
     INVALID_EMAIL: "Enter a valid email address (3-254 characters)",
     INVALID_USERNAME: "A username has 3-50 letters, digits or single hyphens, not at the start or end",
-    WEAK_PASSWORD: "8-128 characters with upper and lower case letters, a number and a special character",
+    WEAK_PASSWORD: "8-72 characters (letters outside A-Z and emoji count as more) with upper and lower case letters, a number and a special character",
     INVALID_PASSWORD_FORMAT: "A password has 8-128 characters",
     USER_NOT_FOUND: "User not found",
     IDENTITY_NOT_FOUND: "This sign-in method isn't set up for the account",

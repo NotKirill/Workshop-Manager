@@ -34,7 +34,10 @@ export interface PasswordRule {
 }
 
 export const PASSWORD_RULES: PasswordRule[] = [
-    {label: "8–128 characters", test: password => password.length >= 8 && password.length <= 128},
+    {
+        label: "8–72 characters (letters outside A–Z and emoji count as more)",
+        test: password => password.length >= 8 && new TextEncoder().encode(password).length <= 72,
+    },
     {label: "a lowercase letter", test: password => /[a-z]/.test(password)},
     {label: "an uppercase letter", test: password => /[A-Z]/.test(password)},
     {label: "a number", test: password => /\d/.test(password)},
