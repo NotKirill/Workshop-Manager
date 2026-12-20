@@ -4,10 +4,12 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.Nullable;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
+import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import notkirill.workshopmanager.security.AccountPendingException;
 import notkirill.workshopmanager.security.AccountStatus;
 import notkirill.workshopmanager.security.UserDetailsServiceImpl;
 import notkirill.workshopmanager.security.auth.jwt.JwtService;
+import notkirill.workshopmanager.security.auth.limit.SignInFailureLimiter;
 import notkirill.workshopmanager.security.auth.refresh.ClientInfo;
 import notkirill.workshopmanager.security.auth.refresh.NewRefreshTokenDto;
 import notkirill.workshopmanager.security.auth.refresh.RefreshToken;
@@ -15,10 +17,7 @@ import notkirill.workshopmanager.security.auth.refresh.RefreshTokenService;
 import notkirill.workshopmanager.security.auth.web.*;
 import notkirill.workshopmanager.user.UserAccountService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -43,6 +42,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final UserDetailsServiceImpl userDetailsService;
     private final UserAccountService accountService;
+    private final SignInFailureLimiter failureLimiter;
     private final MeterRegistry meterRegistry;
 
     @Autowired
@@ -50,7 +50,8 @@ public class AuthService {
                        RefreshTokenService refreshTokenService,
                        OneTimeTokenService ottService,
                        AuthenticationManager authenticationManager, UserDetailsServiceImpl userDetailsService,
-                       UserAccountService accountService, MeterRegistry meterRegistry) {
+                       UserAccountService accountService, SignInFailureLimiter failureLimiter,
+                       MeterRegistry meterRegistry) {
         this.authNormalizer = authNormalizer;
         this.authValidator = authValidator;
         this.jwtService = jwtService;
@@ -59,6 +60,7 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
         this.accountService = accountService;
+        this.failureLimiter = failureLimiter;
         this.meterRegistry = meterRegistry;
     }
 
@@ -68,9 +70,15 @@ public class AuthService {
     }
 
     public AuthResponse authenticateByAuthRequest(AuthRequest request, ClientInfo client) {
+        try {
+            failureLimiter.requireAllowed(client.getIpAddress());
+        } catch (RateLimitExceededException e) {
+            meterRegistry.counter(LOGINS, "method", "PASSWORD", "outcome", "LIMITED").increment();
+            throw e;
+        }
         UserDetails user;
         try {
-            user = authenticate(request);
+            user = authenticateCounted(request, client);
         } catch (AuthenticationException e) {
             countLogin("PASSWORD", e);
             throw e;
@@ -79,9 +87,20 @@ public class AuthService {
         return approveAuthentication(client, user);
     }
 
-    public void changePasswordBySignIn(PasswordChangeRequest request) {
-        UserDetails user = authenticate(new AuthRequest(request.login(), request.currentPassword()));
+    public void changePasswordBySignIn(PasswordChangeRequest request, ClientInfo client) {
+        failureLimiter.requireAllowed(client.getIpAddress());
+        UserDetails user = authenticateCounted(
+                new AuthRequest(request.login(), request.currentPassword()), client);
         accountService.resetPassword(Long.parseLong(user.getUsername()), request.newPassword());
+    }
+
+    private UserDetails authenticateCounted(AuthRequest request, ClientInfo client) {
+        try {
+            return authenticate(request);
+        } catch (BadCredentialsException e) {
+            failureLimiter.recordFailure(client.getIpAddress());
+            throw e;
+        }
     }
 
     public AuthResponse authenticateBySignInToken(String ott, ClientInfo client) {

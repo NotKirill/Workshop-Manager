@@ -1,8 +1,10 @@
 package notkirill.workshopmanager.user.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import notkirill.workshopmanager.security.UserPrincipal;
 import notkirill.workshopmanager.security.auth.AuthSource;
+import notkirill.workshopmanager.security.auth.refresh.ClientInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,10 +16,12 @@ import java.util.Map;
 @RequestMapping("/api/users/me")
 public class UserController {
     private final UserWebService userWebService;
+    private final ClientInfoService clientInfoService;
 
     @Autowired
-    public UserController(UserWebService userWebService) {
+    public UserController(UserWebService userWebService, ClientInfoService clientInfoService) {
         this.userWebService = userWebService;
+        this.clientInfoService = clientInfoService;
     }
 
     @GetMapping
@@ -28,8 +32,8 @@ public class UserController {
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAccount(@Valid @RequestBody DeleteAccountRequest request,
-                              @AuthenticationPrincipal UserPrincipal principal) {
-        userWebService.deleteAccount(principal, request.password());
+                              @AuthenticationPrincipal UserPrincipal principal, HttpServletRequest servletRequest) {
+        userWebService.deleteAccount(principal, request.password(), clientInfoService.getClientInfo(servletRequest));
     }
 
     @PatchMapping
@@ -41,8 +45,8 @@ public class UserController {
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@Valid @RequestBody ChangePasswordRequest request,
-                               @AuthenticationPrincipal UserPrincipal principal) {
-        userWebService.changePassword(principal, request);
+                               @AuthenticationPrincipal UserPrincipal principal, HttpServletRequest servletRequest) {
+        userWebService.changePassword(principal, request, clientInfoService.getClientInfo(servletRequest));
     }
 
     @PutMapping("/identities/{provider}")

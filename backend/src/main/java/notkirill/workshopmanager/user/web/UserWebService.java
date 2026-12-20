@@ -2,11 +2,14 @@ package notkirill.workshopmanager.user.web;
 
 import notkirill.workshopmanager.exception.BadRequestException;
 import notkirill.workshopmanager.exception.ForbiddenException;
+import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
 import notkirill.workshopmanager.security.UserPrincipal;
 import notkirill.workshopmanager.security.auth.AuthSource;
 import notkirill.workshopmanager.security.auth.RecentSignIn;
+import notkirill.workshopmanager.security.auth.limit.SignInFailureLimiter;
+import notkirill.workshopmanager.security.auth.refresh.ClientInfo;
 import notkirill.workshopmanager.security.auth.provider.steam.ApprovedSteamLinkPayload;
 import notkirill.workshopmanager.security.auth.provider.steam.SteamOpenIdService;
 import notkirill.workshopmanager.user.User;
@@ -25,12 +28,13 @@ public class UserWebService {
     private final SteamOpenIdService steamOpenIdService;
     private final UserDeletionService deletionService;
     private final RecentSignIn recentSignIn;
+    private final SignInFailureLimiter failureLimiter;
 
     @Autowired
     public UserWebService(UserService userService, UserAccountService accountService,
                           PersonalItemService personalItemService, OneTimeTokenService oneTimeTokenService,
                           SteamOpenIdService steamOpenIdService, UserDeletionService deletionService,
-                          RecentSignIn recentSignIn) {
+                          RecentSignIn recentSignIn, SignInFailureLimiter failureLimiter) {
         this.userService = userService;
         this.accountService = accountService;
         this.personalItemService = personalItemService;
@@ -38,6 +42,7 @@ public class UserWebService {
         this.steamOpenIdService = steamOpenIdService;
         this.deletionService = deletionService;
         this.recentSignIn = recentSignIn;
+        this.failureLimiter = failureLimiter;
     }
 
     public ProfileResponse getCurrentUser(UserPrincipal principal) {
@@ -55,11 +60,13 @@ public class UserWebService {
         );
     }
 
-    public void deleteAccount(UserPrincipal principal, String password) {
+    public void deleteAccount(UserPrincipal principal, String password, ClientInfo client) {
         if (userService.require(principal.getUserId()).getPasswordHash() == null) {
             recentSignIn.require();
+            deletionService.deleteOwn(principal.getUserId(), password);
+            return;
         }
-        deletionService.deleteOwn(principal.getUserId(), password);
+        checkingPassword(client, () -> deletionService.deleteOwn(principal.getUserId(), password));
     }
 
     public ProfileResponse rename(UserPrincipal principal, String name) {
@@ -67,14 +74,29 @@ public class UserWebService {
         return getCurrentUser(principal);
     }
 
-    public void changePassword(UserPrincipal principal, ChangePasswordRequest request) {
-        if (userService.require(principal.getUserId()).getPasswordHash() == null) {
-            recentSignIn.require();
-        }
-        accountService.changeOwnPassword(
+    public void changePassword(UserPrincipal principal, ChangePasswordRequest request, ClientInfo client) {
+        Runnable change = () -> accountService.changeOwnPassword(
                 principal.getUserId(), request.currentPassword(), request.newPassword(),
                 request.refreshToken()
         );
+        if (userService.require(principal.getUserId()).getPasswordHash() == null) {
+            recentSignIn.require();
+            change.run();
+            return;
+        }
+        checkingPassword(client, change);
+    }
+
+    private void checkingPassword(ClientInfo client, Runnable passwordCheck) {
+        failureLimiter.requireAllowed(client.getIpAddress());
+        try {
+            passwordCheck.run();
+        } catch (UnauthorizedException e) {
+            if ("INVALID_PASSWORD".equals(e.getCode())) {
+                failureLimiter.recordFailure(client.getIpAddress());
+            }
+            throw e;
+        }
     }
 
     public ProfileResponse setLocalIdentity(UserPrincipal principal, AuthSource provider, String key) {

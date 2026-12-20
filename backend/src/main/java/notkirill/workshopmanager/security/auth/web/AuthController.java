@@ -38,8 +38,8 @@ public class AuthController {
 
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@RequestBody @Valid PasswordChangeRequest request) {
-        authService.changePasswordBySignIn(request);
+    public void changePassword(@RequestBody @Valid PasswordChangeRequest request, HttpServletRequest servletRequest) {
+        authService.changePasswordBySignIn(request, clientInfoService.getClientInfo(servletRequest));
     }
 
     @PostMapping("/logout")

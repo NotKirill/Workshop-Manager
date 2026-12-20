@@ -64,6 +64,7 @@ const CODE_MESSAGES: Record<string, string> = {
     ITEM_REGISTRATION_LIMIT: "This is more items than you can add in 24 hours. Add fewer or try again later",
     SIGN_UP_LIMIT: "Many accounts were created in the last hour. Please try again later",
     SIGN_UP_PENDING_LIMIT: "Many sign-ups are waiting for approval. Please try again later",
+    SIGN_IN_LIMIT: "Too many wrong passwords from your network. Try again in up to an hour, or sign in with Steam",
 };
 
 const SEARCH_CODES = /^(INVALID_SEARCH|INVALID_(ENUM|NUMERIC|DATE|BOOLEAN)_VALUE|UNSORTABLE|UNSUPPORTED_SEARCH|INVALID_SORT)/;
