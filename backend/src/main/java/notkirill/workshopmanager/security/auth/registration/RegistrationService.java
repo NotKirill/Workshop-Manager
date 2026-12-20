@@ -2,7 +2,6 @@ package notkirill.workshopmanager.security.auth.registration;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.Nullable;
-import jakarta.servlet.http.HttpServletRequest;
 import notkirill.workshopmanager.exception.ConflictException;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
@@ -11,6 +10,7 @@ import notkirill.workshopmanager.security.UserDetailsServiceImpl;
 import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthService;
 import notkirill.workshopmanager.security.auth.AuthSource;
+import notkirill.workshopmanager.security.auth.refresh.ClientInfo;
 import notkirill.workshopmanager.user.User;
 import notkirill.workshopmanager.user.UserAccountService;
 import notkirill.workshopmanager.user.UserService;
@@ -53,7 +53,7 @@ public class RegistrationService {
     }
 
     public RegistrationResponse registerByUsername(UsernameRegistrationRequest request,
-                                                   HttpServletRequest servletRequest) {
+                                                   ClientInfo client) {
         requireOpen(Method.USERNAME);
         String username = normalizer.normalizeUsername(request.username());
         if (ReservedUsernames.isReserved(username)) {
@@ -64,15 +64,15 @@ public class RegistrationService {
                 Method.USERNAME, username, request.password(),
                 Map.of(AuthSource.LOCAL_USERNAME, username)
         );
-        return finish(Method.USERNAME, user, servletRequest);
+        return finish(Method.USERNAME, user, client);
     }
 
     public RegistrationResponse registerBySteam(SteamRegistrationRequest request,
-                                                HttpServletRequest servletRequest) {
+                                                ClientInfo client) {
         requireOpen(Method.STEAM);
         SteamSignupPayload payload = tokenService.consumeToken(request.ott(), SteamSignupPayload.class);
         User user = createAccount(Method.STEAM, request.name(), null, Map.of(AuthSource.STEAM, payload.steamId()));
-        return finish(Method.STEAM, user, servletRequest);
+        return finish(Method.STEAM, user, client);
     }
 
     public boolean canSignUpBySteam(String steamId) {
@@ -120,14 +120,14 @@ public class RegistrationService {
         }
     }
 
-    private RegistrationResponse finish(Method method, User user, HttpServletRequest servletRequest) {
+    private RegistrationResponse finish(Method method, User user, ClientInfo client) {
         if (user.isApprovalPending()) {
             count(method, "PENDING");
             return RegistrationResponse.pending();
         }
         count(method, "ACTIVE");
         UserDetails details = userDetailsService.loadUserByUsername(String.valueOf(user.getId()));
-        return RegistrationResponse.active(authService.approveAuthentication(servletRequest, details));
+        return RegistrationResponse.active(authService.approveAuthentication(client, details));
     }
 
     private void count(Method method, String outcome) {

@@ -1,7 +1,6 @@
 package notkirill.workshopmanager.security.auth.registration;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import jakarta.servlet.http.HttpServletRequest;
 import notkirill.workshopmanager.exception.ApiException;
 import notkirill.workshopmanager.exception.ConflictException;
 import notkirill.workshopmanager.exception.ForbiddenException;
@@ -11,6 +10,7 @@ import notkirill.workshopmanager.security.UserDetailsServiceImpl;
 import notkirill.workshopmanager.security.auth.AuthNormalizer;
 import notkirill.workshopmanager.security.auth.AuthService;
 import notkirill.workshopmanager.security.auth.AuthSource;
+import notkirill.workshopmanager.security.auth.refresh.ClientInfo;
 import notkirill.workshopmanager.security.auth.web.AuthResponse;
 import notkirill.workshopmanager.user.User;
 import notkirill.workshopmanager.user.UserAccountService;
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.util.unit.DataSize;
 
+import java.net.InetAddress;
 import java.time.*;
 import java.util.Map;
 import java.util.Optional;
@@ -42,7 +43,7 @@ class RegistrationServiceTest {
     private AuthService authService;
     private UserDetailsServiceImpl userDetailsService;
     private SimpleMeterRegistry meterRegistry;
-    private HttpServletRequest servletRequest;
+    private final ClientInfo client = new ClientInfo(InetAddress.getLoopbackAddress(), "test");
 
     private static User user(boolean pending) {
         User user = new User("hash", "name", new PermissionEnum[0]);
@@ -63,7 +64,6 @@ class RegistrationServiceTest {
         authService = mock(AuthService.class);
         userDetailsService = mock(UserDetailsServiceImpl.class);
         meterRegistry = new SimpleMeterRegistry();
-        servletRequest = mock(HttpServletRequest.class);
     }
 
     private RegistrationService service(RegistrationMode mode, DataSize quota) {
@@ -84,13 +84,13 @@ class RegistrationServiceTest {
     void closedRegistrationRefusesBothMethods() {
         RegistrationService service = service(RegistrationMode.CLOSED, null);
 
-        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), servletRequest))
+        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), client))
                 .isInstanceOfSatisfying(
                         ForbiddenException.class,
                         e -> assertThat(e.getCode()).isEqualTo("REGISTRATION_CLOSED")
                 );
         assertThatThrownBy(() -> service.registerBySteam(
-                new SteamRegistrationRequest("ott", "Name", true), servletRequest))
+                new SteamRegistrationRequest("ott", "Name", true), client))
                 .isInstanceOf(ForbiddenException.class);
         verifyNoInteractions(accountService, tokenService);
         assertThat(count("USERNAME", "CLOSED")).isEqualTo(1);
@@ -101,7 +101,7 @@ class RegistrationServiceTest {
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
 
         RegistrationResponse response = service(RegistrationMode.APPROVAL, null)
-                .registerByUsername(usernameRequest("  SomeOne "), servletRequest);
+                .registerByUsername(usernameRequest("  SomeOne "), client);
 
         assertThat(response).isEqualTo(RegistrationResponse.pending());
         verify(accountService).register(
@@ -118,10 +118,10 @@ class RegistrationServiceTest {
         UserDetails details = mock(UserDetails.class);
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user);
         when(userDetailsService.loadUserByUsername(String.valueOf(user.getId()))).thenReturn(details);
-        when(authService.approveAuthentication(servletRequest, details)).thenReturn(new AuthResponse("a", "r"));
+        when(authService.approveAuthentication(client, details)).thenReturn(new AuthResponse("a", "r"));
 
         RegistrationResponse response = service(RegistrationMode.OPEN, null)
-                .registerByUsername(usernameRequest("someone"), servletRequest);
+                .registerByUsername(usernameRequest("someone"), client);
 
         assertThat(response).isEqualTo(new RegistrationResponse(RegistrationResponse.Status.ACTIVE, "a", "r"));
         verify(accountService).register(any(), any(), any(), any(), eq(false), any());
@@ -131,7 +131,7 @@ class RegistrationServiceTest {
     @Test
     void reservedUsernameLooksTaken() {
         assertThatThrownBy(() -> service(RegistrationMode.OPEN, null)
-                .registerByUsername(usernameRequest("Admin"), servletRequest))
+                .registerByUsername(usernameRequest("Admin"), client))
                 .isInstanceOfSatisfying(
                         ConflictException.class,
                         e -> assertThat(e.getCode()).isEqualTo("IDENTITY_TAKEN")
@@ -146,7 +146,7 @@ class RegistrationServiceTest {
                 .thenThrow(new ConflictException("IDENTITY_TAKEN", "taken"));
 
         assertThatThrownBy(() -> service(RegistrationMode.OPEN, null)
-                .registerByUsername(usernameRequest("someone"), servletRequest))
+                .registerByUsername(usernameRequest("someone"), client))
                 .isInstanceOf(ConflictException.class);
         assertThat(count("USERNAME", "TAKEN")).isEqualTo(1);
     }
@@ -161,7 +161,7 @@ class RegistrationServiceTest {
         );
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
 
-        service.registerByUsername(usernameRequest("someone"), servletRequest);
+        service.registerByUsername(usernameRequest("someone"), client);
 
         verify(accountService).register(
                 any(), any(), any(), eq(Set.of(PermissionEnum.ITEMS_READ)), eq(true),
@@ -175,7 +175,7 @@ class RegistrationServiceTest {
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
 
         RegistrationResponse response = service(RegistrationMode.APPROVAL, null)
-                .registerBySteam(new SteamRegistrationRequest("ott", "  Display Name ", true), servletRequest);
+                .registerBySteam(new SteamRegistrationRequest("ott", "  Display Name ", true), client);
 
         assertThat(response.status()).isEqualTo(RegistrationResponse.Status.PENDING);
         verify(accountService).register(
@@ -191,7 +191,7 @@ class RegistrationServiceTest {
                 .thenThrow(new UnauthorizedException("INVALID_ONE_TIME_TOKEN", "used"));
 
         assertThatThrownBy(() -> service(RegistrationMode.OPEN, null)
-                .registerBySteam(new SteamRegistrationRequest("ott", "Name", true), servletRequest))
+                .registerBySteam(new SteamRegistrationRequest("ott", "Name", true), client))
                 .isInstanceOfSatisfying(
                         ApiException.class,
                         e -> assertThat(e.getCode()).isEqualTo("INVALID_ONE_TIME_TOKEN")
@@ -224,7 +224,7 @@ class RegistrationServiceTest {
         when(userService.countCreatedSince(OffsetDateTime.now(CLOCK).minusHours(1))).thenReturn(20L);
         RegistrationService service = service(RegistrationMode.OPEN, null);
 
-        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), servletRequest))
+        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), client))
                 .isInstanceOfSatisfying(
                         ApiException.class, e -> {
                             assertThat(e.getCode()).isEqualTo("SIGN_UP_LIMIT");
@@ -232,7 +232,7 @@ class RegistrationServiceTest {
                         }
                 );
         assertThatThrownBy(() -> service.registerBySteam(
-                new SteamRegistrationRequest("ott", "Name", true), servletRequest))
+                new SteamRegistrationRequest("ott", "Name", true), client))
                 .isInstanceOf(ApiException.class);
         verifyNoInteractions(accountService, tokenService);
         assertThat(count("USERNAME", "LIMITED")).isEqualTo(1);
@@ -243,7 +243,7 @@ class RegistrationServiceTest {
         when(userService.countPending()).thenReturn(50L);
         RegistrationService service = service(RegistrationMode.APPROVAL, null);
 
-        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), servletRequest))
+        assertThatThrownBy(() -> service.registerByUsername(usernameRequest("someone"), client))
                 .isInstanceOfSatisfying(
                         ApiException.class, e -> assertThat(e.getCode()).isEqualTo("SIGN_UP_PENDING_LIMIT"));
         verifyNoInteractions(accountService);
@@ -257,9 +257,9 @@ class RegistrationServiceTest {
         UserDetails details = mock(UserDetails.class);
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user);
         when(userDetailsService.loadUserByUsername(String.valueOf(user.getId()))).thenReturn(details);
-        when(authService.approveAuthentication(servletRequest, details)).thenReturn(new AuthResponse("a", "r"));
+        when(authService.approveAuthentication(client, details)).thenReturn(new AuthResponse("a", "r"));
 
-        service(RegistrationMode.OPEN, null).registerByUsername(usernameRequest("someone"), servletRequest);
+        service(RegistrationMode.OPEN, null).registerByUsername(usernameRequest("someone"), client);
 
         verify(accountService).register(any(), any(), any(), any(), anyBoolean(), any());
     }
@@ -270,7 +270,7 @@ class RegistrationServiceTest {
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
 
         assertThat(service(RegistrationMode.APPROVAL, null)
-                           .registerByUsername(usernameRequest("someone"), servletRequest).status())
+                           .registerByUsername(usernameRequest("someone"), client).status())
                 .isEqualTo(RegistrationResponse.Status.PENDING);
     }
 }

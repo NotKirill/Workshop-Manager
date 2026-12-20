@@ -3,6 +3,7 @@ package notkirill.workshopmanager.security.auth.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import notkirill.workshopmanager.security.auth.AuthService;
+import notkirill.workshopmanager.security.auth.refresh.ClientInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -11,26 +12,28 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
+    private final ClientInfoService clientInfoService;
 
     @Autowired
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, ClientInfoService clientInfoService) {
         this.authService = authService;
+        this.clientInfoService = clientInfoService;
     }
 
     @PostMapping("/login")
     public AuthResponse login(@RequestBody @Valid AuthRequest authRequest, HttpServletRequest servletRequest) {
-        return authService.authenticateByAuthRequest(authRequest, servletRequest);
+        return authService.authenticateByAuthRequest(authRequest, clientInfoService.getClientInfo(servletRequest));
     }
 
     @PostMapping("/login-success")
     public AuthResponse loginSuccess(@RequestBody @Valid AuthSuccessRequest request,
                                      HttpServletRequest servletRequest) {
-        return authService.authenticateBySignInToken(request.ott(), servletRequest);
+        return authService.authenticateBySignInToken(request.ott(), clientInfoService.getClientInfo(servletRequest));
     }
 
     @PostMapping("/refresh")
     public AuthResponse refresh(@RequestBody @Valid RefreshRequest request, HttpServletRequest servletRequest) {
-        return authService.refresh(request, servletRequest);
+        return authService.refresh(request, clientInfoService.getClientInfo(servletRequest));
     }
 
     @PostMapping("/password")

@@ -2,14 +2,13 @@ package notkirill.workshopmanager.security.auth;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.Nullable;
-import jakarta.servlet.http.HttpServletRequest;
 import notkirill.workshopmanager.exception.UnauthorizedException;
 import notkirill.workshopmanager.ott.OneTimeTokenService;
 import notkirill.workshopmanager.security.AccountPendingException;
 import notkirill.workshopmanager.security.AccountStatus;
 import notkirill.workshopmanager.security.UserDetailsServiceImpl;
 import notkirill.workshopmanager.security.auth.jwt.JwtService;
-import notkirill.workshopmanager.security.auth.refresh.ClientInfoService;
+import notkirill.workshopmanager.security.auth.refresh.ClientInfo;
 import notkirill.workshopmanager.security.auth.refresh.NewRefreshTokenDto;
 import notkirill.workshopmanager.security.auth.refresh.RefreshToken;
 import notkirill.workshopmanager.security.auth.refresh.RefreshTokenService;
@@ -39,7 +38,6 @@ public class AuthService {
 
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
-    private final ClientInfoService clientInfoService;
     private final OneTimeTokenService ottService;
 
     private final AuthenticationManager authenticationManager;
@@ -50,14 +48,13 @@ public class AuthService {
     @Autowired
     public AuthService(AuthNormalizer authNormalizer, AuthValidator authValidator, JwtService jwtService,
                        RefreshTokenService refreshTokenService,
-                       ClientInfoService clientInfoService, OneTimeTokenService ottService,
+                       OneTimeTokenService ottService,
                        AuthenticationManager authenticationManager, UserDetailsServiceImpl userDetailsService,
                        UserAccountService accountService, MeterRegistry meterRegistry) {
         this.authNormalizer = authNormalizer;
         this.authValidator = authValidator;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
-        this.clientInfoService = clientInfoService;
         this.ottService = ottService;
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
@@ -70,7 +67,7 @@ public class AuthService {
         return authenticatedAt == null ? null : authenticatedAt.toInstant();
     }
 
-    public AuthResponse authenticateByAuthRequest(AuthRequest request, HttpServletRequest servletRequest) {
+    public AuthResponse authenticateByAuthRequest(AuthRequest request, ClientInfo client) {
         UserDetails user;
         try {
             user = authenticate(request);
@@ -79,7 +76,7 @@ public class AuthService {
             throw e;
         }
         countLogin("PASSWORD", null);
-        return approveAuthentication(servletRequest, user);
+        return approveAuthentication(client, user);
     }
 
     public void changePasswordBySignIn(PasswordChangeRequest request) {
@@ -87,12 +84,12 @@ public class AuthService {
         accountService.resetPassword(Long.parseLong(user.getUsername()), request.newPassword());
     }
 
-    public AuthResponse authenticateBySignInToken(String ott, HttpServletRequest servletRequest) {
+    public AuthResponse authenticateBySignInToken(String ott, ClientInfo client) {
         ApprovedAuthPayload payload = ottService.consumeToken(ott, ApprovedAuthPayload.class);
-        return resolveBySource(payload.provider(), payload.providerKey(), servletRequest);
+        return resolveBySource(payload.provider(), payload.providerKey(), client);
     }
 
-    private AuthResponse resolveBySource(AuthSource provider, String providerKey, HttpServletRequest servletRequest) {
+    private AuthResponse resolveBySource(AuthSource provider, String providerKey, ClientInfo client) {
         UserDetails userDetails;
         try {
             userDetails = userDetailsService.loadByIdentity(provider, providerKey);
@@ -110,10 +107,10 @@ public class AuthService {
             throw e;
         }
         countLogin(provider.name(), null);
-        return approveAuthentication(servletRequest, userDetails);
+        return approveAuthentication(client, userDetails);
     }
 
-    public AuthResponse refresh(RefreshRequest request, HttpServletRequest servletRequest) {
+    public AuthResponse refresh(RefreshRequest request, ClientInfo client) {
         RefreshToken token = refreshTokenService.getByToken(request.refreshToken());
         refreshTokenService.validateToken(token);
 
@@ -127,7 +124,7 @@ public class AuthService {
 
         NewRefreshTokenDto newTokenData = refreshTokenService.rotateToken(
                 token,
-                clientInfoService.getClientInfo(servletRequest)
+                client
         );
         String jwt = jwtService.generateToken(user, authTimeOf(newTokenData));
         return new AuthResponse(jwt, newTokenData.token());
@@ -147,10 +144,10 @@ public class AuthService {
         return (UserDetails) Objects.requireNonNull(resolvedToken.getPrincipal());
     }
 
-    public AuthResponse approveAuthentication(HttpServletRequest servletRequest, UserDetails user) {
+    public AuthResponse approveAuthentication(ClientInfo client, UserDetails user) {
         NewRefreshTokenDto tokenData = refreshTokenService.create(
                 Long.valueOf(user.getUsername()),
-                clientInfoService.getClientInfo(servletRequest)
+                client
         );
         String jwt = jwtService.generateToken(user, authTimeOf(tokenData));
         return new AuthResponse(jwt, tokenData.token());
