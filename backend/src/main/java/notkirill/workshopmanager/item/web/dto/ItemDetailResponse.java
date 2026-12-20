@@ -7,7 +7,7 @@ import notkirill.workshopmanager.item.enums.ItemSourceStatus;
 import notkirill.workshopmanager.item.enums.RelationType;
 import notkirill.workshopmanager.media.web.MediaResponse;
 import notkirill.workshopmanager.modspace.ModspaceType;
-import notkirill.workshopmanager.modspace.steam.web.SteamDetailsResponse;
+import notkirill.workshopmanager.modspace.ModspaceDetails;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -36,7 +36,7 @@ public record ItemDetailResponse(
         @JsonProperty("groups") List<NamedRef> groups,
         @JsonProperty("relations") List<Relation> relations,
         @JsonProperty("dependencies") List<Dependency> dependencies,
-        @JsonProperty("steam") SteamDetailsResponse steam,
+        @JsonProperty("source_details") ModspaceDetails sourceDetails,
         @JsonProperty("content") Content content,
         @JsonProperty("media") List<MediaResponse> media
 ) {

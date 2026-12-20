@@ -1,6 +1,7 @@
 package notkirill.workshopmanager.modspace.steam.web;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import notkirill.workshopmanager.modspace.ModspaceDetails;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Arrays;
@@ -26,7 +27,7 @@ public record SteamDetailsResponse(
         @JsonProperty("maybe_inappropriate_sex") boolean maybeInappropriateSex,
         @JsonProperty("maybe_inappropriate_violence") boolean maybeInappropriateViolence,
         @JsonProperty("short_description") String shortDescription
-) {
+) implements ModspaceDetails {
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;

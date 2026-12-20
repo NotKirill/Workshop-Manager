@@ -148,7 +148,7 @@ export interface ItemDetail {
     groups: NamedRef[];
     relations: { item_id: number; title: string | null; relation: RelationType; direction: "OUTGOING" | "INCOMING" }[];
     dependencies: { original_id: string; personal_id: number | null; title: string | null }[];
-    steam: SteamDetails | null;
+    source_details: SteamDetails | null;
     content: {
         summary: ContentSummary;
         can_backup: boolean;

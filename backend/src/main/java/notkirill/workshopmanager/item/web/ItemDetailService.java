@@ -26,11 +26,8 @@ import notkirill.workshopmanager.media.MediaService;
 import notkirill.workshopmanager.media.enums.EntityType;
 import notkirill.workshopmanager.media.web.MediaResponseMapper;
 import notkirill.workshopmanager.modspace.ModspaceAdapter;
+import notkirill.workshopmanager.modspace.ModspaceDetails;
 import notkirill.workshopmanager.modspace.ModspaceRegistry;
-import notkirill.workshopmanager.modspace.ModspaceType;
-import notkirill.workshopmanager.modspace.steam.SteamItemReaderService;
-import notkirill.workshopmanager.modspace.steam.web.SteamDetailsMapper;
-import notkirill.workshopmanager.modspace.steam.web.SteamDetailsResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,8 +50,6 @@ public class ItemDetailService {
     private final ContentJobProcessor contentJobProcessor;
     private final MediaService mediaService;
     private final ModspaceRegistry modspaceRegistry;
-    private final SteamItemReaderService steamItemReaderService;
-    private final SteamDetailsMapper steamDetailsMapper;
     private final PersonalItemService personalService;
     private final OrganizerMapper organizerMapper;
     private final ContentResponseMapper contentResponseMapper;
@@ -67,7 +62,6 @@ public class ItemDetailService {
                              GroupService groupService, RelationService relationService,
                              ContentService contentService, ContentJobProcessor contentJobProcessor,
                              MediaService mediaService, ModspaceRegistry modspaceRegistry,
-                             SteamItemReaderService steamItemReaderService, SteamDetailsMapper steamDetailsMapper,
                              PersonalItemService personalService, OrganizerMapper organizerMapper,
                              ContentResponseMapper contentResponseMapper, MediaResponseMapper mediaResponseMapper) {
         this.userItemLoader = userItemLoader;
@@ -82,8 +76,6 @@ public class ItemDetailService {
         this.contentJobProcessor = contentJobProcessor;
         this.mediaService = mediaService;
         this.modspaceRegistry = modspaceRegistry;
-        this.steamItemReaderService = steamItemReaderService;
-        this.steamDetailsMapper = steamDetailsMapper;
         this.personalService = personalService;
         this.organizerMapper = organizerMapper;
         this.contentResponseMapper = contentResponseMapper;
@@ -104,11 +96,9 @@ public class ItemDetailService {
                 .map(this::toAuthor)
                 .orElse(null);
 
-        SteamDetailsResponse steam = internal.getSourceModspace() == ModspaceType.STEAM
-                ? steamItemReaderService.findStoredItem(internal.getOriginalId())
-                .map(steamDetailsMapper::toResponse)
-                .orElse(null)
-                : null;
+        ModspaceDetails sourceDetails = modspaceRegistry.find(internal.getSourceModspace())
+                .flatMap(adapter -> adapter.details(internal.getOriginalId()))
+                .orElse(null);
         ItemDetailResponse.Content content = new ItemDetailResponse.Content(
                 contentResponseMapper.toSummary(contentService.getSummary(internal.getId(), userId)),
                 internalService.supportsBackup(internal) && contentJobProcessor.canFetch(internal.getSourceModspace()),
@@ -146,7 +136,7 @@ public class ItemDetailService {
                 organizerMapper.groupRefs(groupService.getGroupsOfItem(personalId)),
                 getRelations(userId, personalId),
                 getDependencies(userId, internal),
-                steam,
+                sourceDetails,
                 content,
                 mediaService.list(userId, EntityType.ITEM, internal.getId()).stream()
                         .map(mediaResponseMapper::toResponse)

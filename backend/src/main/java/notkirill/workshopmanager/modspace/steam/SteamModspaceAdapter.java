@@ -4,8 +4,10 @@ import notkirill.workshopmanager.author.AuthorService;
 import notkirill.workshopmanager.game.GameResolutionService;
 import notkirill.workshopmanager.item.enums.ItemKind;
 import notkirill.workshopmanager.modspace.ModspaceAdapter;
+import notkirill.workshopmanager.modspace.ModspaceDetails;
 import notkirill.workshopmanager.modspace.ModspaceType;
 import notkirill.workshopmanager.modspace.SourceItem;
+import notkirill.workshopmanager.modspace.steam.web.SteamDetailsMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,13 +33,14 @@ public class SteamModspaceAdapter implements ModspaceAdapter {
     private final AuthorService authorService;
     private final SteamItemReaderService itemReaderService;
     private final SteamItemWriterService itemWriterService;
+    private final SteamDetailsMapper detailsMapper;
     private final TransactionTemplate transactionTemplate;
 
     @Autowired
     public SteamModspaceAdapter(SteamWorkshopClient workshopClient, SteamUserClient userClient,
                                 SteamStoreClient storeClient, GameResolutionService gameResolutionService,
                                 AuthorService authorService, SteamItemReaderService itemReaderService,
-                                SteamItemWriterService itemWriterService,
+                                SteamItemWriterService itemWriterService, SteamDetailsMapper detailsMapper,
                                 PlatformTransactionManager transactionManager) {
         this.workshopClient = workshopClient;
         this.userClient = userClient;
@@ -46,6 +49,7 @@ public class SteamModspaceAdapter implements ModspaceAdapter {
         this.authorService = authorService;
         this.itemReaderService = itemReaderService;
         this.itemWriterService = itemWriterService;
+        this.detailsMapper = detailsMapper;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -101,6 +105,11 @@ public class SteamModspaceAdapter implements ModspaceAdapter {
             }
         });
         return names;
+    }
+
+    @Override
+    public Optional<ModspaceDetails> details(String originalId) {
+        return itemReaderService.findStoredItem(originalId).map(detailsMapper::toResponse);
     }
 
     @Override

@@ -137,11 +137,11 @@ export const OrganizePanel = ({item}: { item: ItemDetail }) => {
                     </Box>
                 </>
             )}
-            {item.steam && item.steam.tags.length > 0 && (
+            {item.source_details && item.source_details.tags.length > 0 && (
                 <Box>
                     <Text textStyle="sectionTitle" mb="1">Steam tags</Text>
                     <Wrap gap="1">
-                        {item.steam.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}
+                        {item.source_details.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}
                     </Wrap>
                 </Box>
             )}

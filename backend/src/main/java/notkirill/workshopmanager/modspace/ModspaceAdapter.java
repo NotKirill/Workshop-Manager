@@ -28,6 +28,10 @@ public interface ModspaceAdapter {
         return Map.of();
     }
 
+    default Optional<ModspaceDetails> details(String originalId) {
+        return Optional.empty();
+    }
+
     default boolean supportsGameNames() {
         return false;
     }

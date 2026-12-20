@@ -146,7 +146,7 @@ export const ItemPage = () => {
                                 <Card.Root>
                                     <Card.Body><OrganizePanel item={item}/></Card.Body>
                                 </Card.Root>
-                                {item.steam && (
+                                {item.source_details && (
                                     <SteamCard item={item} hideBelow="lg"/>
                                 )}
                             </Stack>
@@ -173,7 +173,7 @@ export const ItemPage = () => {
                                                     imageHosts={descriptionImageHosts(item.modspace)}/>
                                     </CollapsedBlock>
                                 </Box>
-                                {item.steam && (
+                                {item.source_details && (
                                     <SteamCard item={item} hideFrom="lg"/>
                                 )}
                             </Stack>

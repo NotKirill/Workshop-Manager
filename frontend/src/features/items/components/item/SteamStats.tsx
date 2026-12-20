@@ -5,7 +5,7 @@ import type {ItemDetail} from "@/features/items/types.ts";
 const visibilityLabels: Record<number, string> = {0: "Public", 1: "Friends only", 2: "Private", 3: "Unlisted"};
 
 export const SteamStats = ({item}: { item: ItemDetail }) => {
-    const steam = item.steam;
+    const steam = item.source_details;
     if (!steam) return null;
     return (
         <DataList.Root orientation="horizontal" size="sm">
