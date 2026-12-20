@@ -1,5 +1,6 @@
 package notkirill.workshopmanager.content.revision;
 
+import notkirill.workshopmanager.content.usage.GameBytes;
 import notkirill.workshopmanager.content.usage.ItemBytes;
 import notkirill.workshopmanager.storage.UserBytes;
 import org.springframework.data.domain.Pageable;
@@ -101,4 +102,14 @@ public interface ItemContentRevisionRepository
             ORDER BY SUM(r.fileSize) DESC
             """)
     List<ItemBytes> sumPerItem(Pageable pageable);
+
+    @Query("""
+            SELECT new notkirill.workshopmanager.content.usage.GameBytes(
+                i.gameId, SUM(r.fileSize), COUNT(DISTINCT c.internalMetadataId))
+            FROM ItemContent c, ItemContentRevision r, ItemMetadataInternal i
+            WHERE r.itemContentId = c.id AND i.id = c.internalMetadataId
+            GROUP BY i.gameId
+            ORDER BY SUM(r.fileSize) DESC
+            """)
+    List<GameBytes> sumPerGame();
 }

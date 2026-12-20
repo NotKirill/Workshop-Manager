@@ -3,7 +3,6 @@ package notkirill.workshopmanager.content.usage;
 import notkirill.workshopmanager.content.revision.ItemContentRevisionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,8 +32,8 @@ public class ContentUsageService {
     }
 
     @Transactional(readOnly = true)
-    public List<ItemBytes> perItem() {
-        return revisionRepository.sumPerItem(Pageable.unpaged());
+    public List<GameBytes> perGame() {
+        return revisionRepository.sumPerGame();
     }
 
     public record Totals(long sharedBytes, long uploadBytes) {

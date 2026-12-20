@@ -3,10 +3,7 @@ package notkirill.workshopmanager.maintenance.storage;
 import notkirill.workshopmanager.content.ContentProperties;
 import notkirill.workshopmanager.content.orphan.ContentOrphanService;
 import notkirill.workshopmanager.content.revision.ContentRevisionService;
-import notkirill.workshopmanager.content.usage.ContentCleanupService;
-import notkirill.workshopmanager.content.usage.ContentQuotaService;
-import notkirill.workshopmanager.content.usage.ContentUsageService;
-import notkirill.workshopmanager.content.usage.ItemBytes;
+import notkirill.workshopmanager.content.usage.*;
 import notkirill.workshopmanager.game.GameService;
 import notkirill.workshopmanager.item.personal.ItemUserCounts;
 import notkirill.workshopmanager.item.personal.PersonalItemService;
@@ -131,25 +128,11 @@ public class StorageAdminWebService {
     }
 
     public List<GameStorageResponse> games() {
-        List<ItemBytes> items = usageService.perItem();
-        Map<Long, ItemMetadataInternal> internals = internalService.findAll(
-                items.stream().map(ItemBytes::internalId).toList());
-        Map<Long, Long> bytes = new HashMap<>();
-        Map<Long, Integer> counts = new HashMap<>();
-        for (ItemBytes item : items) {
-            ItemMetadataInternal internal = internals.get(item.internalId());
-            if (internal != null) {
-                bytes.merge(internal.getGameId(), item.bytes(), Long::sum);
-                counts.merge(internal.getGameId(), 1, Integer::sum);
-            }
-        }
-        Map<Long, String> names = gameService.getNames(bytes.keySet());
-        return bytes.entrySet().stream()
+        List<GameBytes> games = usageService.perGame();
+        Map<Long, String> names = gameService.getNames(games.stream().map(GameBytes::gameId).toList());
+        return games.stream()
                 .map(game -> new GameStorageResponse(
-                        game.getKey(), names.get(game.getKey()), game.getValue(),
-                        counts.get(game.getKey())
-                ))
-                .sorted(Comparator.comparingLong(GameStorageResponse::bytes).reversed())
+                        game.gameId(), names.get(game.gameId()), game.bytes(), (int) game.items()))
                 .toList();
     }
 
@@ -169,8 +152,7 @@ public class StorageAdminWebService {
     private ContentCleanupService.CleanupFilter toFilter(StorageCleanupRequest request) {
         OffsetDateTime createdBefore = request.olderThanDays() == null ? null
                 : OffsetDateTime.now(clock).minusDays(request.olderThanDays());
-        Set<Long> excluded = request.unkeptOnly()
-                ? personalService.findKept(revisionService.internalIdsWithSharedRevisions()) : Set.of();
+        Set<Long> excluded = request.unkeptOnly() ? personalService.findAllKept() : Set.of();
         return new ContentCleanupService.CleanupFilter(
                 request.kind() == StorageCleanupRequest.Kind.UPLOADS, itemsOf(request), excluded,
                 request.userId(), createdBefore, request.largerThanBytes(), request.keepLatest()

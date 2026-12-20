@@ -44,7 +44,15 @@ public interface ItemMetadataPersonalRepository extends JpaRepository<ItemMetada
     @Query("SELECT p.internalMetadataId FROM ItemMetadataPersonal p WHERE p.userId = :userId AND p.keepBackups")
     List<Long> findKeptInternalIdsOf(long userId);
 
-    List<ItemMetadataPersonal> findByKeepBackupsTrue();
+    @Query("""
+            SELECT new notkirill.workshopmanager.item.personal.UserKeptItem(p.userId, p.internalMetadataId)
+            FROM ItemMetadataPersonal p
+            WHERE p.keepBackups
+            """)
+    List<UserKeptItem> findAllKeptItems();
+
+    @Query("SELECT DISTINCT p.internalMetadataId FROM ItemMetadataPersonal p WHERE p.keepBackups")
+    List<Long> findAllKeptInternalIds();
 
     @Query("SELECT p.userId FROM ItemMetadataPersonal p WHERE p.internalMetadataId = :internalId AND p.keepBackups")
     List<Long> findKeeperIds(long internalId);

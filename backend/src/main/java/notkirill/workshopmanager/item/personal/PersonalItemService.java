@@ -110,14 +110,15 @@ public class PersonalItemService {
     }
 
     public Map<Long, List<Long>> findKeptPerUser() {
-        return repository.findByKeepBackupsTrue().stream()
+        return repository.findAllKeptItems().stream()
                 .collect(Collectors.groupingBy(
-                        ItemMetadataPersonal::getUserId,
-                        Collectors.mapping(
-                                ItemMetadataPersonal::getInternalMetadataId,
-                                Collectors.toList()
-                        )
+                        UserKeptItem::userId,
+                        Collectors.mapping(UserKeptItem::internalId, Collectors.toList())
                 ));
+    }
+
+    public Set<Long> findAllKept() {
+        return new HashSet<>(repository.findAllKeptInternalIds());
     }
 
     public Set<Long> findKept(Collection<Long> internalIds) {
