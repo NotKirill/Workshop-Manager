@@ -1,9 +1,6 @@
 package notkirill.workshopmanager.content.revision;
 
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
@@ -13,8 +10,4 @@ public interface ItemContentRepository extends JpaRepository<ItemContent, Long> 
     Optional<ItemContent> findByInternalMetadataId(long internalMetadataId);
 
     List<ItemContent> findByInternalMetadataIdIn(Collection<Long> internalMetadataIds);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT c FROM ItemContent c WHERE c.internalMetadataId = :internalId")
-    Optional<ItemContent> findByInternalMetadataIdForUpdate(long internalId);
 }

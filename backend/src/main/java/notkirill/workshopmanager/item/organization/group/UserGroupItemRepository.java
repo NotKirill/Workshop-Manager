@@ -8,8 +8,6 @@ import java.util.Collection;
 import java.util.List;
 
 public interface UserGroupItemRepository extends JpaRepository<UserGroupItem, UserGroupItem.CompositeId> {
-    List<UserGroupItem> findByUserGroupId(long userGroupId);
-
     List<UserGroupItem> findByItemPersonalMetadataId(long itemPersonalMetadataId);
 
     List<UserGroupItem> findByItemPersonalMetadataIdIn(Collection<Long> itemPersonalMetadataIds);

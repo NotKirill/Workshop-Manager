@@ -12,9 +12,6 @@ public interface UserItemRelationRepository extends JpaRepository<UserItemRelati
 
     List<UserItemRelation> findByTargetItemPersonalMetadataId(long targetItemPersonalMetadataId);
 
-    List<UserItemRelation> findBySourceItemPersonalMetadataIdAndTargetItemPersonalMetadataId(
-            long sourceItemPersonalMetadataId, long targetItemPersonalMetadataId);
-
     @Modifying
     @Query("""
             DELETE FROM UserItemRelation r

@@ -19,9 +19,6 @@ public interface ItemMetadataInternalRepository extends JpaRepository<ItemMetada
     @Query("SELECT i FROM ItemMetadataInternal i WHERE i.id = :id")
     Optional<ItemMetadataInternal> findByIdForUpdate(long id);
 
-    Optional<ItemMetadataInternal> findBySourceModspaceAndGameIdAndOriginalId(ModspaceType sourceModspace, long gameId,
-                                                                              String originalId);
-
     Optional<ItemMetadataInternal> findFirstBySourceModspaceAndOriginalId(ModspaceType sourceModspace,
                                                                           String originalId);
 

@@ -8,8 +8,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MediaLinkOverrideRepository extends JpaRepository<MediaLinkOverride, MediaLinkOverride.CompositeId> {
-    List<MediaLinkOverride> findByLinkId(long linkId);
-
     List<MediaLinkOverride> findByUserId(long userId);
 
     Optional<MediaLinkOverride> findByLinkIdAndUserId(long linkId, long userId);

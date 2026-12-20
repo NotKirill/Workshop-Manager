@@ -28,8 +28,6 @@ public interface ItemContentRevisionRepository
     @Query("SELECT COALESCE(MAX(r.revision), 0) FROM ItemContentRevision r WHERE r.itemContentId = :contentId")
     long findMaxRevision(long contentId);
 
-    long countByItemContentId(long itemContentId);
-
     @Query("""
             SELECT DISTINCT c.internalMetadataId FROM ItemContent c, ItemContentRevision r
             WHERE r.itemContentId = c.id AND r.uploadedByUserId IS NULL

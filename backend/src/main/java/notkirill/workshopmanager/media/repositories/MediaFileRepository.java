@@ -6,11 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
-    Optional<MediaFile> findBySourceVersion(String sourceVersion);
-
     @Query("""
             SELECT COALESCE(SUM(f.fileSize), 0) FROM MediaFile f, MediaItem m
             WHERE m.id = f.mediaItemId AND m.ownerUserId IS NULL

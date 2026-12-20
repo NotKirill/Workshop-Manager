@@ -19,8 +19,6 @@ public interface UserGroupRepository extends JpaRepository<UserGroup, Long> {
 
     Optional<UserGroup> findByUserIdAndGameIdAndNameIgnoreCase(long userId, long gameId, String name);
 
-    List<UserGroup> findByUserIdAndNameIgnoreCase(long userId, String name);
-
     @Modifying
     @Query("DELETE FROM UserGroup g WHERE g.userId = :userId")
     int deleteByUserId(long userId);
