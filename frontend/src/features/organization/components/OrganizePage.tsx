@@ -21,13 +21,12 @@ import {
 import {useState} from "react";
 import {Link as RouterLink} from "react-router";
 import {FiCheck, FiEdit2, FiSearch, FiTag, FiTrash2, FiX} from "react-icons/fi";
-import {useOrganizers} from "@/features/organization/queries.ts";
+import {useAllTags} from "@/features/organization/queries.ts";
 import {useCreateOrganizer, useDeleteOrganizer, useRenameOrganizer, useSetTagColor} from "@/features/organization/mutations.ts";
-import type {OrganizerKind} from "@/features/organization/types.ts";
 import {UNKNOWN_GAME_ID, useGames} from "@/features/games/queries.ts";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 import {usePermissions} from "@/features/auth/queries.ts";
-import type {Organizer} from "@/features/organization/types.ts";
+import type {Organizer, OrganizerKind} from "@/features/organization/types.ts";
 import type {Game} from "@/features/games/types.ts";
 import {quoteSearchValue} from "@/lib/search.ts";
 import {TAG_COLORS, tagPalette} from "@/lib/tagColors.ts";
@@ -132,10 +131,9 @@ const OrganizerRow = ({kind, organizer}: { kind: OrganizerKind; organizer: Organ
     );
 };
 
-const OrganizerList = ({kind, game}: { kind: OrganizerKind; game: Game }) => {
+const OrganizerList = ({kind, game, data}: { kind: OrganizerKind; game: Game; data: Organizer[] | undefined }) => {
     const [newName, setNewName] = useState("");
     const canWrite = usePermissions()("ITEMS_WRITE");
-    const {data} = useOrganizers(kind, game.id);
     const create = useCreateOrganizer(kind);
     const submit = () => create.mutate({name: newName.trim(), gameId: game.id}, {onSuccess: () => setNewName("")});
     return (
@@ -157,6 +155,9 @@ const OrganizerList = ({kind, game}: { kind: OrganizerKind; game: Game }) => {
 
 export const OrganizePage = () => {
     const {data: games} = useGames();
+    const {data: tags} = useAllTags();
+    const tagsByGame = new Map<number, Organizer[]>();
+    tags?.forEach(tag => tagsByGame.set(tag.game_id, [...(tagsByGame.get(tag.game_id) ?? []), tag]));
     const relevant = (games ?? []).filter(game => game.item_count > 0 && game.id !== UNKNOWN_GAME_ID);
     return (
         <Container maxW="7xl" py="6">
@@ -192,7 +193,7 @@ export const OrganizePage = () => {
                                         <RouterLink to={`/library?game=${game.id}`}>{game.item_count} item(s)</RouterLink>
                                     </Button>
                                 </HStack>
-                                <OrganizerList kind="tags" game={game}/>
+                                <OrganizerList kind="tags" game={game} data={tags && (tagsByGame.get(game.id) ?? [])}/>
                             </Card.Body>
                         </Card.Root>
                     ))}

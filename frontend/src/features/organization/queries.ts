@@ -11,6 +11,12 @@ export const useOrganizers = (kind: OrganizerKind, gameId: number | null | undef
         enabled: enabled && gameId != null,
     });
 
+export const useAllTags = () =>
+    useQuery({
+        queryKey: [...organizersQueryKey("tags"), "all"],
+        queryFn: () => organizersApi.list("tags"),
+    });
+
 export const useAllGroups = () =>
     useQuery({
         queryKey: [...organizersQueryKey("groups"), "all"],
