@@ -40,15 +40,6 @@ public class ItemWebService {
         return PermissionAuthorities.has(principal, PermissionEnum.CONTENT_MANAGE);
     }
 
-    private static void requireAutoBackupAllowed(boolean autoBackup, UserPrincipal principal) {
-        if (autoBackup && !PermissionAuthorities.has(principal, PermissionEnum.CONTENT_IMPORT)) {
-            throw new ForbiddenException(
-                    "CONTENT_IMPORT_FORBIDDEN",
-                    "Storing content needs the content import permission"
-            );
-        }
-    }
-
     public ItemPageResponse search(ItemSearchQuery query, UserPrincipal principal) {
         return queryService.search(principal.getUserId(), query);
     }
@@ -85,7 +76,7 @@ public class ItemWebService {
 
     public RegistrationResponse reviewDependencies(long id, ReviewDependenciesRequest request,
                                                    UserPrincipal principal) {
-        requireAutoBackupAllowed(personalService.requireOwned(principal.getUserId(), id).isAutoBackup(), principal);
+        requireBackupStart(personalService.requireOwned(principal.getUserId(), id).isAutoBackup(), principal);
         return toResponse(registrationService.reviewDependencies(
                 principal.getUserId(), id, request.add(),
                 request.remove()
@@ -121,10 +112,16 @@ public class ItemWebService {
     }
 
     private void requireBackupStart(boolean autoBackup, UserPrincipal principal) {
-        requireAutoBackupAllowed(autoBackup, principal);
-        if (autoBackup) {
-            quotaService.requireUnderQuota(principal.getUserId());
+        if (!autoBackup) {
+            return;
         }
+        if (!PermissionAuthorities.has(principal, PermissionEnum.CONTENT_IMPORT)) {
+            throw new ForbiddenException(
+                    "CONTENT_IMPORT_FORBIDDEN",
+                    "Storing content needs the content import permission"
+            );
+        }
+        quotaService.requireUnderQuota(principal.getUserId());
     }
 
     private RegistrationResponse toResponse(List<RegistrationResult> results) {
