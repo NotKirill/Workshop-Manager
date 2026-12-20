@@ -16,6 +16,12 @@ public interface MediaLinkRepository extends JpaRepository<MediaLink, Long> {
     List<MediaLink> findVisible(EntityType entity, long entityId, long userId);
 
     @Query("""
+            SELECT COALESCE(MAX(COALESCE(o.sortOrder, l.sortOrder)), 0) FROM MediaLink l
+            LEFT JOIN MediaLinkOverride o ON o.linkId = l.id AND o.userId = :userId
+            WHERE l.entity = :entity AND l.entityId = :entityId AND (l.ownerUserId IS NULL OR l.ownerUserId = :userId)""")
+    int findMaxVisibleSortOrder(EntityType entity, long entityId, long userId);
+
+    @Query("""
             SELECT l FROM MediaLink l
             WHERE l.id = :linkId AND l.entity = :entity AND l.entityId = :entityId
               AND (l.ownerUserId IS NULL OR l.ownerUserId = :userId)""")

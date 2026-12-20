@@ -107,7 +107,7 @@ public class TagService {
     @Transactional
     public int removeFromItems(long userId, long tagId, Collection<Long> personalIds) {
         UserTag tag = requireTag(userId, tagId);
-        personalService.requireOwnedAll(userId, personalIds);
+        personalService.requireOwnsAll(userId, personalIds);
         return itemTagRepository.deleteByTagIdAndItemPersonalMetadataIdIn(tag.getId(), personalIds);
     }
 

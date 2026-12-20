@@ -24,6 +24,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -92,13 +93,14 @@ public class ContentRevisionService {
     }
 
     @Transactional(readOnly = true)
-    public List<ItemContentRevision> revisions(long contentId) {
-        return revisionRepository.findByItemContentIdOrderByRevisionDesc(contentId);
+    public List<ItemContentRevision> visibleRevisions(long contentId, long userId) {
+        return revisionRepository.findVisible(contentId, userId);
     }
 
     @Transactional(readOnly = true)
-    public List<ItemContentRevision> revisionsOf(Collection<Long> contentIds) {
-        return revisionRepository.findByItemContentIdIn(contentIds);
+    public Map<Long, RevisionBrief> briefs(Collection<Long> internalIds, long userId) {
+        return revisionRepository.findBriefs(internalIds, userId).stream()
+                .collect(Collectors.toMap(RevisionBrief::internalId, Function.identity()));
     }
 
     @Transactional(readOnly = true)
@@ -183,12 +185,12 @@ public class ContentRevisionService {
 
     @Transactional(readOnly = true)
     public List<Long> sharedRevisionNumbers(long internalId) {
-        return contentRepository.findByInternalMetadataId(internalId)
-                .map(content -> revisionRepository.findByItemContentIdOrderByRevisionDesc(content.getId()).stream()
-                        .filter(revision -> revision.getUploadedByUserId() == null)
-                        .map(ItemContentRevision::getRevision)
-                        .toList())
-                .orElse(List.of());
+        return revisionRepository.findSharedRevisionNumbers(internalId);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasSharedRevisions(long internalId) {
+        return revisionRepository.existsSharedRevision(internalId);
     }
 
     @Transactional(readOnly = true)

@@ -48,8 +48,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public boolean anyHasPermission(Collection<Long> userIds, PermissionEnum permission) {
-        return repository.findAllById(userIds).stream()
-                .anyMatch(user -> Arrays.asList(user.getPermissions()).contains(permission));
+        return repository.existsWithPermission(userIds, permission.name());
     }
 
     public long count() {

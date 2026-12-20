@@ -54,6 +54,13 @@ public class ContentOrphanService {
         this.deletedCounter = orphanCounter(meterRegistry, "DELETED");
     }
 
+    private static Counter orphanCounter(MeterRegistry meterRegistry, String outcome) {
+        return Counter.builder("workshop.content.orphans")
+                .description("Items whose shared backups nobody keeps, by outcome")
+                .tag("outcome", outcome)
+                .register(meterRegistry);
+    }
+
     public OrphanReport run() {
         OffsetDateTime now = OffsetDateTime.now(clock);
         Marks marks = transactionTemplate.execute(status -> updateMarks(now));
@@ -75,8 +82,7 @@ public class ContentOrphanService {
 
     @Transactional
     public void onDropped(long internalId, long userId) {
-        if (!personalService.findKeeperIds(internalId).isEmpty()
-                || revisionService.sharedRevisionNumbers(internalId).isEmpty()) {
+        if (personalService.hasKeepers(internalId) || !revisionService.hasSharedRevisions(internalId)) {
             return;
         }
         ContentOrphan orphan = repository.findById(internalId)
@@ -93,9 +99,13 @@ public class ContentOrphanService {
     @Transactional(readOnly = true)
     public Map<Long, List<Long>> droppedPerUser() {
         return repository.findByDroppedByUserIdIsNotNull().stream()
-                .collect(Collectors.groupingBy(ContentOrphan::getDroppedByUserId,
-                                               Collectors.mapping(ContentOrphan::getInternalMetadataId,
-                                                                  Collectors.toList())));
+                .collect(Collectors.groupingBy(
+                        ContentOrphan::getDroppedByUserId,
+                        Collectors.mapping(
+                                ContentOrphan::getInternalMetadataId,
+                                Collectors.toList()
+                        )
+                ));
     }
 
     @Transactional
@@ -132,11 +142,13 @@ public class ContentOrphanService {
         int revivedNow = marks.revived();
         int items = 0;
         int revisions = 0;
-        for (ContentOrphan orphan : repository.claimExpired(now.minus(properties.gracePeriod()),
-                                                            properties.batchSize())) {
+        for (ContentOrphan orphan : repository.claimExpired(
+                now.minus(properties.gracePeriod()),
+                properties.batchSize()
+        )) {
             long internalId = orphan.getInternalMetadataId();
             repository.delete(orphan);
-            if (!personalService.findKeeperIds(internalId).isEmpty()) {
+            if (personalService.hasKeepers(internalId)) {
                 revivedNow++;
                 continue;
             }
@@ -146,13 +158,6 @@ public class ContentOrphanService {
             items++;
         }
         return new OrphanReport(marks.created(), revivedNow, items, revisions);
-    }
-
-    private static Counter orphanCounter(MeterRegistry meterRegistry, String outcome) {
-        return Counter.builder("workshop.content.orphans")
-                .description("Items whose shared backups nobody keeps, by outcome")
-                .tag("outcome", outcome)
-                .register(meterRegistry);
     }
 
     private record Marks(int created, int revived) {

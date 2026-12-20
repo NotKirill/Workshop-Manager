@@ -26,7 +26,7 @@ public class RelationService {
         if (sourceId == targetId) {
             throw new BadRequestException("INVALID_RELATION", "An item cannot be related to itself");
         }
-        personalService.requireOwnedAll(userId, List.of(sourceId, targetId));
+        personalService.requireOwnsAll(userId, List.of(sourceId, targetId));
         link(sourceId, targetId, relation);
     }
 
@@ -39,7 +39,7 @@ public class RelationService {
     @Transactional
     public void linkDependency(long userId, long sourceId, long targetId) {
         if (sourceId != targetId) {
-            personalService.requireOwnedAll(userId, List.of(sourceId, targetId));
+            personalService.requireOwnsAll(userId, List.of(sourceId, targetId));
             link(sourceId, targetId, RelationType.DEPENDENCY);
         }
     }

@@ -104,7 +104,15 @@ public class ItemCommandService {
     }
 
     public int unregister(long userId, Collection<Long> personalIds) {
-        List<ItemMetadataPersonal> personals = personalService.requireOwnedAll(userId, personalIds);
+        return unregisterOwned(userId, personalService.requireOwnedAll(userId, personalIds));
+    }
+
+    public int unregisterAll(long userId) {
+        List<ItemMetadataPersonal> personals = personalService.findAllOfUser(userId);
+        return personals.isEmpty() ? 0 : unregisterOwned(userId, personals);
+    }
+
+    private int unregisterOwned(long userId, List<ItemMetadataPersonal> personals) {
         List<Long> ids = personals.stream().map(ItemMetadataPersonal::getId).toList();
         Set<Long> internalIds = personals.stream().map(ItemMetadataPersonal::getInternalMetadataId)
                 .collect(Collectors.toSet());
@@ -123,12 +131,6 @@ public class ItemCommandService {
         internalIds.forEach(lifecycleService::onPersonalRemoved);
         kept.forEach(internalId -> orphanService.onDropped(internalId, userId));
         return personals.size();
-    }
-
-    public int unregisterAll(long userId) {
-        List<Long> personalIds = personalService.findAllOfUser(userId).stream()
-                .map(ItemMetadataPersonal::getId).toList();
-        return personalIds.isEmpty() ? 0 : unregister(userId, personalIds);
     }
 
     public int refresh(long userId, Collection<Long> personalIds) {
@@ -150,9 +152,9 @@ public class ItemCommandService {
     public int requestRefresh(long userId, Collection<Long> personalIds) {
         List<ItemMetadataPersonal> personals = personalService.requireOwnedAll(userId, personalIds);
         return internalService.requestSync(internals(personals).values().stream()
-                .filter(internal -> internal.getSourceModspace() != ModspaceType.LOCAL)
-                .map(ItemMetadataInternal::getId)
-                .toList());
+                                                   .filter(internal -> internal.getSourceModspace() != ModspaceType.LOCAL)
+                                                   .map(ItemMetadataInternal::getId)
+                                                   .toList());
     }
 
     private ItemMetadataInternal requireInternal(ItemMetadataPersonal personal) {

@@ -40,6 +40,13 @@ public class PersonalItemService {
         return found;
     }
 
+    public void requireOwnsAll(long userId, Collection<Long> personalIds) {
+        HashSet<Long> unique = new HashSet<>(personalIds);
+        if (repository.countByUserIdAndIdIn(userId, unique) != unique.size()) {
+            throw new NotFoundException("ITEM_NOT_FOUND", "One or more items were not found");
+        }
+    }
+
     public Optional<ItemMetadataPersonal> findOwned(long userId, long personalId) {
         return repository.findByIdAndUserId(personalId, userId);
     }
@@ -92,6 +99,10 @@ public class PersonalItemService {
 
     public List<Long> findKeeperIds(long internalId) {
         return repository.findKeeperIds(internalId);
+    }
+
+    public boolean hasKeepers(long internalId) {
+        return repository.existsByInternalMetadataIdAndKeepBackupsTrue(internalId);
     }
 
     public List<Long> findKeptOf(long userId) {

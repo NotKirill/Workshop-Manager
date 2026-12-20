@@ -7,6 +7,7 @@ import notkirill.workshopmanager.content.job.ContentJobType;
 import notkirill.workshopmanager.content.revision.ContentRevisionService;
 import notkirill.workshopmanager.content.revision.ItemContent;
 import notkirill.workshopmanager.content.revision.ItemContentRevision;
+import notkirill.workshopmanager.content.revision.RevisionBrief;
 import notkirill.workshopmanager.exception.ForbiddenException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -14,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class ContentService {
@@ -34,9 +34,7 @@ public class ContentService {
     public Summary getSummary(long internalId, long userId) {
         Optional<ItemContent> content = revisionService.findContent(internalId);
         List<ItemContentRevision> revisions = content
-                .map(c -> revisionService.revisions(c.getId()).stream()
-                        .filter(revision -> revision.isVisibleTo(userId))
-                        .toList())
+                .map(c -> revisionService.visibleRevisions(c.getId(), userId))
                 .orElse(List.of());
         return new Summary(
                 content.map(ItemContent::getMaxRevisions).orElse(properties.defaultMaxRevisions()),
@@ -50,20 +48,17 @@ public class ContentService {
         if (internalIds.isEmpty()) {
             return Map.of();
         }
-        Map<Long, Long> contentToInternal = revisionService.findContents(internalIds).stream()
-                .collect(Collectors.toMap(ItemContent::getId, ItemContent::getInternalMetadataId));
-        Map<Long, List<ItemContentRevision>> revisionsByInternal = revisionService
-                .revisionsOf(contentToInternal.keySet()).stream()
-                .filter(revision -> revision.isVisibleTo(userId))
-                .collect(Collectors.groupingBy(r -> contentToInternal.get(r.getItemContentId())));
+        Map<Long, RevisionBrief> revisions = revisionService.briefs(internalIds, userId);
         Map<Long, ContentJob> activeJobs = jobService.activeJobs(internalIds);
         Map<Long, Brief> result = new HashMap<>();
         for (Long internalId : internalIds) {
-            List<ItemContentRevision> revisions = revisionsByInternal.getOrDefault(internalId, List.of());
-            OffsetDateTime latest = revisions.stream().map(ItemContentRevision::getTimeCreated)
-                    .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
+            RevisionBrief brief = revisions.get(internalId);
             ContentJob job = activeJobs.get(internalId);
-            result.put(internalId, new Brief(revisions.size(), latest, job != null ? job.getType() : null));
+            result.put(internalId, new Brief(
+                    brief != null ? (int) brief.revisionCount() : 0,
+                    brief != null ? brief.latestCreatedAt() : null,
+                    job != null ? job.getType() : null
+            ));
         }
         return result;
     }

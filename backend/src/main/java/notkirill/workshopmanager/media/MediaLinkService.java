@@ -64,7 +64,7 @@ public class MediaLinkService {
     @Transactional
     public VisibleLink createOwnLink(long userId, EntityType entity, long entityId, long mediaItemId, String purpose) {
         MediaPurposes.requireValid(purpose);
-        int sortOrder = view(userId, entity, entityId).stream().mapToInt(VisibleLink::sortOrder).max().orElse(0) + 1;
+        int sortOrder = linkRepository.findMaxVisibleSortOrder(entity, entityId, userId) + 1;
         MediaLink link = linkRepository.save(new MediaLink(
                 mediaItemId, entity, entityId, userId, null, purpose,
                 sortOrder

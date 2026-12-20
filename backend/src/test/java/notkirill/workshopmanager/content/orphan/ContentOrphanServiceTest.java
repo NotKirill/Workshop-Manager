@@ -58,7 +58,7 @@ class ContentOrphanServiceTest {
     void expiredOrphanGetsDeletionJobsForItsSharedRevisions() {
         ContentOrphan orphan = orphan(5);
         when(repository.claimExpired(any(), anyInt())).thenReturn(List.of(orphan));
-        when(personalService.findKeeperIds(5)).thenReturn(List.of());
+        when(personalService.hasKeepers(5)).thenReturn(false);
         when(revisionService.sharedRevisionNumbers(5)).thenReturn(List.of(3L, 2L));
 
         ContentOrphanService.OrphanReport report = service.run();
@@ -73,7 +73,7 @@ class ContentOrphanServiceTest {
     void orphanKeptAgainIsRevivedInsteadOfDeleted() {
         ContentOrphan orphan = orphan(5);
         when(repository.claimExpired(any(), anyInt())).thenReturn(List.of(orphan));
-        when(personalService.findKeeperIds(5)).thenReturn(List.of(9L));
+        when(personalService.hasKeepers(5)).thenReturn(true);
 
         ContentOrphanService.OrphanReport report = service.run();
 
@@ -124,8 +124,8 @@ class ContentOrphanServiceTest {
 
     @Test
     void lastKeeperDroppingMarksTheItemForThem() {
-        when(personalService.findKeeperIds(5)).thenReturn(List.of());
-        when(revisionService.sharedRevisionNumbers(5)).thenReturn(List.of(1L));
+        when(personalService.hasKeepers(5)).thenReturn(false);
+        when(revisionService.hasSharedRevisions(5)).thenReturn(true);
         when(repository.findById(5L)).thenReturn(Optional.empty());
 
         service.onDropped(5, 9);
@@ -138,7 +138,7 @@ class ContentOrphanServiceTest {
 
     @Test
     void droppingWhileOthersStillKeepChangesNothing() {
-        when(personalService.findKeeperIds(5)).thenReturn(List.of(3L));
+        when(personalService.hasKeepers(5)).thenReturn(true);
 
         service.onDropped(5, 9);
 
@@ -148,8 +148,8 @@ class ContentOrphanServiceTest {
     @Test
     void droppingAnAlreadyMarkedItemKeepsItsDateAndMovesTheCost() {
         ContentOrphan existing = new ContentOrphan(5, OffsetDateTime.parse("2026-11-01T00:00:00Z"));
-        when(personalService.findKeeperIds(5)).thenReturn(List.of());
-        when(revisionService.sharedRevisionNumbers(5)).thenReturn(List.of(1L));
+        when(personalService.hasKeepers(5)).thenReturn(false);
+        when(revisionService.hasSharedRevisions(5)).thenReturn(true);
         when(repository.findById(5L)).thenReturn(Optional.of(existing));
 
         service.onDropped(5, 9);

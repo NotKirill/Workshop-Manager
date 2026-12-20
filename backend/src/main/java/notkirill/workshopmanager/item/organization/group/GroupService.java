@@ -103,7 +103,7 @@ public class GroupService {
     @Transactional
     public int removeItems(long userId, long groupId, Collection<Long> personalIds) {
         UserGroup group = requireGroup(userId, groupId);
-        personalService.requireOwnedAll(userId, personalIds);
+        personalService.requireOwnsAll(userId, personalIds);
         return groupItemRepository.deleteByUserGroupIdAndItemPersonalMetadataIdIn(group.getId(), personalIds);
     }
 

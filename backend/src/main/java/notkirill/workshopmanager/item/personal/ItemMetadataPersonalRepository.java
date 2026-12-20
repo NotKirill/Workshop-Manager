@@ -22,6 +22,8 @@ public interface ItemMetadataPersonalRepository extends JpaRepository<ItemMetada
 
     List<ItemMetadataPersonal> findByUserIdAndIdIn(long userId, Collection<Long> ids);
 
+    long countByUserIdAndIdIn(long userId, Collection<Long> ids);
+
     List<ItemMetadataPersonal> findByUserIdAndInternalMetadataIdIn(long userId, Collection<Long> internalMetadataIds);
 
     List<ItemMetadataPersonal> findByUserId(long userId);
@@ -52,6 +54,8 @@ public interface ItemMetadataPersonalRepository extends JpaRepository<ItemMetada
             WHERE p.internalMetadataId IN :internalIds AND p.keepBackups
             """)
     List<Long> findKeptInternalIds(Collection<Long> internalIds);
+
+    boolean existsByInternalMetadataIdAndKeepBackupsTrue(long internalMetadataId);
 
     @Query("""
             SELECT new notkirill.workshopmanager.item.personal.ItemUserCounts(
