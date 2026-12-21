@@ -62,10 +62,22 @@ if dpkg -s grub-pc &> /dev/null; then
         echo "grub-pc grub-pc/install_devices multiselect $DISKS" | debconf-set-selections
     fi
 fi
+# Only binary package lists
+write_file /etc/apt/apt.conf.d/99no-translations <<'EOF' || true
+Acquire::Languages "none";
+EOF
+if [[ -f /etc/apt/sources.list ]]; then
+    sed -i 's/^deb-src /# deb-src /' /etc/apt/sources.list
+fi
+for sources in /etc/apt/sources.list.d/*.sources; do
+    if [[ -f $sources ]]; then
+        sed -Ei 's/^Types: (deb deb-src|deb-src deb)$/Types: deb/' "$sources"
+    fi
+done
 # Finishes packages that a failed run left half-installed
 dpkg --configure -a
 apt-get update
-apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
+apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
 apt-get -y install sudo curl ca-certificates openssl rsync ufw fail2ban python3-systemd unattended-upgrades certbot
 timedatectl set-timezone UTC
 
@@ -258,3 +270,6 @@ cat <<EOF
 Sign in as $DEPLOY_USER from now on: ssh $DEPLOY_USER@$(hostname -I | awk '{print $1}')
 First administrator's password (created on the first start): sudo grep BOOTSTRAP_ $ENV_FILE
 EOF
+if [[ -e /run/reboot-required ]]; then
+    echo "Updates need a reboot (kernel or system libraries): sudo reboot"
+fi
