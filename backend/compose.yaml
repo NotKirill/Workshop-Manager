@@ -124,7 +124,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      start_period: 180s
   prometheus:
     image: prom/prometheus:v3.16.0
     restart: unless-stopped
