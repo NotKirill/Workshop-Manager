@@ -1,7 +1,7 @@
-# Builds both images, pushes them to ghcr.io and deploys them. Runs on a v* tag or by hand;
-# by hand with an image tag it only deploys that tag (rollback).
+# Builds both images, pushes them to ghcr.io and deploys them. Runs on a v* tag (to production) or by hand
+# (to the picked server); by hand with an image tag it only deploys that tag (rollback).
 #
-# Environment "production":
+# One GitHub environment per server:
 #   variables: DEPLOY_HOST, SSH_KNOWN_HOSTS
 #              optional REGISTRATION_MODE, PUBLIC_PAGE_ENABLED, PUBLIC_CONTACT: written to the server's .env on every
 #              deploy
@@ -13,12 +13,17 @@ on:
     tags: [ "v*" ]
   workflow_dispatch:
     inputs:
+      target:
+        description: "Server (GitHub environment) to deploy to"
+        type: environment
+        default: production
+        required: true
       image_tag:
         description: "Deploy this existing image tag instead of building (rollback)"
         required: false
 
 concurrency:
-  group: deploy
+  group: deploy-${{ inputs.target || 'production' }}
   cancel-in-progress: false
 
 permissions: { }
@@ -108,12 +113,13 @@ jobs:
     # Also when the build is skipped (rollback)
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
-    environment: production
+    environment: ${{ inputs.target || 'production' }}
     permissions:
       contents: read
       packages: read
     env:
       HOST: ${{ vars.DEPLOY_HOST }}
+      TARGET: ${{ inputs.target || 'production' }}
       TAG: ${{ inputs.image_tag || needs.build.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,7 +130,7 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
         run: |
           [[ -n $HOST && -n $SSH_KNOWN_HOSTS ]] \
-            || { echo "::error::Set DEPLOY_HOST and SSH_KNOWN_HOSTS in the production environment"; exit 1; }
+            || { echo "::error::Set DEPLOY_HOST and SSH_KNOWN_HOSTS in the $TARGET environment"; exit 1; }
           # The tag is used in a command on the server
           [[ $TAG =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::Invalid image tag: $TAG"; exit 1; }
           install -d -m 700 ~/.ssh

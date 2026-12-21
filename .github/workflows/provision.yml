@@ -1,7 +1,7 @@
 # Prepares a new server with backend/deploy/prepare-server.sh. Once per server: root can't sign in afterwards.
 # Steps by hand: backend/deploy/README.md
 #
-# Environment "production":
+# One GitHub environment per server, picked when the run starts:
 #   variables: DEPLOY_HOST, DOMAIN, DEPLOY_PUBLIC_KEYS (one per line)
 #   secrets:   ROOT_SSH_KEY, DEPLOY_SSH_KEY, STEAM_WEB_API_KEY, LETSENCRYPT_EMAIL, BOOTSTRAP_ADMIN_STEAM_ID
 name: Provision server
@@ -9,6 +9,10 @@ name: Provision server
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Server (GitHub environment) to prepare"
+        type: environment
+        required: true
       host_key_fingerprint:
         description: "Expected host key fingerprint (SHA256:...). Empty: not checked"
         required: false
@@ -19,9 +23,10 @@ permissions:
 jobs:
   provision:
     runs-on: ubuntu-24.04
-    environment: production
+    environment: ${{ inputs.target }}
     env:
       HOST: ${{ vars.DEPLOY_HOST }}
+      TARGET: ${{ inputs.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -39,7 +44,7 @@ jobs:
           [[ $HAS_ROOT_KEY == true ]] || missing+=(ROOT_SSH_KEY)
           [[ $HAS_DEPLOY_KEY == true ]] || missing+=(DEPLOY_SSH_KEY)
           if (( ${#missing[@]} )); then
-            echo "::error::Missing in the production environment: ${missing[*]}"
+            echo "::error::Missing in the $TARGET environment: ${missing[*]}"
             exit 1
           fi
 
@@ -88,7 +93,7 @@ jobs:
         run: |
           {
             echo "### Server prepared"
-            echo "Save this line as the **SSH_KNOWN_HOSTS** variable of the production environment, then run Deploy:"
+            echo "Save this line as the **SSH_KNOWN_HOSTS** variable of the $TARGET environment, then run Deploy for it:"
             echo '```'
             cat ~/.ssh/known_hosts
             echo '```'
