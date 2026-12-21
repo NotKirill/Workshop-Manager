@@ -46,6 +46,7 @@ write_file() {
 
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
+GRUB_KEPT_DISK=
 # Some VPS images point GRUB to a disk that doesn't exist
 if dpkg -s grub-pc &> /dev/null; then
     GRUB_DISKS=$(debconf-show grub-pc | sed -n 's/^[* ]*grub-pc\/install_devices: //p' | tr ',' ' ')
@@ -58,8 +59,21 @@ if dpkg -s grub-pc &> /dev/null; then
         DISKS=$(lsblk -snro NAME,TYPE "$(findmnt -nvo SOURCE /)" | awk '$2 == "disk" {print "/dev/" $1}')
         [[ -n $DISKS && $(wc -l <<< "$DISKS") -eq 1 ]] \
             || fail "GRUB's disk is not set and the system disk is unclear: run dpkg-reconfigure grub-pc"
-        echo "GRUB disk: $DISKS"
-        echo "grub-pc grub-pc/install_devices multiselect $DISKS" | debconf-set-selections
+        # BIOS boot from GPT needs a BIOS boot partition; without one grub-install falls back to fragile blocklists,
+        # so GRUB updates then leave the provider's boot code as it is
+        PARTITION_TYPES=$(lsblk -no PARTTYPE "$DISKS")
+        if [[ ! -d /sys/firmware/efi && $(lsblk -dno PTTYPE "$DISKS") == gpt \
+            && ${PARTITION_TYPES,,} != *21686148-6449-6e6f-744e-656564454649* ]]; then
+            GRUB_KEPT_DISK=$DISKS
+            echo "GRUB disk: none, $DISKS is GPT without a BIOS boot partition"
+            debconf-set-selections <<'EOF'
+grub-pc grub-pc/install_devices multiselect
+grub-pc grub-pc/install_devices_empty boolean true
+EOF
+        else
+            echo "GRUB disk: $DISKS"
+            echo "grub-pc grub-pc/install_devices multiselect $DISKS" | debconf-set-selections
+        fi
     fi
 fi
 # Only binary package lists
@@ -270,6 +284,17 @@ cat <<EOF
 Sign in as $DEPLOY_USER from now on: ssh $DEPLOY_USER@$(hostname -I | awk '{print $1}')
 First administrator's password (created on the first start): sudo grep BOOTSTRAP_ $ENV_FILE
 EOF
+if [[ -n $GRUB_KEPT_DISK ]]; then
+    cat <<EOF
+
+GRUB updates leave the boot code of $GRUB_KEPT_DISK as it is: it boots via BIOS from GPT without a BIOS boot partition.
+To let GRUB manage it, add that partition (snapshot first; only if sudo fdisk -l shows the first partition at sector 2048):
+  sudo apt-get install -y gdisk
+  sudo sgdisk -a 1 -n 0:34:2047 -t 0:ef02 -c 0:"BIOS boot" $GRUB_KEPT_DISK
+  sudo grub-install $GRUB_KEPT_DISK
+  echo "grub-pc grub-pc/install_devices multiselect $GRUB_KEPT_DISK" | sudo debconf-set-selections
+EOF
+fi
 if [[ -e /run/reboot-required ]]; then
     echo "Updates need a reboot (kernel or system libraries): sudo reboot"
 fi
