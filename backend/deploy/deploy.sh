@@ -60,8 +60,13 @@ set_env APP_IMAGE "$IMAGE:$TAG"
 set_env STEAMCMD_IMAGE "$IMAGE-steamcmd:$TAG"
 
 if ! start; then
-    echo "The application did not get healthy. Its last log lines:" >&2
-    docker compose logs --tail 100 app >&2
+    echo "The application did not get healthy. Services:" >&2
+    docker compose ps -a >&2
+    docker compose ps -a --format '{{.Service}} {{.Health}}' | while read -r service health; do
+        [[ $health == healthy ]] && continue
+        echo "Last log lines of $service:" >&2
+        docker compose logs --tail 100 "$service" >&2
+    done
     if [[ -n $PREVIOUS_APP ]]; then
         echo "Going back to $PREVIOUS_APP" >&2
         set_env APP_IMAGE "$PREVIOUS_APP"
