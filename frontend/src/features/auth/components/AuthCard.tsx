@@ -3,13 +3,14 @@ import {Link as RouterLink} from "react-router";
 import {FiArchive} from "react-icons/fi";
 import type {ReactNode} from "react";
 
-export const AuthCard = ({title, description, children}: {
+export const AuthCard = ({title, description, maxW = "md", children}: {
     title: string;
     description?: ReactNode;
+    maxW?: "md" | "xl";
     children: ReactNode;
 }) => (
     <Center minH="100vh" bg="bg.subtle" p="4">
-        <Stack boxShadow="md" maxW="md" w="full" p={{base: "6", md: "12"}} rounded="lg" bg="bg.panel">
+        <Stack boxShadow="md" maxW={maxW} w="full" p={{base: "6", md: "12"}} rounded="lg" bg="bg.panel">
             <VStack gap="4" align="stretch">
                 <VStack align="stretch" textAlign="left" gap="1">
                     <HStack color="brand.fg">

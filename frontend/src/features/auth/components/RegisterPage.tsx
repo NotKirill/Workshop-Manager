@@ -64,7 +64,7 @@ export const RegisterPage = () => {
         : getErrorMessage(error, "Could not create the account");
 
     return (
-        <AuthCard title="Create account"
+        <AuthCard title="Create account" maxW="xl"
                   description={info.registration === "APPROVAL"
                       ? "An administrator approves new accounts. You can sign in after that."
                       : "Sign up with a username and a password, or with Steam."}>

@@ -48,7 +48,7 @@ const ChangePasswordPage = () => {
     };
 
     return (
-        <AuthCard title="Change password"
+        <AuthCard title="Change password" maxW="xl"
                   description="Enter your current password and a new one. Forgot your password? Ask an administrator to set a new one.">
             <VStack align="stretch" as="form" onSubmit={handleSubmit(onSubmit)} gap="3">
                 <Field invalid={!!errors.login} label="Username" errorText={errors.login?.message}>
