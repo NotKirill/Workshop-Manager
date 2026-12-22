@@ -46,7 +46,7 @@ export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
                         </Alert.Description>
                     </Alert.Content>
                     {can("ITEMS_REGISTER") && (
-                        <Button size="xs" variant="outline" alignSelf="center" onClick={() => setReviewing(true)}>
+                        <Button size="xs" variant="subtle" alignSelf="center" onClick={() => setReviewing(true)}>
                             Review
                         </Button>
                     )}

@@ -57,7 +57,7 @@ const OrganizerEditor = ({item, kind, current}: {
             {current.map(c => (
                 kind === "tags"
                     ? <TagBadge key={c.id} name={c.name} tagColor={c.color}/>
-                    : <Badge key={c.id} colorPalette="cyan" variant="surface">{c.name}</Badge>
+                    : <Badge key={c.id} colorPalette="cyan">{c.name}</Badge>
             ))}
             {canWrite && <Popover.Root open={open} onOpenChange={event => changeOpen(event.open)}
                                        positioning={{placement: "bottom-start"}}>
@@ -87,10 +87,10 @@ const OrganizerEditor = ({item, kind, current}: {
                                                onKeyDown={event => {
                                                    if (event.key === "Enter" && newName.trim()) submitNew();
                                                }}/>
-                                        <Button size="xs" variant="outline" disabled={!newName.trim()}
+                                        <Button size="xs" variant="subtle" disabled={!newName.trim()}
                                                 loading={create.isPending} onClick={submitNew}>Add</Button>
                                     </HStack>
-                                    <HStack justify="flex-end" pt="1" borderTopWidth="1px">
+                                    <HStack justify="flex-end" pt="1">
                                         <Button size="xs" variant="ghost" onClick={() => changeOpen(false)}>
                                             Cancel
                                         </Button>
@@ -141,7 +141,7 @@ export const OrganizePanel = ({item}: { item: ItemDetail }) => {
                 <Box>
                     <Text textStyle="sectionTitle" mb="1">Steam tags</Text>
                     <Wrap gap="1">
-                        {item.source_details.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}
+                        {item.source_details.tags.map(tag => <Badge key={tag}>{tag}</Badge>)}
                     </Wrap>
                 </Box>
             )}

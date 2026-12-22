@@ -50,7 +50,7 @@ const RunButton = <T, >({label, icon, mutation, report, confirm}: {
     });
     return (
         <>
-            <Button size="sm" variant="outline" loading={mutation.isPending}
+            <Button size="sm" variant="subtle" loading={mutation.isPending}
                     onClick={confirm ? () => setAsking(true) : run}>
                 {icon} {label}
             </Button>
@@ -124,7 +124,7 @@ export const AdminMaintenancePage = () => {
                 <Heading size="sm">Failed cleanups (dead letters)</Heading>
                 {failedCleanups.data?.length === 0 && <Text textStyle="hint">None.</Text>}
                 {(failedCleanups.data?.length ?? 0) > 0 && (
-                    <Table.ScrollArea maxW="full">
+                    <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                         <Table.Root>
                             <Table.Body>
                                 {failedCleanups.data?.map(item => (
@@ -151,7 +151,7 @@ export const AdminMaintenancePage = () => {
                 <Heading size="sm">Modspace media given up</Heading>
                 {mediaSyncs.data?.length === 0 && <Text textStyle="hint">None.</Text>}
                 {(mediaSyncs.data?.length ?? 0) > 0 && (
-                    <Table.ScrollArea maxW="full">
+                    <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                         <Table.Root>
                             <Table.Body>
                                 {mediaSyncs.data?.map(sync => (
@@ -178,7 +178,7 @@ export const AdminMaintenancePage = () => {
             <Stack gap="2">
                 <Heading size="sm">Recent content jobs</Heading>
                 {!jobs.data ? <SectionSpinner/> : (
-                    <Table.ScrollArea maxW="full">
+                    <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                         <Table.Root>
                             <Table.Header>
                                 <Table.Row>

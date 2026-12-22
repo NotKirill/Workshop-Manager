@@ -52,7 +52,7 @@ const IdentityRow = ({profile, provider, label, removeOnly = false}: {
             <HStack w="full">
                 <Input value={value} readOnly={removeOnly} onChange={event => setValue(event.target.value)}/>
                 {!removeOnly && (
-                    <Button variant="outline" disabled={!value.trim() || value === current?.key} loading={save.isPending}
+                    <Button variant="subtle" disabled={!value.trim() || value === current?.key} loading={save.isPending}
                             onClick={() => save.mutate({provider, key: value},
                                 {onSuccess: () => notifySuccess(`${label} saved`)})}>Save</Button>
                 )}
@@ -115,7 +115,7 @@ export const ProfilePage = () => {
                         <Field label="Display name">
                             <HStack w="full">
                                 <Input value={name ?? profile.name} onChange={event => setName(event.target.value)}/>
-                                <Button variant="outline" disabled={!name || name === profile.name}
+                                <Button variant="subtle" disabled={!name || name === profile.name}
                                         loading={rename.isPending} onClick={() => rename.mutate(name ?? "", {
                                             onSuccess: () => {
                                                 setName(null);
@@ -134,7 +134,7 @@ export const ProfilePage = () => {
                         {storedKey("LOCAL_EMAIL") !== "none" && (
                             <IdentityRow key={storedKey("LOCAL_EMAIL")} profile={profile} provider="LOCAL_EMAIL" label="Email" removeOnly/>
                         )}
-                        <HStack justify="space-between" borderWidth="1px" borderRadius="md" p="3">
+                        <HStack justify="space-between">
                             <HStack>
                                 <Image src={SteamIcon} alt="" boxSize="24px"/>
                                 {steam ? (
@@ -146,7 +146,7 @@ export const ProfilePage = () => {
                                 <Button size="sm" variant="ghost" colorPalette="red"
                                         onClick={() => setConfirmUnlink(true)}>Unlink</Button>
                             ) : (
-                                <Button size="sm" variant="outline" loading={linkSteam.isPending}
+                                <Button size="sm" variant="subtle" loading={linkSteam.isPending}
                                         onClick={() => linkSteam.mutate()}>Link Steam account</Button>
                             )}
                         </HStack>

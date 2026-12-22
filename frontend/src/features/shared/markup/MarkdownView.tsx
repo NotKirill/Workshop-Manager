@@ -45,7 +45,7 @@ const components = (imageHosts: string[]): Components => ({
     hr: () => <Separator my="3"/>,
     table: ({children}) => (
         <Table.ScrollArea maxW="full" my="2">
-            <Table.Root size="sm">{children}</Table.Root>
+            <Table.Root size="sm" variant="outline">{children}</Table.Root>
         </Table.ScrollArea>
     ),
     thead: ({children}) => <Table.Header>{children}</Table.Header>,

@@ -16,7 +16,7 @@ const AuthProviderButton = ({provider}: { provider: AuthProvider }) => {
     const {mutate, isPending} = provider.redirectHook();
 
     return (
-        <Button variant="surface" colorPalette="gray" aria-label={`Continue with ${provider.name}`}
+        <Button variant="subtle" colorPalette="gray" aria-label={`Continue with ${provider.name}`}
                 onClick={() => mutate()}
                 loading={isPending} disabled={isPending}
         >

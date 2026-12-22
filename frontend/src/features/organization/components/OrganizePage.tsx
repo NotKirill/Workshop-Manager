@@ -48,7 +48,7 @@ const TagColorPicker = ({tag}: { tag: Organizer }) => {
                             <SimpleGrid columns={5} gap="1">
                                 {TAG_COLORS.map(color => (
                                     <IconButton key={color} aria-label={color.toLowerCase()} size="xs"
-                                                variant={tag.color === color ? "outline" : "ghost"}
+                                                variant={tag.color === color ? "subtle" : "ghost"}
                                                 disabled={setColor.isPending}
                                                 onClick={() => setColor.mutate(color)}>
                                         <Box w="4" h="4" borderRadius="full" colorPalette={tagPalette(color)}
@@ -189,7 +189,7 @@ export const OrganizePage = () => {
                                         <Heading size="md">{game.name}</Heading>
                                         {game.name_pending && <Badge variant="subtle">fetching name…</Badge>}
                                     </HStack>
-                                    <Button asChild size="xs" variant="outline">
+                                    <Button asChild size="xs" variant="subtle">
                                         <RouterLink to={`/library?game=${game.id}`}>{game.item_count} item(s)</RouterLink>
                                     </Button>
                                 </HStack>

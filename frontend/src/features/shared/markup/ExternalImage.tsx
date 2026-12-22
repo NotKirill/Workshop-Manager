@@ -16,7 +16,7 @@ export const ExternalImage = ({src, alt, trustedHosts}: ExternalImageProps) => {
     }
     return (
         // ([url][img]…[/img][/url]): the click only reveals
-        <Button size="xs" variant="outline" my="1" title={src} onClick={event => {
+        <Button size="xs" variant="subtle" my="1" title={src} onClick={event => {
             event.preventDefault();
             event.stopPropagation();
             setShown(true);

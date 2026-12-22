@@ -9,7 +9,7 @@ export const BiggestItemsTable = () => {
     if (!items) return <SectionSpinner/>;
     if (items.length === 0) return <Text textStyle="hint">No backups yet.</Text>;
     return (
-        <Table.ScrollArea maxW="full">
+        <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
             <Table.Root size="sm">
                 <Table.Header>
                     <Table.Row>

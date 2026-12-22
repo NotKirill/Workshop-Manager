@@ -104,8 +104,8 @@ export const LibraryPage = () => {
                 <Flex gap="6" align="start">
                     <Box w="240px" flexShrink={0} hideBelow="md" position="sticky"
                          top="calc({sizes.header} + {spacing.6})" maxH="calc(100vh - {sizes.header} - {spacing.12})"
-                         overflowY="auto" overscrollBehavior="contain" bg="bg.panel" borderWidth="1px"
-                         borderRadius="lg" p="2" css={PANEL_SCROLL}>
+                         overflowY="auto" overscrollBehavior="contain"
+                         p="0.5" pe="2" css={PANEL_SCROLL}>
                         {panel}
                     </Box>
 
@@ -156,7 +156,7 @@ export const LibraryPage = () => {
 
                             {items.hasNextPage && (
                                 <Center>
-                                    <Button variant="outline" loading={items.isFetchingNextPage}
+                                    <Button variant="subtle" loading={items.isFetchingNextPage}
                                             onClick={() => void items.fetchNextPage()}>
                                         Load more
                                     </Button>

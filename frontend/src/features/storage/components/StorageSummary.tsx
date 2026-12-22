@@ -3,7 +3,7 @@ import type {StorageOverview} from "@/features/storage/types.ts";
 import {formatBytes} from "@/lib/format.ts";
 
 const StatBox = ({label, bytes, hint}: { label: string; bytes: number; hint: string }) => (
-    <Box borderWidth="1px" borderRadius="md" p="3">
+    <Box bg="bg.panel" borderRadius="l3" p="3">
         <Text textStyle="hint">{label}</Text>
         <Text fontSize="xl" fontWeight="semibold">{formatBytes(bytes)}</Text>
         <Text textStyle="hint" fontSize="xs">{hint}</Text>

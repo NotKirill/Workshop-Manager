@@ -50,7 +50,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
 
     return (
         <Box position="sticky" bottom="4" zIndex="sticky" px="4">
-            <Flex bg="bg.panel" borderWidth="1px" shadow="lg" borderRadius="xl" p="3" align="center" gap="3" wrap="wrap"
+            <Flex bg="bg.panel" shadow="xl" borderRadius="xl" p="3" align="center" gap="3" wrap="wrap"
                   maxW="5xl" mx="auto">
                 <Text fontWeight="semibold">
                     {capped ? `First ${formatNumber(ids.length)} of ${formatNumber(selection.matchingTotal)} selected`
@@ -69,7 +69,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
                 <HStack gap="2" wrap="wrap">
                     {canWrite && <Menu.Root>
                         <Menu.Trigger asChild>
-                            <Button size="sm" variant="outline" loading={groupItems.isPending} aria-label="Organize"
+                            <Button size="sm" variant="subtle" loading={groupItems.isPending} aria-label="Organize"
                                     title="Organize">
                                 <FiTag/> <Label>Organize</Label> <FiChevronDown/>
                             </Button>
@@ -112,7 +112,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
                     </Menu.Root>}
                     {(canImport || (canWrite && autoBackupEnabled)) && <Menu.Root>
                         <Menu.Trigger asChild>
-                            <Button size="sm" variant="outline" loading={autoBackup.isPending || backup.isPending}
+                            <Button size="sm" variant="subtle" loading={autoBackup.isPending || backup.isPending}
                                     aria-label="Backups" title="Backups">
                                 <FiHardDrive/> <Label>Backups</Label> <FiChevronDown/>
                             </Button>
@@ -145,7 +145,7 @@ export const BulkActionsBar = ({selection, loadedCount, total, gameId, group}: B
                         </Portal>
                     </Menu.Root>}
                     {can("ITEMS_REGISTER") && (
-                        <Button size="sm" variant="outline" loading={refresh.isPending} aria-label="Refresh"
+                        <Button size="sm" variant="subtle" loading={refresh.isPending} aria-label="Refresh"
                                 title="Refresh from the source"
                                 onClick={() => refresh.mutate(ids, {
                                     onSuccess: result => notifySuccess(result.affected > 0

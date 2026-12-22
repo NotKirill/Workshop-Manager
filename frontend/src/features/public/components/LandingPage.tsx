@@ -20,7 +20,7 @@ const Actions = ({info, size}: { info: PublicInfo; size: "sm" | "lg" }) => {
             {info.registration !== "CLOSED" && (
                 <Button asChild colorPalette="brand" size={size}><RouterLink to="/register">Create account</RouterLink></Button>
             )}
-            <Button asChild variant="outline" size={size}><RouterLink to="/login">Sign in</RouterLink></Button>
+            <Button asChild variant="subtle" size={size}><RouterLink to="/login">Sign in</RouterLink></Button>
         </HStack>
     );
     if (size === "sm" || info.registration !== "APPROVAL") {
@@ -38,7 +38,7 @@ export const LandingPage = ({info}: { info: PublicInfo }) => {
     const {data: stats} = usePublicStats(info.stats);
     return (
         <Flex direction="column" minH="100vh" bg="bg.subtle">
-            <Box as="header" borderBottomWidth="1px" bg="bg.panel">
+            <Box as="header">
                 <Container maxW="6xl" py="2">
                     <Flex align="center" justify="space-between" gap="2">
                         <HStack gap="2" color="brand.fg">
@@ -68,7 +68,7 @@ export const LandingPage = ({info}: { info: PublicInfo }) => {
                             </Stack>
                             <Stack as="figure" gap="2">
                                 <Image src="/images/library.webp" htmlWidth="1440" htmlHeight="900" w="full" h="auto"
-                                       fetchPriority="high" rounded="lg" borderWidth="1px" boxShadow="md"
+                                       fetchPriority="high" rounded="lg" boxShadow="md"
                                        alt="The library with one game picked: its groups and tags next to the items"/>
                                 <Text as="figcaption" textStyle="hint">
                                     One game picked: its groups and tags on the left, the items with their ratings and
@@ -87,7 +87,7 @@ export const LandingPage = ({info}: { info: PublicInfo }) => {
                 </Container>
             </Box>
 
-            <Box as="footer" borderTopWidth="1px" bg="bg.panel">
+            <Box as="footer">
                 <Container maxW="6xl" py="4">
                     <Flex gap="4" wrap="wrap" fontSize="sm" color="fg.muted" justify="space-between">
                         <HStack gap="4" wrap="wrap">

@@ -42,7 +42,7 @@ export const SearchHelpPopover = ({onExample}: { onExample: (query: string) => v
                                         <Text fontWeight="semibold" mb="1">{group}</Text>
                                         <Wrap gap="1">
                                             {fields.map(field => (
-                                                <Badge key={field.tag} variant="surface"
+                                                <Badge key={field.tag}
                                                        title={field.values.length > 0 ? field.values.join(", ") : field.type}>
                                                     {field.tag}
                                                 </Badge>
@@ -55,7 +55,7 @@ export const SearchHelpPopover = ({onExample}: { onExample: (query: string) => v
                                         <Text fontWeight="semibold" mb="1">Sort with order:</Text>
                                         <Wrap gap="1">
                                             {sortable.map(field => (
-                                                <Badge key={field.tag} variant="surface">{field.tag}</Badge>
+                                                <Badge key={field.tag}>{field.tag}</Badge>
                                             ))}
                                         </Wrap>
                                     </Box>

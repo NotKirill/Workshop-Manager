@@ -80,14 +80,14 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, selection
                 <Box data-no-select position="relative" zIndex="1" mt="-1" me="-1"><ItemMenu item={item}/></Box>
             </HStack>
             <HStack gap="1" wrap="wrap">
-                <Badge variant="subtle">{item.game.name}</Badge>
-                {item.modspace === "LOCAL" && <Badge variant="outline">Local</Badge>}
-                {item.kind === "COLLECTION" && <Badge variant="outline">Collection</Badge>}
+                <Text fontSize="xs" color="fg.muted">{item.game.name}</Text>
+                {item.modspace === "LOCAL" && <Badge>Local</Badge>}
+                {item.kind === "COLLECTION" && <Badge>Collection</Badge>}
             </HStack>
             {snippet && <Text textStyle="hint" lineClamp={2}>{snippet}</Text>}
             <Flex justify="space-between" align="center" mt="auto" pt="1">
                 <RatingStars value={item.rating} size={12}/>
-                <Text fontSize="xs" color="fg.subtle" title={item.source_time_updated
+                <Text fontSize="xs" color="fg.muted" title={item.source_time_updated
                     ? `Original updated ${formatDate(item.source_time_updated)}` : undefined}>
                     {item.source_time_updated ? formatShortDate(item.source_time_updated) : ""}
                 </Text>
@@ -113,8 +113,7 @@ export const ItemCard = memo(function ItemCard({item, selected, selectionActive,
                 overflow="hidden"
                 cursor="pointer"
                 opacity={isDragging ? 0.5 : undefined}
-                borderColor={selected ? "brand.solid" : undefined}
-                outline={selected ? "1px solid" : undefined}
+                outline={selected ? "2px solid" : undefined}
                 outlineColor="brand.solid"
                 transition="box-shadow 0.15s"
                 _hover={{shadow: "md"}}

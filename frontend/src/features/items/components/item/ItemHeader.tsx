@@ -54,8 +54,8 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
                 <Card.Body gap="3">
                     <HStack gap="2" wrap="wrap">
                         <Badge variant="subtle">{item.game.name}</Badge>
-                        <Badge variant="outline">{modspaceLabels[item.modspace]}</Badge>
-                        {item.kind === "COLLECTION" && <Badge variant="outline">Collection</Badge>}
+                        <Badge>{modspaceLabels[item.modspace]}</Badge>
+                        {item.kind === "COLLECTION" && <Badge>Collection</Badge>}
                         {item.source_status === "UNAVAILABLE" && (
                             <Badge colorPalette="red">Removed from {modspaceLabels[item.modspace]}</Badge>
                         )}
@@ -93,7 +93,7 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
                             </Button>
                         )}
                         {sourceUrl && (
-                            <Button size="sm" variant="outline" asChild>
+                            <Button size="sm" variant="subtle" asChild>
                                 <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
                                     <FiExternalLink/> Open in {modspaceLabels[item.modspace]}
                                 </a>

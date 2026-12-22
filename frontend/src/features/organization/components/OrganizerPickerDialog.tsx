@@ -48,7 +48,7 @@ export const OrganizerPickerDialog = ({open, onOpenChange, kind, gameId, itemIds
     return (
         <AppDialog open={open} onOpenChange={onOpenChange} title={mode === "add" ? `Add to ${label}` : `Remove from ${label}`} lazy footer={<>
             <HStack>
-                <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button variant="subtle" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button colorPalette="brand" disabled={!valid} loading={mutation.isPending} onClick={submit}>
                     {mode === "add" ? "Add" : "Remove"}
                 </Button>

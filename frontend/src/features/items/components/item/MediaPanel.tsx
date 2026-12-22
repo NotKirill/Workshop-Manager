@@ -144,7 +144,7 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                 )}
                 {canWrite && (
                     <HStack mt="2" gap="2" wrap="wrap">
-                        <Button size="xs" variant="outline" onClick={() => setPicking(true)}>
+                        <Button size="xs" variant="subtle" onClick={() => setPicking(true)}>
                             <FiImage/> {preview ? "Change…" : "Choose…"}
                         </Button>
                         {sourcePreview && (ownPreview !== undefined || sourcePreview.hidden) && (
@@ -175,7 +175,7 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                                     {onSuccess: () => notifySuccess("Image added")});
                                 event.target.value = "";
                             }}/>
-                            <Button size="xs" variant="outline" loading={upload.isPending}
+                            <Button size="xs" variant="subtle" loading={upload.isPending}
                                     onClick={() => fileInput.current?.click()}>
                                 <FiImage/> Upload image
                             </Button>
@@ -185,7 +185,7 @@ export const MediaPanel = ({item}: { item: ItemDetail }) => {
                 {canWrite && <HStack mb="3">
                     <Input size="sm" placeholder="YouTube or Sketchfab link" value={embedUrl}
                            onChange={event => setEmbedUrl(event.target.value)}/>
-                    <Button size="sm" variant="outline" disabled={!embedUrl.trim()} loading={embed.isPending}
+                    <Button size="sm" variant="subtle" disabled={!embedUrl.trim()} loading={embed.isPending}
                             onClick={() => embed.mutate({url: embedUrl.trim(), purpose: MEDIA_PURPOSES.SHOWCASE},
                                 {onSuccess: () => setEmbedUrl("")})}>
                         <FiLink/> Embed

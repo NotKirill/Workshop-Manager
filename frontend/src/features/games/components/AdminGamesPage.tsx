@@ -43,7 +43,7 @@ const GameRow = ({game, games}: { game: Game; games: Game[] }) => {
             </Table.Cell>
             <Table.Cell>
                 <HStack gap="1" wrap="wrap">
-                    {game.modspace_ids.map(m => <Badge key={`${m.modspace}-${m.external_id}`} variant="surface">{m.modspace}: {m.external_id}</Badge>)}
+                    {game.modspace_ids.map(m => <Badge key={`${m.modspace}-${m.external_id}`}>{m.modspace}: {m.external_id}</Badge>)}
                 </HStack>
             </Table.Cell>
             <Table.Cell>
@@ -67,7 +67,7 @@ const GameRow = ({game, games}: { game: Game; games: Game[] }) => {
                             </NativeSelect.Field>
                             <NativeSelect.Indicator/>
                         </NativeSelect.Root>
-                        <Button size="xs" variant="outline" disabled={!compatTarget} loading={addCompat.isPending}
+                        <Button size="xs" variant="subtle" disabled={!compatTarget} loading={addCompat.isPending}
                                 onClick={() => addCompat.mutate(Number(compatTarget), {onSuccess: () => setCompatTarget("")})}>Add</Button>
                     </HStack>
                 </Stack>
@@ -87,7 +87,7 @@ export const AdminGamesPage = () => {
                 for a two-way link.
             </Text>
             {!games ? <SectionSpinner/> : (
-                <Table.ScrollArea maxW="full">
+                <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                     <Table.Root>
                         <Table.Header>
                             <Table.Row>

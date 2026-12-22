@@ -10,7 +10,7 @@ export const EmbedFrame = ({url, title}: { url: string; title: string }) => {
             {loaded ? (
                 <chakra.iframe src={url} title={title} allowFullScreen border="0" borderRadius="lg"/>
             ) : (
-                <Center bg="bg.muted" borderRadius="lg" borderWidth="1px">
+                <Center bg="bg.muted" borderRadius="lg">
                     <VStack gap="2">
                         <Button size="sm" variant="solid" colorPalette="brand" onClick={() => setLoaded(true)}>
                             <FiPlay/> Play {title}

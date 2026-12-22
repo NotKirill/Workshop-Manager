@@ -109,7 +109,7 @@ export const ItemPage = () => {
         return (
             <Container maxW="3xl" py="10">
                 <ErrorAlert title={getErrorMessage(error, "Item not found")}/>
-                <Button mt="4" variant="outline" asChild><RouterLink to="/library"><FiArrowLeft/> Back</RouterLink></Button>
+                <Button mt="4" variant="subtle" asChild><RouterLink to="/library"><FiArrowLeft/> Back</RouterLink></Button>
             </Container>
         );
     }

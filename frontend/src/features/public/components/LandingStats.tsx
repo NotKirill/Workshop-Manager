@@ -8,7 +8,7 @@ const MIN_TILES = 3;
 const countText = (value: number) => value < 100 ? formatNumber(value) : `${formatNumber(value)}+`;
 
 const Tile = ({label, value}: { label: string; value: string }) => (
-    <Stack gap="0" p="4" rounded="lg" bg="bg.panel" borderWidth="1px">
+    <Stack gap="0" p="4" rounded="l3" bg="bg.panel">
         <Text fontSize="2xl" fontWeight="bold">{value}</Text>
         <Text color="fg.muted" fontSize="sm">{label}</Text>
     </Stack>

@@ -29,7 +29,7 @@ export const UserStorageTable = ({defaultQuota}: { defaultQuota: number }) => {
                 until it is deleted. Uploaded images count too.
             </Text>
             {!users ? <SectionSpinner/> : (
-                <Table.ScrollArea maxW="full">
+                <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                     <Table.Root size="sm">
                         <Table.Header>
                             <Table.Row>

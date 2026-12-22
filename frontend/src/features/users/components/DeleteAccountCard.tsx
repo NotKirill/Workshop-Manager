@@ -25,7 +25,7 @@ export const DeleteAccountCard = ({hasPassword}: { hasPassword: boolean }) => {
     const ready = hasPassword ? value !== "" : value.trim().toLowerCase() === CONFIRM_WORD;
 
     return (
-        <Card.Root borderColor="border.error">
+        <Card.Root>
             <Card.Body gap="3">
                 <Heading size="md">Delete account</Heading>
                 <Text textStyle="hint">
@@ -33,7 +33,7 @@ export const DeleteAccountCard = ({hasPassword}: { hasPassword: boolean }) => {
                     and images, and your sessions. Shared backups of Steam items stay while other users keep them. This
                     can't be undone.
                 </Text>
-                <Button alignSelf="start" variant="outline" colorPalette="red" onClick={() => openDialog(true)}>
+                <Button alignSelf="start" variant="subtle" colorPalette="red" onClick={() => openDialog(true)}>
                     Delete account
                 </Button>
             </Card.Body>

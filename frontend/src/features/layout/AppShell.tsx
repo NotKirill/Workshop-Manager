@@ -38,7 +38,7 @@ export const AppShell = () => {
 
     return (
         <Flex direction="column" minH="100vh" bg="bg.subtle">
-            <Box as="header" h="header" borderBottomWidth="1px" bg="bg.panel" position="sticky" top="0" zIndex="docked">
+            <Box as="header" h="header" bg="bg.subtle" position="sticky" top="0" zIndex="docked">
                 <Container maxW="8xl" py="2">
                     <Flex align="center" justify="space-between" gap={{base: "2", sm: "4"}}>
                         <HStack gap={{base: "2", sm: "6"}}>

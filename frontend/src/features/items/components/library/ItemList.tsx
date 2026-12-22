@@ -56,8 +56,8 @@ const ItemRowCells = memo(function ItemRowCells({item, selected, onToggle}: {
                 {item.title_overridden && item.modspace !== "LOCAL" && (
                     <Box color="fg.muted" title="Title edited by you"><FiEdit2 size={12}/></Box>
                 )}
-                {item.modspace === "LOCAL" && <Badge size="sm" variant="outline">Local</Badge>}
-                {item.kind === "COLLECTION" && <Badge size="sm" variant="outline">Collection</Badge>}
+                {item.modspace === "LOCAL" && <Badge size="sm">Local</Badge>}
+                {item.kind === "COLLECTION" && <Badge size="sm">Collection</Badge>}
                 {item.source_status === "UNAVAILABLE" && <Badge size="sm" colorPalette="red">Removed</Badge>}
                 {item.source_status === "HIDDEN" && <Badge size="sm" colorPalette="orange">Hidden</Badge>}
             </HStack>
@@ -107,7 +107,7 @@ const ItemRow = memo(function ItemRow({item, selected, selectionActive, onToggle
     return (
         <Table.Row ref={setNodeRef} {...itemDragListeners(listeners)} data-selected={selected ? "" : undefined}
                    opacity={isDragging ? 0.5 : undefined} bg={selected ? "brand.subtle" : undefined}
-                   _hover={{bg: selected ? "brand.subtle" : "bg.muted"}}
+                   _hover={{bg: selected ? "brand.subtle" : "bg.muted/50"}}
                    onClickCapture={event => handleSelectionClick(event, item.id, selectionActive, onToggle)}
                    onMouseDownCapture={preventShiftTextSelection}>
             <ItemRowCells item={item} selected={selected} onToggle={onToggle}/>
@@ -147,10 +147,10 @@ interface ItemListProps {
 }
 
 export const ItemList = ({items, isSelected, selectionActive, allLoadedSelected, onToggle, onToggleAllLoaded, sort, onSort}: ItemListProps) => (
-    <Table.ScrollArea borderWidth="1px" borderRadius="lg">
+    <Table.ScrollArea bg="bg.panel" borderRadius="l3">
         <Table.Root size="sm" interactive={false}>
             <Table.Header>
-                <Table.Row bg="bg.subtle">
+                <Table.Row>
                     <Table.ColumnHeader w="1">
                         <Checkbox.Root checked={allLoadedSelected ? true : selectionActive ? "indeterminate" : false}
                                        colorPalette="brand" aria-label="Select loaded items"

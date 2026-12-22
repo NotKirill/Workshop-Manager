@@ -50,7 +50,7 @@ export const PreviewPicker = ({item, open, onOpenChange, candidates, currentId, 
                                       });
                                       event.target.value = "";
                                   }}/>
-                           <Button variant="outline" me="auto" loading={upload.isPending}
+                           <Button variant="subtle" me="auto" loading={upload.isPending}
                                    onClick={() => fileInput.current?.click()}>
                                <FiImage/> Upload image
                            </Button>
@@ -71,8 +71,8 @@ export const PreviewPicker = ({item, open, onOpenChange, candidates, currentId, 
                             <chakra.button key={media.media_item_id} type="button" position="relative"
                                            display="flex" flexDirection="column" textAlign="start"
                                            borderRadius="md" overflow="hidden" outlineOffset="2px"
-                                           outline={isSelected ? "3px solid" : "1px solid"}
-                                           outlineColor={isSelected ? "colorPalette.solid" : "border"}
+                                           outline={isSelected ? "3px solid" : undefined}
+                                           outlineColor="colorPalette.solid"
                                            colorPalette="brand" onClick={() => setSelected(media.media_item_id)}>
                                 <Image src={media.thumbnail_url ?? media.url ?? ""} alt={media.file_name ?? ""} w="full" h="120px"
                                        objectFit="cover"/>

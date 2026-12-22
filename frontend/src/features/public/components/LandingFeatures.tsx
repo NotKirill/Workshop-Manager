@@ -39,7 +39,7 @@ const FEATURES: { icon: ReactNode; title: string; text: ReactNode }[] = [
 export const LandingFeatures = () => (
     <SimpleGrid columns={{base: 1, sm: 2, lg: 3}} gap="4">
         {FEATURES.map(feature => (
-            <Stack key={feature.title} gap="2" p="5" rounded="lg" bg="bg.panel" borderWidth="1px">
+            <Stack key={feature.title} gap="2" p="5" rounded="l3" bg="bg.panel">
                 <HStack gap="3">
                     <Box color="brand.fg" fontSize="xl">{feature.icon}</Box>
                     <Heading as="h3" size="sm">{feature.title}</Heading>

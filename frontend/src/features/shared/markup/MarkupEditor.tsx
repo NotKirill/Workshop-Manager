@@ -150,7 +150,7 @@ export const MarkupEditor = ({value, onChange, format, rows = 6, placeholder, im
                 </Stack>
             </Tabs.Content>
             <Tabs.Content value="preview" pt="2">
-                <Stack minH="24" borderWidth="1px" borderRadius="md" p="3">
+                <Stack minH="24" bg="bg.subtle" borderRadius="l2" p="3">
                     <MarkupView text={value} format={format} imageHosts={imageHosts} emptyText="Nothing to preview"/>
                 </Stack>
             </Tabs.Content>

@@ -19,7 +19,7 @@ export const AddRelationDialog = ({item, open, onOpenChange}: { item: ItemDetail
     const add = useAddRelation(item.id);
     return (
         <AppDialog open={open} onOpenChange={onOpenChange} title="Add relation" lazy footer={<>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="subtle" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button colorPalette="brand" disabled={!targetId} loading={add.isPending}
                     onClick={() => add.mutate({targetId: Number(targetId), relation}, {
                         onSuccess: () => {

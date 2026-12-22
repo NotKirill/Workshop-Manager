@@ -31,7 +31,7 @@ export const QuotaDialog = ({user, defaultQuota, onClose}: {
     };
     return (
         <AppDialog open onOpenChange={open => !open && onClose()} title={`Storage of ${user.name}`} footer={<>
-            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <Button variant="subtle" onClick={onClose}>Cancel</Button>
             <Button colorPalette="brand" disabled={!valid} loading={setQuota.isPending} onClick={save}>Save</Button>
         </>}>
             <Field label="Storage (GB)"

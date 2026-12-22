@@ -7,7 +7,7 @@ interface TagBadgeProps extends Omit<BadgeProps, "colorPalette" | "color"> {
 }
 
 export const TagBadge = ({name, tagColor, ...rest}: TagBadgeProps) => (
-    <Badge colorPalette={tagPalette(tagColor)} variant="surface" {...rest}>{name}</Badge>
+    <Badge colorPalette={tagPalette(tagColor)} {...rest}>{name}</Badge>
 );
 
 export default TagBadge;

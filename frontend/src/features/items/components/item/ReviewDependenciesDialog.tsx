@@ -33,7 +33,7 @@ export const ReviewDependenciesDialog = ({item, open, onOpenChange}: { item: Ite
 
     return (
         <AppDialog open={open} onOpenChange={onOpenChange} title={collection ? "Review collection" : "Review dependencies"} lazy footer={<>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Later</Button>
+            <Button variant="subtle" onClick={() => onOpenChange(false)}>Later</Button>
             <Button colorPalette="brand" loading={review.isPending} onClick={() => review.mutate({add: [...add], remove: [...remove]}, {
                 onSuccess: () => {
                     notifySuccess(collection ? "Collection reviewed" : "Dependencies reviewed");

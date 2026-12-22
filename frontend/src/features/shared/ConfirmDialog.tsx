@@ -19,7 +19,7 @@ export const ConfirmDialog = ({
                                   loading = false, confirmDisabled = false, onConfirm,
                               }: ConfirmDialogProps) => (
     <AppDialog open={open} onOpenChange={onOpenChange} title={title} role="alertdialog" lazy footer={<>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+        <Button variant="subtle" onClick={() => onOpenChange(false)}>Cancel</Button>
         <Button colorPalette={destructive ? "red" : "brand"} loading={loading} disabled={confirmDisabled}
                 onClick={onConfirm}>
             {confirmLabel}

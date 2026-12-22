@@ -57,8 +57,7 @@ const PermissionSummary = ({permissions, nameOf, adminCount}: {
             : `${DEFAULT_PERMISSIONS.length - missing.length} of ${DEFAULT_PERMISSIONS.length} basic`;
     return (
         <HStack gap="1" wrap="wrap" title={permissions.map(nameOf).join(", ") || "No permissions"}>
-            <Badge size="sm" variant={missing.length === 0 ? "subtle" : "outline"}
-                   colorPalette={missing.length === 0 ? "gray" : "orange"}>{base}</Badge>
+            <Badge size="sm" colorPalette={missing.length === 0 ? "gray" : "orange"}>{base}</Badge>
             {extra.length > 0 && extra.length === adminCount
                 ? <Badge size="sm" colorPalette="purple">Full admin</Badge>
                 : extra.map(permission => <Badge key={permission} size="sm" colorPalette="purple">{nameOf(permission)}</Badge>)}
@@ -115,7 +114,7 @@ const CreateUserDialog = ({open, onOpenChange}: { open: boolean; onOpenChange: (
     );
     return (
         <AppDialog open={open} onOpenChange={onOpenChange} title="New user" lazy closeButton footer={<>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="subtle" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button colorPalette="brand" loading={create.isPending} disabled={weakPassword} onClick={submit}>Create</Button>
         </>}>
             <Stack gap="3">
@@ -144,7 +143,7 @@ const AdminIdentityRow = ({user, provider}: { user: AdminUser; provider: AuthSou
             <Input size="sm" value={value} placeholder={provider === "STEAM" ? "SteamID64" : ""} readOnly={removeOnly}
                    onChange={event => setValue(event.target.value)}/>
             {!removeOnly && (
-                <Button size="sm" variant="outline" disabled={!value.trim() || value === stored}
+                <Button size="sm" variant="subtle" disabled={!value.trim() || value === stored}
                         loading={save.isPending && save.variables.key !== ""}
                         onClick={() => save.mutate({provider, key: value}, {onSuccess: () => notifySuccess("Sign-in method saved")})}>
                     Save
@@ -171,7 +170,7 @@ const EditUserDialog = ({user, onClose}: { user: AdminUser; onClose: () => void 
 
     return (
         <AppDialog open onOpenChange={open => !open && onClose()} title={`Edit ${user.name}`} size="lg" footer={<>
-            <Button variant="outline" onClick={onClose}>Close</Button>
+            <Button variant="subtle" onClick={onClose}>Close</Button>
             <Button colorPalette="brand" loading={save.isPending} onClick={() => save.mutate({name, enabled, account_non_locked: unlocked, permissions}, {
                 onSuccess: () => {
                     notifySuccess("User updated");
@@ -210,7 +209,7 @@ const EditUserDialog = ({user, onClose}: { user: AdminUser; onClose: () => void 
                 <HStack>
                     <Input size="sm" type="password" autoComplete="new-password" value={password}
                            onChange={event => setPassword(event.target.value)}/>
-                    <Button size="sm" variant="outline" disabled={!passwordSignUpSchema.shape.password.safeParse(password).success}
+                    <Button size="sm" variant="subtle" disabled={!passwordSignUpSchema.shape.password.safeParse(password).success}
                             loading={resetPassword.isPending}
                             onClick={() => resetPassword.mutate(password, {
                                 onSuccess: () => {
@@ -249,7 +248,7 @@ export const AdminUsersPage = () => {
             </HStack>
             {info && <Text textStyle="hint">{SIGN_UP_HINTS[info.registration]}</Text>}
             {!users ? <SectionSpinner/> : (
-                <Table.ScrollArea maxW="full">
+                <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                     <Table.Root>
                         <Table.Header>
                             <Table.Row>
@@ -275,7 +274,7 @@ export const AdminUsersPage = () => {
                                     <Table.Cell>
                                         <HStack gap="1" wrap="wrap">
                                             {user.identities.map(i => (
-                                                <Badge key={i.provider} variant="surface">{providerLabels[i.provider]}: {i.key}</Badge>
+                                                <Badge key={i.provider}>{providerLabels[i.provider]}: {i.key}</Badge>
                                             ))}
                                         </HStack>
                                     </Table.Cell>

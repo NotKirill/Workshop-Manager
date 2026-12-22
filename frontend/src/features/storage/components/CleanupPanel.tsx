@@ -42,7 +42,7 @@ export const CleanupPanel = () => {
     const reset = () => preview.reset();
 
     return (
-        <Stack gap="3" borderWidth="1px" borderRadius="md" p="4">
+        <Stack gap="3" bg="bg.panel" borderRadius="l3" p="4">
             <Text textStyle="hint">
                 Every filter you set must match. Check the result first, then delete: deletions run as content jobs.
             </Text>
@@ -116,7 +116,7 @@ export const CleanupPanel = () => {
                 </Field>
             </SimpleGrid>
             <HStack wrap="wrap">
-                <Button size="sm" variant="outline" disabled={!filtered} loading={preview.isPending}
+                <Button size="sm" variant="subtle" disabled={!filtered} loading={preview.isPending}
                         onClick={() => preview.mutate(request)}>Check</Button>
                 {preview.data && <Text fontSize="sm">Matches {describeResult(preview.data)}</Text>}
                 {preview.data && preview.data.revisions > 0 && (

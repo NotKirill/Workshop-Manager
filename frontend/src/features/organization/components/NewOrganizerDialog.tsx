@@ -39,7 +39,7 @@ export const NewOrganizerDialog = ({open, onOpenChange, kind, gameId, gameName, 
     return (
         <AppDialog open={open} onOpenChange={onOpenChange} title={`New ${label}`} lazy footer={
             <HStack>
-                <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button variant="subtle" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button colorPalette="brand" disabled={!name.trim()} loading={pending} onClick={submit}>Create</Button>
             </HStack>
         }>

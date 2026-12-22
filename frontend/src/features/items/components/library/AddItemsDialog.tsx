@@ -51,7 +51,7 @@ const registrationReasonText = (reason: string): string =>
     REASON_TEXTS[reason] ?? getCodeMessage(reason) ?? "Could not be registered";
 
 const ResultsList = ({results}: { results: RegistrationResult[] }) => (
-    <Stack gap="1" maxH="260px" overflowY="auto" borderWidth="1px" borderRadius="md" p="2">
+    <Stack gap="1" maxH="260px" overflowY="auto" bg="bg.subtle" borderRadius="l2" p="2">
         {results.map(result => (
             <HStack key={`${result.modspace}-${result.original_id}-${result.dependency_of ?? ""}`}
                     justify="space-between" gap="2" fontSize="sm">

@@ -12,7 +12,7 @@ export const RegistrationPendingNotice = () => (
                 </Alert.Description>
             </Alert.Content>
         </Alert.Root>
-        <Button asChild variant="outline">
+        <Button asChild variant="subtle">
             <RouterLink to="/login">Back to sign in</RouterLink>
         </Button>
     </>

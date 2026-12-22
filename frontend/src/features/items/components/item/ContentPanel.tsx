@@ -138,7 +138,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                                 if (file) startUpload(item.id, file);
                                 event.target.value = "";
                             }}/>
-                            <Button size="sm" variant="outline" disabled={upload !== null}
+                            <Button size="sm" variant="subtle" disabled={upload !== null}
                                     onClick={() => fileInput.current?.click()}>
                                 <FiUpload/> Upload file
                             </Button>
@@ -205,7 +205,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                     No backups stored yet.
                 </Box>
             ) : (
-                <Table.ScrollArea maxW="full">
+                <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
                     <Table.Root>
                         <Table.Header>
                             <Table.Row>
@@ -265,7 +265,7 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
                         <Text fontSize="sm" title="Shared backups and each user's uploads are counted separately">
                             revisions
                         </Text>
-                        <Button size="xs" variant="outline" loading={saveMax.isPending}
+                        <Button size="xs" variant="subtle" loading={saveMax.isPending}
                                 disabled={Number(maxRevisions) === summary.max_revisions}
                                 onClick={() => surplus > 0 ? setConfirmRetention(true) : saveRetention()}>Save</Button>
                     </HStack>

@@ -23,7 +23,7 @@ export const RelationsPanel = ({item}: { item: ItemDetail }) => {
             <HStack justify="space-between" mb="2">
                 <Text fontWeight="semibold">Relations</Text>
                 {can("ITEMS_WRITE") && (
-                    <Button size="xs" variant="outline" onClick={() => setAdding(true)}><FiPlus/> Add</Button>
+                    <Button size="xs" variant="subtle" onClick={() => setAdding(true)}><FiPlus/> Add</Button>
                 )}
             </HStack>
             {item.relations.length === 0 && <Text textStyle="hint">No relations yet.</Text>}
@@ -32,7 +32,7 @@ export const RelationsPanel = ({item}: { item: ItemDetail }) => {
                     const outgoing = relation.direction === "OUTGOING";
                     return (
                         <HStack key={`${relation.direction}-${relation.item_id}-${relation.relation}`} gap="2">
-                            <Badge variant="surface">{relationLabels[relation.relation][outgoing ? 0 : 1]}</Badge>
+                            <Badge>{relationLabels[relation.relation][outgoing ? 0 : 1]}</Badge>
                             <Link asChild color="brand.fg" fontSize="sm">
                                 <RouterLink to={`/items/${relation.item_id}`}>{relation.title ?? `#${relation.item_id}`}</RouterLink>
                             </Link>

@@ -8,7 +8,7 @@ export const GameStorageTable = () => {
     if (!games) return <SectionSpinner/>;
     if (games.length === 0) return <Text textStyle="hint">No backups yet.</Text>;
     return (
-        <Table.ScrollArea maxW="full">
+        <Table.ScrollArea maxW="full" bg="bg.panel" borderRadius="l3">
             <Table.Root size="sm">
                 <Table.Body>
                     {games.map(game => (

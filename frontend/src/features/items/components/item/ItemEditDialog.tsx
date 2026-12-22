@@ -47,7 +47,7 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
     return (
         <AppDialog open={open} onOpenChange={next => (next ? onOpenChange(true) : requestClose())} title="Edit item" size="xl" closeButton footer={<>
             <HStack>
-                <Button variant="outline" onClick={requestClose}>Cancel</Button>
+                <Button variant="subtle" onClick={requestClose}>Cancel</Button>
                 <Button colorPalette="brand" loading={mutation.isPending}
                         disabled={isLocal && title.trim().length === 0}
                         onClick={save}>
@@ -68,7 +68,7 @@ export const ItemEditDialog = ({item, open, onOpenChange}: ItemEditDialogProps) 
                 </Field>
                 <Field label="Description">
                     {originalDescription && description.trim().length === 0 && (
-                        <Button size="xs" variant="outline" alignSelf="flex-start"
+                        <Button size="xs" variant="subtle" alignSelf="flex-start"
                                 onClick={() => setDescription(originalDescription)}>
                             Start from the original text
                         </Button>

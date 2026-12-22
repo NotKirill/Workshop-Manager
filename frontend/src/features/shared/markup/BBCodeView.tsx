@@ -113,7 +113,7 @@ const renderNode = (node: BBNode, key: string, imageHosts: string[]): ReactNode 
         case "table":
             return (
                 <Table.ScrollArea key={key} maxW="full">
-                    <Table.Root my="2">
+                    <Table.Root variant="outline" my="2">
                         <Table.Body>{children}</Table.Body>
                     </Table.Root>
                 </Table.ScrollArea>
