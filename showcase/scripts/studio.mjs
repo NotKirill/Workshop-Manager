@@ -193,7 +193,7 @@ export async function openStudio(base, output, sceneSettings = {}) {
 
   async function signIn() {
     await page.goto(base + '/login');
-    await page.getByPlaceholder('Username or email').fill('admin');
+    await page.getByPlaceholder('Username').fill('admin');
     await page.getByPlaceholder('Password').fill('Admin123!dev');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL('**/library**');
