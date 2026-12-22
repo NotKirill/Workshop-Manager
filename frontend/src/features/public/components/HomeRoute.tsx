@@ -1,17 +1,10 @@
 import {Navigate} from "react-router";
-import {usePublicInfo} from "@/features/public/queries.ts";
-import {LandingPage} from "@/features/public/components/LandingPage.tsx";
-import {PageSpinner} from "@/features/shared/PageSpinner.tsx";
+import {useAppSelector} from "@/app/hooks.ts";
+import {AboutRoute} from "@/features/public/components/AboutRoute.tsx";
 
 export const HomeRoute = () => {
-    const {data: info, isPending, isError} = usePublicInfo();
-    if (isPending) {
-        return <PageSpinner/>;
-    }
-    if (isError || !info.public_page) {
-        return <Navigate to="/library" replace/>;
-    }
-    return <LandingPage info={info}/>;
+    const signedIn = useAppSelector(state => state.auth.isAuthenticated);
+    return signedIn ? <Navigate to="/library" replace/> : <AboutRoute/>;
 };
 
 export default HomeRoute;

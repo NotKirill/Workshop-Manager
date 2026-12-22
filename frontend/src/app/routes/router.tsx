@@ -4,6 +4,7 @@ import PublicLayout from "@/app/routes/PublicLayout.tsx";
 import ProtectedLayout from "@/app/routes/ProtectedLayout.tsx";
 import LoginPage from "@/features/auth/components/LoginPage.tsx";
 import LoginSuccessCallback from "@/features/auth/components/LoginSuccessCallback.tsx";
+import {AboutRoute} from "@/features/public/components/AboutRoute.tsx";
 import {HomeRoute} from "@/features/public/components/HomeRoute.tsx";
 import {AppShell} from "@/features/layout/AppShell.tsx";
 import {AdminLayout} from "@/features/layout/AdminLayout.tsx";
@@ -17,6 +18,7 @@ export const router = createBrowserRouter([
         hydrateFallbackElement: <PageSpinner/>,
         children: [
             {path: "/", element: <HomeRoute/>},
+            {path: "/about", element: <AboutRoute/>},
             {
                 path: "/privacy",
                 lazy: lazyPage(() => import("@/features/public/components/PrivacyPage.tsx"), m => m.PrivacyPage),
