@@ -7,6 +7,7 @@ import {formatBytes, formatDate, formatShortDate} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
+import {SourceStatusBadge} from "@/features/items/components/SourceStatusBadge.tsx";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
 import {
     handleCheckboxClick,
@@ -58,8 +59,7 @@ const ItemRowCells = memo(function ItemRowCells({item, selected, onToggle}: {
                 )}
                 {item.modspace === "LOCAL" && <Badge size="sm">Local</Badge>}
                 {item.kind === "COLLECTION" && <Badge size="sm">Collection</Badge>}
-                {item.source_status === "UNAVAILABLE" && <Badge size="sm" colorPalette="red">Removed</Badge>}
-                {item.source_status === "HIDDEN" && <Badge size="sm" colorPalette="orange">Hidden</Badge>}
+                <SourceStatusBadge item={item} size="sm"/>
             </HStack>
             <HStack hideFrom="lg" gap="2" mt="1" fontSize="xs" color="fg.muted">
                 <Text>{item.game.name}</Text>

@@ -9,6 +9,7 @@ import {formatDate, formatShortDate} from "@/lib/format.ts";
 import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
+import {SourceStatusBadge} from "@/features/items/components/SourceStatusBadge.tsx";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
 import {
     handleCheckboxClick,
@@ -55,10 +56,7 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, selection
                 </Checkbox.Root>
             </Box>
             <HStack position="absolute" top="2" right="2" gap="1">
-                {item.source_status === "UNAVAILABLE" && <Badge colorPalette="red">Removed</Badge>}
-                {item.source_status === "HIDDEN" && (
-                    <Badge colorPalette="orange" title="Not publicly listed in its source; works by link">Hidden</Badge>
-                )}
+                <SourceStatusBadge item={item}/>
                 {item.backup?.active_job && (
                     <Badge colorPalette="blue"><FiLoader/> {item.backup.active_job === "BACKUP" ? "Backing up" : "Deleting"}</Badge>
                 )}

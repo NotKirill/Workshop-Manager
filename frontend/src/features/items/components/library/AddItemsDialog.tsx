@@ -1,4 +1,5 @@
 import {
+    Alert,
     Badge,
     Box,
     Button,
@@ -24,9 +25,11 @@ import {GamePicker, type PickedGame} from "@/features/games/components/GamePicke
 import {MarkupEditor} from "@/features/shared/markup/MarkupEditor.tsx";
 import {notifySuccess} from "@/lib/notify.ts";
 import {getCodeMessage} from "@/lib/errors.ts";
+import {modspaceLabels} from "@/lib/format.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import {useServerSettings} from "@/features/settings/queries.ts";
 import {externalModspaces, parseReferences} from "@/features/items/modspaceReferences.ts";
+import {explainNotVisible, NOT_VISIBLE_REASONS} from "@/features/items/sourceStatus.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
 import type {RegistrationResult, RegistrationStatus} from "@/features/items/types.ts";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
@@ -41,14 +44,42 @@ const statusColors: Record<RegistrationStatus, string> = {
 
 const REASON_TEXTS: Record<string, string> = {
     INVALID_ID: "Not a valid id for this modspace",
-    SOURCE_UNAVAILABLE: "No longer available in the modspace; stored metadata is used",
-    SOURCE_UNKNOWN: "The modspace does not show this item (removed, private or a wrong id); it is kept under the unknown game until the modspace shows it",
+    SOURCE_UNAVAILABLE: "No longer available at its source; the details saved here are used",
+    SOURCE_UNKNOWN: NOT_VISIBLE_REASONS,
     CONCURRENT_CHANGE: "Changed at the same time, please retry",
     NOT_RETURNED_BY_SOURCE: "The modspace did not answer for this item, please retry",
 };
 
 const registrationReasonText = (reason: string): string =>
     REASON_TEXTS[reason] ?? getCodeMessage(reason) ?? "Could not be registered";
+
+const isNotVisible = (result: RegistrationResult) => result.reason === "SOURCE_UNKNOWN";
+
+const countItems = (results: RegistrationResult[]) =>
+    new Set(results.map(result => `${result.modspace}-${result.original_id}`)).size;
+
+const NotVisibleWarning = ({results}: { results: RegistrationResult[] }) => {
+    const hidden = results.filter(isNotVisible);
+    if (hidden.length === 0) return null;
+    const count = countItems(hidden);
+    const total = countItems(results);
+    const source = [...new Set(hidden.map(result => modspaceLabels[result.modspace]))].join(", ");
+    return (
+        <Alert.Root status="warning">
+            <Alert.Indicator/>
+            <Alert.Content>
+                <Alert.Title>
+                    {total === 1 ? "This item isn't" : `${count} of ${total} items ${count === 1 ? "isn't" : "aren't"}`} visible
+                    on {source}
+                </Alert.Title>
+                <Alert.Description>
+                    {explainNotVisible(source)} You'll find what was added under “Unknown game”; the details fill in by
+                    themselves once {source} shows them.
+                </Alert.Description>
+            </Alert.Content>
+        </Alert.Root>
+    );
+};
 
 const ResultsList = ({results}: { results: RegistrationResult[] }) => (
     <Stack gap="1" maxH="260px" overflowY="auto" bg="bg.subtle" borderRadius="l2" p="2">
@@ -70,7 +101,8 @@ const ResultsList = ({results}: { results: RegistrationResult[] }) => (
                         <Text color="fg.muted" fontSize="xs">{registrationReasonText(result.reason)}</Text>
                     )}
                 </Box>
-                <Badge colorPalette={statusColors[result.status]}>{result.status.replace("_", " ")}</Badge>
+                {isNotVisible(result) ? <Badge colorPalette="orange">NOT VISIBLE</Badge>
+                    : <Badge colorPalette={statusColors[result.status]}>{result.status.replace("_", " ")}</Badge>}
             </HStack>
         ))}
     </Stack>
@@ -120,6 +152,7 @@ const ExternalForm = ({onDone}: { onDone: () => void }) => {
                     <Checkbox.Control/>
                     <Checkbox.Label>Also add required items (dependencies) and items of collections</Checkbox.Label>
                 </Checkbox.Root>
+                {results && <NotVisibleWarning results={results}/>}
                 {results && <ResultsList results={results}/>}
                 <HStack justify="flex-end">
                     {results && <Button variant="ghost" onClick={onDone}>Close</Button>}

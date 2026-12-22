@@ -1,4 +1,5 @@
 import {Alert} from "@chakra-ui/react";
+import {explainNotVisible} from "@/features/items/sourceStatus.ts";
 
 export const UnknownGameNotice = () => (
     <Alert.Root status="info" size="sm">
@@ -6,7 +7,7 @@ export const UnknownGameNotice = () => (
         <Alert.Content>
             <Alert.Title>Items with unknown game</Alert.Title>
             <Alert.Description>
-                Their source doesn't show them right now. They move to their game automatically once it does.
+                {explainNotVisible("the source")} They move to their game automatically once the source shows them.
             </Alert.Description>
         </Alert.Content>
     </Alert.Root>

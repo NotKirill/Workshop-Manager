@@ -18,8 +18,10 @@ import {FiArchive, FiEdit2, FiExternalLink, FiMoreHorizontal, FiRefreshCw, FiTra
 import {useRefreshItem} from "@/features/items/mutations.ts";
 import {formatBytes, formatRelative, modspaceLabels} from "@/lib/format.ts";
 import {itemUrl} from "@/features/items/modspaceReferences.ts";
+import {isUnavailable} from "@/features/items/sourceStatus.ts";
+import {SourceStatusBadge} from "@/features/items/components/SourceStatusBadge.tsx";
 import {MEDIA_PURPOSES} from "@/features/items/components/item/mediaPurposes.ts";
-import {notifySuccess} from "@/lib/notify.ts";
+import {notifyInfo, notifySuccess} from "@/lib/notify.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import type {ItemDetail} from "@/features/items/types.ts";
 
@@ -56,14 +58,7 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
                         <Badge variant="subtle">{item.game.name}</Badge>
                         <Badge>{modspaceLabels[item.modspace]}</Badge>
                         {item.kind === "COLLECTION" && <Badge>Collection</Badge>}
-                        {item.source_status === "UNAVAILABLE" && (
-                            <Badge colorPalette="red">Removed from {modspaceLabels[item.modspace]}</Badge>
-                        )}
-                        {item.source_status === "HIDDEN" && (
-                            <Badge colorPalette="orange" title="Not publicly listed; works by link">
-                                Hidden on {modspaceLabels[item.modspace]}
-                            </Badge>
-                        )}
+                        <SourceStatusBadge item={item}/>
                         {backupCount > 0 && <Badge colorPalette="green">{backupCount} backup(s)</Badge>}
                     </HStack>
                     <HStack align="start" gap="2">
@@ -113,7 +108,9 @@ export const ItemHeader = ({item, onEdit, onRemove}: ItemHeaderProps) => {
                                             {mayRefresh && (
                                                 <Menu.Item value="refresh" disabled={refresh.isPending}
                                                            onClick={() => refresh.mutate(undefined, {
-                                                               onSuccess: () => notifySuccess("Metadata refreshed"),
+                                                               onSuccess: refreshed => isUnavailable(refreshed)
+                                                                   ? notifyInfo(`${modspaceLabels[item.modspace]} still doesn't show this item`)
+                                                                   : notifySuccess("Metadata refreshed"),
                                                            })}>
                                                     <FiRefreshCw/> Refresh metadata
                                                 </Menu.Item>

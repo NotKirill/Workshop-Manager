@@ -32,6 +32,7 @@ import {DependenciesPanel} from "@/features/items/components/item/DependenciesPa
 import {ContentPanel} from "@/features/items/components/item/ContentPanel.tsx";
 import {MediaPanel} from "@/features/items/components/item/MediaPanel.tsx";
 import {ItemHeader} from "@/features/items/components/item/ItemHeader.tsx";
+import {UnavailableNotice} from "@/features/items/components/item/UnavailableNotice.tsx";
 import {SteamStats} from "@/features/items/components/item/SteamStats.tsx";
 import {ErrorAlert} from "@/features/shared/ErrorAlert.tsx";
 import type {ItemDetail} from "@/features/items/types.ts";
@@ -128,6 +129,8 @@ export const ItemPage = () => {
                 </HStack>
 
                 <ItemHeader item={item} onEdit={() => setEditing(true)} onRemove={() => setConfirmRemove(true)}/>
+
+                <UnavailableNotice item={item}/>
 
                 <Tabs.Root defaultValue="overview" variant="line" lazyMount>
                     <Tabs.List>
