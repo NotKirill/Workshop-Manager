@@ -1,5 +1,4 @@
 import {
-    Alert,
     Badge,
     Box,
     Button,
@@ -32,6 +31,7 @@ import {externalModspaces, parseReferences} from "@/features/items/modspaceRefer
 import {explainNotVisible, NOT_VISIBLE_REASONS} from "@/features/items/sourceStatus.ts";
 import type {ModspaceType} from "@/lib/apiTypes.ts";
 import type {RegistrationResult, RegistrationStatus} from "@/features/items/types.ts";
+import {AppAlert} from "@/features/shared/AppAlert.tsx";
 import {AppDialog} from "@/features/shared/AppDialog.tsx";
 import {Field} from "@/features/shared/Field.tsx";
 
@@ -65,19 +65,9 @@ const NotVisibleWarning = ({results}: { results: RegistrationResult[] }) => {
     const total = countItems(results);
     const source = [...new Set(hidden.map(result => modspaceLabels[result.modspace]))].join(", ");
     return (
-        <Alert.Root status="warning">
-            <Alert.Indicator/>
-            <Alert.Content>
-                <Alert.Title>
-                    {total === 1 ? "This item isn't" : `${count} of ${total} items ${count === 1 ? "isn't" : "aren't"}`} visible
-                    on {source}
-                </Alert.Title>
-                <Alert.Description>
-                    {explainNotVisible(source)} You'll find what was added under “Unknown game”; the details fill in by
-                    themselves once {source} shows them.
-                </Alert.Description>
-            </Alert.Content>
-        </Alert.Root>
+        <AppAlert status="warning"
+                  title={`${total === 1 ? "This item isn't" : `${count} of ${total} items ${count === 1 ? "isn't" : "aren't"}`} visible on ${source}`}
+                  description={`${explainNotVisible(source)} You'll find what was added under “Unknown game”; the details fill in by themselves once ${source} shows them.`}/>
     );
 };
 

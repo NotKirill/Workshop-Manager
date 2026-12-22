@@ -1,4 +1,4 @@
-import {Alert, Badge, Box, Button, HStack, Link, Stack, Text} from "@chakra-ui/react";
+import {Badge, Box, Button, HStack, Link, Stack, Text} from "@chakra-ui/react";
 import {useState} from "react";
 import {Link as RouterLink} from "react-router";
 import {FiExternalLink} from "react-icons/fi";
@@ -7,6 +7,7 @@ import {notifySuccess} from "@/lib/notify.ts";
 import {itemUrl} from "@/features/items/modspaceReferences.ts";
 import {usePermissions} from "@/features/auth/queries.ts";
 import type {ItemDetail} from "@/features/items/types.ts";
+import {AppAlert} from "@/features/shared/AppAlert.tsx";
 import {ReviewDependenciesDialog} from "@/features/items/components/item/ReviewDependenciesDialog.tsx";
 
 export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
@@ -37,20 +38,15 @@ export const DependenciesPanel = ({item}: { item: ItemDetail }) => {
                 )}
             </HStack>
             {needsReview && (
-                <Alert.Root status="warning" size="sm" mb="2">
-                    <Alert.Indicator/>
-                    <Alert.Content>
-                        <Alert.Description>
-                            {collection ? "The collection changed since you last reviewed it."
-                                : "The source changed its dependencies since you last reviewed them."}
-                        </Alert.Description>
-                    </Alert.Content>
+                <AppAlert status="warning" size="sm" mb="2" alignItems="center"
+                          description={collection ? "The collection changed since you last reviewed it."
+                              : "The source changed its dependencies since you last reviewed them."}>
                     {can("ITEMS_REGISTER") && (
-                        <Button size="xs" variant="subtle" alignSelf="center" onClick={() => setReviewing(true)}>
+                        <Button size="xs" variant="subtle" colorPalette="gray" onClick={() => setReviewing(true)}>
                             Review
                         </Button>
                     )}
-                </Alert.Root>
+                </AppAlert>
             )}
             {item.dependencies.length === 0 && (
                 <Text textStyle="hint">{collection ? "The collection is empty now." : "The source declares no dependencies anymore."}</Text>

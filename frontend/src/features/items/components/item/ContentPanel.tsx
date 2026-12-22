@@ -1,5 +1,4 @@
 import {
-    Alert,
     Badge,
     Box,
     Button,
@@ -26,6 +25,7 @@ import {
 import {cancelUpload, type RunningUpload, startUpload, useRunningUpload} from "@/features/items/content/uploads.ts";
 import {useServerSettings} from "@/features/settings/queries.ts";
 import {useMyStorage} from "@/features/users/queries.ts";
+import {AppAlert} from "@/features/shared/AppAlert.tsx";
 import {ConfirmDialog} from "@/features/shared/ConfirmDialog.tsx";
 import {formatBytes, formatDate} from "@/lib/format.ts";
 import {notifyInfo, notifySuccess} from "@/lib/notify.ts";
@@ -165,39 +165,30 @@ export const ContentPanel = ({item}: { item: ItemDetail }) => {
             </HStack>
 
             {!canBackup && item.modspace !== "LOCAL" && (
-                <Alert.Root status="info" size="sm">
-                    <Alert.Indicator/>
-                    <Alert.Description>
-                        {item.kind === "COLLECTION"
-                            ? "A collection has no files to download; its items are backed up on their own."
-                            : "Automatic downloads need SteamCMD on the server."}
-                        {mayImport && " You can still upload files yourself."}
-                    </Alert.Description>
-                </Alert.Root>
+                <AppAlert status="info" size="sm" description={<>
+                    {item.kind === "COLLECTION"
+                        ? "A collection has no files to download; its items are backed up on their own."
+                        : "Automatic downloads need SteamCMD on the server."}
+                    {mayImport && " You can still upload files yourself."}
+                </>}/>
             )}
 
             {upload && <UploadStatus itemId={item.id} upload={upload}/>}
 
             {summary.active_job && (
-                <Alert.Root status="info">
-                    <Alert.Indicator/>
-                    <Alert.Description>
-                        {summary.active_job.type === "BACKUP" ? "Backup" : "Deletion"} {summary.active_job.status.toLowerCase()}
-                        {summary.active_job.attempts > 1 && ` (attempt ${summary.active_job.attempts})`}
-                        {summary.active_job.error_code
-                            && ` — last attempt failed: ${jobErrorMessages[summary.active_job.error_code]}`}
-                    </Alert.Description>
-                </Alert.Root>
+                <AppAlert status="info" description={<>
+                    {summary.active_job.type === "BACKUP" ? "Backup" : "Deletion"} {summary.active_job.status.toLowerCase()}
+                    {summary.active_job.attempts > 1 && ` (attempt ${summary.active_job.attempts})`}
+                    {summary.active_job.error_code
+                        && ` — last attempt failed: ${jobErrorMessages[summary.active_job.error_code]}`}
+                </>}/>
             )}
             {summary.last_failed_job && !summary.active_job && (
-                <Alert.Root status="warning">
-                    <Alert.Indicator/>
-                    <Alert.Description>
-                        Last {summary.last_failed_job.type.toLowerCase().replace("_", " ")} failed
-                        after {summary.last_failed_job.attempts} attempt(s)
-                        {summary.last_failed_job.error_code && `: ${jobErrorMessages[summary.last_failed_job.error_code]}`}
-                    </Alert.Description>
-                </Alert.Root>
+                <AppAlert status="warning" description={<>
+                    Last {summary.last_failed_job.type.toLowerCase().replace("_", " ")} failed
+                    after {summary.last_failed_job.attempts} attempt(s)
+                    {summary.last_failed_job.error_code && `: ${jobErrorMessages[summary.last_failed_job.error_code]}`}
+                </>}/>
             )}
 
             {summary.revisions.length === 0 ? (
