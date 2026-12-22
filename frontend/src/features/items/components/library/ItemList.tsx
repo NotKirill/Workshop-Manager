@@ -8,7 +8,12 @@ import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
-import {handleSelectionClick, itemDragListeners, preventShiftTextSelection} from "@/features/items/components/library/libraryEvents.ts";
+import {
+    handleCheckboxClick,
+    handleSelectionClick,
+    itemDragListeners,
+    preventShiftTextSelection,
+} from "@/features/items/components/library/libraryEvents.ts";
 
 const VISIBLE_TAGS = 2;
 
@@ -27,10 +32,7 @@ const ItemRowCells = memo(function ItemRowCells({item, selected, onToggle}: {
     const title = item.title ?? `#${item.original_id}`;
     return (
         <>
-        <Table.Cell w="1" data-no-select onClick={event => {
-            event.preventDefault();
-            onToggle(item.id, event.shiftKey);
-        }}>
+        <Table.Cell w="1" data-no-select onClickCapture={event => handleCheckboxClick(event, item.id, onToggle)}>
             <Checkbox.Root checked={selected} colorPalette="brand" aria-label={`Select ${title}`}>
                 <Checkbox.HiddenInput/>
                 <Checkbox.Control/>

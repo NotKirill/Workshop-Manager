@@ -70,7 +70,7 @@ export const LibraryPage = () => {
         const onKey = (event: KeyboardEvent) => {
             const target = event.target;
             if (target instanceof Element
-                && target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu]")) return;
+                && target.closest("input:not([type=checkbox]), textarea, select, [contenteditable], [role=dialog], [role=menu]")) return;
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
                 event.preventDefault();
                 selectLoaded();

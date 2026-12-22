@@ -16,6 +16,13 @@ export const handleSelectionClick = (event: ReactMouseEvent, id: number, selecti
     onToggle(id, event.shiftKey);
 };
 
+// Stops the clicks made with Space from bubble up
+export const handleCheckboxClick = (event: ReactMouseEvent, id: number,
+                                    onToggle: (id: number, range: boolean) => void) => {
+    if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+    onToggle(id, event.shiftKey);
+};
+
 // Shift-click must not select page text
 export const preventShiftTextSelection = (event: ReactMouseEvent) => {
     if (event.shiftKey) event.preventDefault();

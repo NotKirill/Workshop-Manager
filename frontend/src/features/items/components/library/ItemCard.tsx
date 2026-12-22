@@ -10,7 +10,12 @@ import {RatingStars} from "@/features/shared/RatingStars.tsx";
 import {TagBadge} from "@/features/organization/components/TagBadge.tsx";
 import type {ItemSummary} from "@/features/items/types.ts";
 import {ItemMenu} from "@/features/items/components/library/ItemMenu.tsx";
-import {handleSelectionClick, itemDragListeners, preventShiftTextSelection} from "@/features/items/components/library/libraryEvents.ts";
+import {
+    handleCheckboxClick,
+    handleSelectionClick,
+    itemDragListeners,
+    preventShiftTextSelection,
+} from "@/features/items/components/library/libraryEvents.ts";
 
 interface ItemCardProps {
     item: ItemSummary;
@@ -43,10 +48,7 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, selection
                  _groupHover={{opacity: 1}} _focusWithin={{opacity: 1}}
                  // Touch screens have no hover to show it on
                  css={{"@media (hover: none)": {opacity: 1}}}
-                 onClick={event => {
-                     event.preventDefault();
-                     onToggle(item.id, event.shiftKey);
-                 }}>
+                 onClickCapture={event => handleCheckboxClick(event, item.id, onToggle)}>
                 <Checkbox.Root checked={selected} colorPalette="brand" aria-label={`Select ${title}`}>
                     <Checkbox.HiddenInput/>
                     <Checkbox.Control/>
