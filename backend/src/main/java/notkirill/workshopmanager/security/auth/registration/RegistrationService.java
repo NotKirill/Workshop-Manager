@@ -71,7 +71,8 @@ public class RegistrationService {
                                                 ClientInfo client) {
         requireOpen(Method.STEAM);
         SteamSignupPayload payload = tokenService.consumeToken(request.ott(), SteamSignupPayload.class);
-        User user = createAccount(Method.STEAM, request.name(), null, Map.of(AuthSource.STEAM, payload.steamId()));
+        String name = payload.name() != null ? payload.name() : request.name();
+        User user = createAccount(Method.STEAM, name, null, Map.of(AuthSource.STEAM, payload.steamId()));
         return finish(Method.STEAM, user, client);
     }
 
@@ -79,8 +80,8 @@ public class RegistrationService {
         return properties.isOpen() && userService.findIdentity(AuthSource.STEAM, steamId).isEmpty();
     }
 
-    public String issueSteamSignupToken(String steamId) {
-        return tokenService.generateToken(new SteamSignupPayload(steamId), properties.steamSignupTtl());
+    public String issueSteamSignupToken(String steamId, @Nullable String name) {
+        return tokenService.generateToken(new SteamSignupPayload(steamId, name), properties.steamSignupTtl());
     }
 
     private void requireOpen(Method method) {

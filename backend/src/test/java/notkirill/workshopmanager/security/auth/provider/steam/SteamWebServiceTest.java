@@ -3,6 +3,7 @@ package notkirill.workshopmanager.security.auth.provider.steam;
 import notkirill.workshopmanager.FrontendProperties;
 import notkirill.workshopmanager.exception.ExternalServiceException;
 import notkirill.workshopmanager.exception.ServiceUnavailableException;
+import notkirill.workshopmanager.modspace.steam.SteamUserClient;
 import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import notkirill.workshopmanager.security.auth.registration.RegistrationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +14,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,13 +26,14 @@ class SteamWebServiceTest {
 
     private SteamOpenIdService service;
     private RegistrationService registrationService;
+    private SteamUserClient steamUserClient;
     private SteamWebService webService;
 
-    private static void assertRedirect(String url, String path, String token) {
+    private static void assertRedirect(String url, String path, Map<String, String> params) {
         UriComponents redirect = UriComponentsBuilder.fromUriString(url).build();
         assertThat(redirect.getHost()).isEqualTo("wm.example");
         assertThat(redirect.getPath()).isEqualTo(path);
-        assertThat(redirect.getQueryParams().toSingleValueMap()).isEqualTo(Map.of("ott", token, "state", STATE));
+        assertThat(redirect.getQueryParams().toSingleValueMap()).isEqualTo(params);
     }
 
     private static LinkedMultiValueMap<String, String> callback() {
@@ -43,8 +46,9 @@ class SteamWebServiceTest {
     void setUp() {
         service = mock(SteamOpenIdService.class);
         registrationService = mock(RegistrationService.class);
+        steamUserClient = mock(SteamUserClient.class);
         webService = new SteamWebService(
-                service, registrationService,
+                service, registrationService, steamUserClient,
                 new FrontendProperties(URI.create("https://wm.example"))
         );
     }
@@ -55,17 +59,38 @@ class SteamWebServiceTest {
         when(registrationService.canSignUpBySteam(STEAM_ID)).thenReturn(false);
         when(service.issueSignInToken(STEAM_ID)).thenReturn("sign-in-token");
 
-        assertRedirect(webService.finishLogin(callback()), "/login-success", "sign-in-token");
+        assertRedirect(
+                webService.finishLogin(callback()), "/login-success",
+                Map.of("ott", "sign-in-token", "state", STATE)
+        );
+        verifyNoInteractions(steamUserClient);
     }
 
     @Test
     void unknownAccountGoesToSignUpWhileRegistrationIsOpen() {
         when(service.verifyLogin(any())).thenReturn(STEAM_ID);
         when(registrationService.canSignUpBySteam(STEAM_ID)).thenReturn(true);
-        when(registrationService.issueSteamSignupToken(STEAM_ID)).thenReturn("sign-up-token");
+        when(steamUserClient.findPlayerName(STEAM_ID)).thenReturn(Optional.of("Rabscuttle"));
+        when(registrationService.issueSteamSignupToken(STEAM_ID, "Rabscuttle")).thenReturn("sign-up-token");
 
-        assertRedirect(webService.finishLogin(callback()), "/register/steam", "sign-up-token");
+        assertRedirect(
+                webService.finishLogin(callback()), "/register/steam",
+                Map.of("ott", "sign-up-token", "state", STATE)
+        );
         verify(service, never()).issueSignInToken(any());
+    }
+
+    @Test
+    void signUpAsksForANameWhenSteamGivesNone() {
+        when(service.verifyLogin(any())).thenReturn(STEAM_ID);
+        when(registrationService.canSignUpBySteam(STEAM_ID)).thenReturn(true);
+        when(steamUserClient.findPlayerName(STEAM_ID)).thenReturn(Optional.empty());
+        when(registrationService.issueSteamSignupToken(STEAM_ID, null)).thenReturn("sign-up-token");
+
+        assertRedirect(
+                webService.finishLogin(callback()), "/register/steam",
+                Map.of("ott", "sign-up-token", "state", STATE, "ask_name", "true")
+        );
     }
 
     @Test

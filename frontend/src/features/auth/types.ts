@@ -47,7 +47,7 @@ export interface RegisterRequest {
 
 export interface SteamRegisterRequest {
     ott: string;
-    name: string;
+    name?: string;
     accept_privacy: boolean;
 }
 

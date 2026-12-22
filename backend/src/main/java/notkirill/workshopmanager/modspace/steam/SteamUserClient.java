@@ -1,7 +1,11 @@
 package notkirill.workshopmanager.modspace.steam;
 
 import notkirill.workshopmanager.common.RandomBatches;
+import notkirill.workshopmanager.common.Texts;
+import notkirill.workshopmanager.exception.ApiException;
 import notkirill.workshopmanager.ratelimit.ApiClientConfig;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -16,6 +20,8 @@ import static notkirill.workshopmanager.modspace.steam.SteamJsonUtil.text;
 
 @Component
 public class SteamUserClient {
+    private static final Logger log = LoggerFactory.getLogger(SteamUserClient.class);
+
     private final SteamProperties properties;
     private final RestClient webApi;
 
@@ -57,6 +63,17 @@ public class SteamUserClient {
             }
         }
         return result;
+    }
+
+    public Optional<String> findPlayerName(String steamId) {
+        try {
+            return Optional.ofNullable(getPlayerSummaries(List.of(steamId)).get(steamId))
+                    .map(SteamPlayerSummary::personaName)
+                    .map(Texts::blankToNull);
+        } catch (ApiException e) {
+            log.warn("Steam name could not be read: {}", e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private List<List<String>> batches(List<String> ids) {

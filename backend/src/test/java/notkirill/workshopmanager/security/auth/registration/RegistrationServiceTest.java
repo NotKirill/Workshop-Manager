@@ -170,8 +170,9 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void steamSignUpUsesTheVerifiedSteamId() {
-        when(tokenService.consumeToken("ott", SteamSignupPayload.class)).thenReturn(new SteamSignupPayload(STEAM_ID));
+    void steamSignUpUsesTheVerifiedSteamIdAndTheTypedNameWhenSteamGaveNone() {
+        when(tokenService.consumeToken("ott", SteamSignupPayload.class))
+                .thenReturn(new SteamSignupPayload(STEAM_ID, null));
         when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
 
         RegistrationResponse response = service(RegistrationMode.APPROVAL, null)
@@ -183,6 +184,18 @@ class RegistrationServiceTest {
                 PermissionEnum.DEFAULT_USER, true, null
         );
         assertThat(count("STEAM", "PENDING")).isEqualTo(1);
+    }
+
+    @Test
+    void steamSignUpTakesTheNameFromSteam() {
+        when(tokenService.consumeToken("ott", SteamSignupPayload.class))
+                .thenReturn(new SteamSignupPayload(STEAM_ID, "Rabscuttle"));
+        when(accountService.register(any(), any(), any(), any(), anyBoolean(), any())).thenReturn(user(true));
+
+        service(RegistrationMode.APPROVAL, null)
+                .registerBySteam(new SteamRegistrationRequest("ott", "Typed Name", true), client);
+
+        verify(accountService).register(eq("Rabscuttle"), any(), any(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -213,10 +226,10 @@ class RegistrationServiceTest {
 
     @Test
     void steamSignUpTokenLivesForTheConfiguredTime() {
-        when(tokenService.generateToken(new SteamSignupPayload(STEAM_ID), Duration.ofMinutes(15)))
+        when(tokenService.generateToken(new SteamSignupPayload(STEAM_ID, "Rabscuttle"), Duration.ofMinutes(15)))
                 .thenReturn("token");
 
-        assertThat(service(RegistrationMode.OPEN, null).issueSteamSignupToken(STEAM_ID)).isEqualTo("token");
+        assertThat(service(RegistrationMode.OPEN, null).issueSteamSignupToken(STEAM_ID, "Rabscuttle")).isEqualTo("token");
     }
 
     @Test

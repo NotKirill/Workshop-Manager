@@ -3,6 +3,7 @@ package notkirill.workshopmanager.security.auth.provider.steam;
 import notkirill.workshopmanager.FrontendProperties;
 import notkirill.workshopmanager.exception.ExternalServiceException;
 import notkirill.workshopmanager.exception.ServiceUnavailableException;
+import notkirill.workshopmanager.modspace.steam.SteamUserClient;
 import notkirill.workshopmanager.ratelimit.exception.RateLimitExceededException;
 import notkirill.workshopmanager.security.auth.registration.RegistrationService;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -21,13 +23,15 @@ public class SteamWebService {
 
     private final SteamOpenIdService steamOpenIdService;
     private final RegistrationService registrationService;
+    private final SteamUserClient steamUserClient;
     private final FrontendProperties frontendProperties;
 
     @Autowired
     public SteamWebService(SteamOpenIdService steamOpenIdService, RegistrationService registrationService,
-                           FrontendProperties frontendProperties) {
+                           SteamUserClient steamUserClient, FrontendProperties frontendProperties) {
         this.steamOpenIdService = steamOpenIdService;
         this.registrationService = registrationService;
+        this.steamUserClient = steamUserClient;
         this.frontendProperties = frontendProperties;
     }
 
@@ -53,8 +57,7 @@ public class SteamWebService {
             String steamId = steamOpenIdService.verifyLogin(params);
             String state = Objects.requireNonNull(params.getFirst("state"));
             if (registrationService.canSignUpBySteam(steamId)) {
-                String token = registrationService.issueSteamSignupToken(steamId);
-                return frontendUrl("/register/steam", Map.of("ott", token, "state", state));
+                return signUpUrl(steamId, state);
             }
             String token = steamOpenIdService.issueSignInToken(steamId);
             return frontendUrl("/login-success", Map.of("ott", token, "state", state));
@@ -75,6 +78,17 @@ public class SteamWebService {
             log.warn("Steam OpenID link failed: {}", e.getMessage());
             return frontendUrl("/profile", Map.of("error", errorCode(e)));
         }
+    }
+
+    private String signUpUrl(String steamId, String state) {
+        String name = steamUserClient.findPlayerName(steamId).orElse(null);
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("ott", registrationService.issueSteamSignupToken(steamId, name));
+        params.put("state", state);
+        if (name == null) {
+            params.put("ask_name", "true");
+        }
+        return frontendUrl("/register/steam", params);
     }
 
     private String frontendUrl(String path, Map<String, String> params) {

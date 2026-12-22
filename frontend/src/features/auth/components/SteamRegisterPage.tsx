@@ -29,9 +29,10 @@ export const SteamRegisterPage = () => {
     const location = useLocation();
     const [searchParams] = useSearchParams();
     const [ott] = useState(() => searchParams.get("ott"));
+    const [askName] = useState(() => searchParams.get("ask_name") === "true");
     const checked = useRef(false);
     const {register, handleSubmit, control, formState: {errors}} = useForm<FormInput, unknown, FormOutput>({
-        defaultValues: {name: "", acceptPrivacy: false},
+        defaultValues: {name: askName ? "" : undefined, acceptPrivacy: false},
         resolver: zodResolver(steamRegisterSchema),
     });
     const {mutate: signUp, isPending, error, data: result} = useRegisterBySteam();
@@ -74,11 +75,15 @@ export const SteamRegisterPage = () => {
 
     return (
         <AuthCard title="Create account"
-                  description="Steam confirmed your account. Choose how your name is shown to administrators.">
+                  description={askName
+                      ? "Steam confirmed your account. Choose how your name is shown to administrators."
+                      : "Steam confirmed your account. Your Steam name will be used as your display name; you can change it later in your profile."}>
             <VStack align="stretch" as="form" onSubmit={handleSubmit(onSubmit)} gap="3">
-                <Field invalid={!!errors.name} label="Display name" errorText={errors.name?.message}>
-                    <Input autoComplete="nickname" {...register("name")}/>
-                </Field>
+                {askName && (
+                    <Field invalid={!!errors.name} label="Display name" errorText={errors.name?.message}>
+                        <Input autoComplete="nickname" {...register("name")}/>
+                    </Field>
+                )}
 
                 <Controller control={control} name="acceptPrivacy" render={({field}) => (
                     <PrivacyCheckbox checked={field.value === true} onChange={field.onChange}

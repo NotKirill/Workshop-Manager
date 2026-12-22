@@ -103,6 +103,7 @@ export const registerSchema = z.object({
 });
 
 export const steamRegisterSchema = z.object({
-    name: z.string().trim().min(1, "Enter a display name").max(50, "A display name has at most 50 characters"),
+    // Left out when the name comes from Steam
+    name: z.string().trim().min(1, "Enter a display name").max(50, "A display name has at most 50 characters").optional(),
     acceptPrivacy: acceptPrivacySchema,
 });
