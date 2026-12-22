@@ -37,7 +37,6 @@ const PANEL_SCROLL = {
 export const LibraryPage = () => {
     const {text, sort, scope, submitText, changeSort, changeScope} = useLibraryParams();
     const [view, setView] = useState<LibraryView>(readView);
-    const [selectMode, setSelectMode] = useState(false);
     const [panelOpen, setPanelOpen] = useState(false);
     const [addOpen, setAddOpen] = useState(false);
     const can = usePermissions();
@@ -77,7 +76,6 @@ export const LibraryPage = () => {
                 selectLoaded();
             } else if (event.key === "Escape") {
                 clearSelection();
-                setSelectMode(false);
             }
         };
         window.addEventListener("keydown", onKey);
@@ -114,11 +112,7 @@ export const LibraryPage = () => {
                     <Box flex="1" minW="0">
                         <Stack gap="4">
                             <LibraryToolbar text={text} onSubmitText={submitText} sort={sort} onSort={changeSort}
-                                            view={view} onView={changeView} selectMode={selectMode}
-                                            onToggleSelectMode={() => {
-                                                setSelectMode(value => !value);
-                                                selection.clear();
-                                            }}
+                                            view={view} onView={changeView}
                                             canAdd={canAdd} onAdd={() => setAddOpen(true)}
                                             onOpenFolders={() => setPanelOpen(true)}/>
 
@@ -147,9 +141,7 @@ export const LibraryPage = () => {
                                 <Grid templateColumns="repeat(auto-fill, minmax(230px, 1fr))" gap="4">
                                     {allItems.map(item => (
                                         <ItemCard key={item.id} item={item} selected={selection.isSelected(item.id)}
-                                                  showCheckbox={selectMode || selectionActive}
-                                                  selectionActive={selectMode || selectionActive}
-                                                  onToggle={selection.toggle}/>
+                                                  selectionActive={selectionActive} onToggle={selection.toggle}/>
                                     ))}
                                 </Grid>
                             ) : (

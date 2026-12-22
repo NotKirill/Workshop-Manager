@@ -1,5 +1,5 @@
 import {Button, HStack, IconButton, NativeSelect, Text} from "@chakra-ui/react";
-import {FiCheckSquare, FiFolder, FiGrid, FiList, FiPlus} from "react-icons/fi";
+import {FiFolder, FiGrid, FiList, FiPlus} from "react-icons/fi";
 import {SORT_OPTIONS} from "@/features/items/components/library/libraryQuery.ts";
 import {LibrarySearchBox} from "@/features/items/components/library/LibrarySearchBox.tsx";
 import type {LibraryView} from "@/features/items/components/library/viewMode.ts";
@@ -11,16 +11,13 @@ interface LibraryToolbarProps {
     onSort: (sort: string) => void;
     view: LibraryView;
     onView: (view: LibraryView) => void;
-    selectMode: boolean;
-    onToggleSelectMode: () => void;
     canAdd: boolean;
     onAdd: () => void;
     onOpenFolders: () => void;
 }
 
 export const LibraryToolbar = ({
-                                   text, onSubmitText, sort, onSort, view, onView, selectMode, onToggleSelectMode,
-                                   canAdd, onAdd, onOpenFolders,
+                                   text, onSubmitText, sort, onSort, view, onView, canAdd, onAdd, onOpenFolders,
                                }: LibraryToolbarProps) => (
     <HStack gap="2" wrap="wrap">
         <IconButton aria-label="Folders" variant="outline" hideFrom="md" onClick={onOpenFolders}>
@@ -33,12 +30,6 @@ export const LibraryToolbar = ({
             </NativeSelect.Field>
             <NativeSelect.Indicator/>
         </NativeSelect.Root>
-        {view === "cards" && (
-            <Button variant={selectMode ? "solid" : "outline"} flexShrink={0} colorPalette={selectMode ? "brand" : "gray"}
-                    aria-label="Select items" onClick={onToggleSelectMode}>
-                <FiCheckSquare/> <Text hideBelow="xl">Select</Text>
-            </Button>
-        )}
         <HStack gap="0" flexShrink={0}>
             <IconButton aria-label="Cards" borderEndRadius="0" variant={view === "cards" ? "solid" : "outline"}
                         aria-pressed={view === "cards"} onClick={() => onView("cards")}>

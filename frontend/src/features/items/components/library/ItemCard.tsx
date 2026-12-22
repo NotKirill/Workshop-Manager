@@ -15,15 +15,14 @@ import {handleSelectionClick, itemDragListeners, preventShiftTextSelection} from
 interface ItemCardProps {
     item: ItemSummary;
     selected: boolean;
-    showCheckbox: boolean;
     selectionActive: boolean;
     onToggle: (id: number, range: boolean) => void;
 }
 
-const ItemCardContent = memo(function ItemCardContent({item, selected, showCheckbox, onToggle}: {
+const ItemCardContent = memo(function ItemCardContent({item, selected, selectionActive, onToggle}: {
     item: ItemSummary;
     selected: boolean;
-    showCheckbox: boolean;
+    selectionActive: boolean;
     onToggle: (id: number, range: boolean) => void;
 }) {
     const snippet = toPlainText(item.description_snippet, descriptionFormat(item.modspace));
@@ -40,8 +39,10 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, showCheck
                 </Flex>
             )}
             <Box data-no-select position="absolute" top="2" left="2" bg="bg.panel" borderRadius="sm" p="1"
-                 zIndex="1" opacity={showCheckbox || selected ? 1 : 0}
+                 zIndex="1" opacity={selectionActive ? 1 : 0}
                  _groupHover={{opacity: 1}} _focusWithin={{opacity: 1}}
+                 // Touch screens have no hover to show it on
+                 css={{"@media (hover: none)": {opacity: 1}}}
                  onClick={event => {
                      event.preventDefault();
                      onToggle(item.id, event.shiftKey);
@@ -99,7 +100,7 @@ const ItemCardContent = memo(function ItemCardContent({item, selected, showCheck
     );
 });
 
-export const ItemCard = memo(function ItemCard({item, selected, showCheckbox, selectionActive, onToggle}: ItemCardProps) {
+export const ItemCard = memo(function ItemCard({item, selected, selectionActive, onToggle}: ItemCardProps) {
     const {setNodeRef, listeners, isDragging} = useDraggable({id: `item-${item.id}`, data: {item}});
     return (
         <LinkBox asChild>
@@ -119,7 +120,7 @@ export const ItemCard = memo(function ItemCard({item, selected, showCheckbox, se
                 onClickCapture={event => handleSelectionClick(event, item.id, selectionActive, onToggle)}
                 onMouseDownCapture={preventShiftTextSelection}
             >
-                <ItemCardContent item={item} selected={selected} showCheckbox={showCheckbox} onToggle={onToggle}/>
+                <ItemCardContent item={item} selected={selected} selectionActive={selectionActive} onToggle={onToggle}/>
             </Card.Root>
         </LinkBox>
     );
