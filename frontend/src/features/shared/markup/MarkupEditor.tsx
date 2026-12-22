@@ -145,7 +145,7 @@ export const MarkupEditor = ({value, onChange, format, rows = 6, placeholder, im
                     </HStack>
                     <Textarea ref={textarea} rows={rows} value={value} placeholder={placeholder}
                               onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown}
-                              fontFamily="mono" fontSize="sm" resize="vertical"/>
+                              spellCheck fontFamily="mono" fontSize="sm" resize="vertical"/>
                     <Text fontSize="xs" color="fg.muted">{HINTS[format]}</Text>
                 </Stack>
             </Tabs.Content>
