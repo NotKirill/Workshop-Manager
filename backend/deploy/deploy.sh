@@ -47,6 +47,19 @@ apply_settings() {
     rm settings.env
 }
 
+# A running nginx keeps the config file it started with, even after a reload
+update_nginx() {
+    if docker compose exec -T nginx cat /etc/nginx/conf.d/default.conf | cmp -s - nginx/workshop-manager.conf; then
+        return 0
+    fi
+    if ! docker compose run --rm --no-deps -T nginx nginx -t; then
+        echo "The app is deployed, but the new nginx config is broken: nginx keeps running with the old one" >&2
+        return 1
+    fi
+    docker compose restart nginx
+    echo "nginx restarted with the new config"
+}
+
 apply_settings
 
 PREVIOUS_APP=$(env_value APP_IMAGE)
@@ -75,6 +88,8 @@ if ! start; then
     fi
     exit 1
 fi
+
+update_nginx
 
 # Old releases
 docker image prune -af --filter until=168h > /dev/null
