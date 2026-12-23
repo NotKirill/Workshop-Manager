@@ -1,7 +1,8 @@
-import type {ComponentType} from "react";
 import {createBrowserRouter, Navigate} from "react-router";
 import PublicLayout from "@/app/routes/PublicLayout.tsx";
 import ProtectedLayout from "@/app/routes/ProtectedLayout.tsx";
+import {RouteError} from "@/app/routes/RouteError.tsx";
+import {lazyPage} from "@/app/routes/lazyPage.ts";
 import LoginPage from "@/features/auth/components/LoginPage.tsx";
 import LoginSuccessCallback from "@/features/auth/components/LoginSuccessCallback.tsx";
 import {AboutRoute} from "@/features/public/components/AboutRoute.tsx";
@@ -10,12 +11,10 @@ import {AppShell} from "@/features/layout/AppShell.tsx";
 import {AdminLayout} from "@/features/layout/AdminLayout.tsx";
 import {PageSpinner} from "@/features/shared/PageSpinner.tsx";
 
-const lazyPage = <T, >(load: () => Promise<T>, pick: (module: T) => ComponentType) =>
-    async () => ({Component: pick(await load())});
-
 export const router = createBrowserRouter([
     {
         hydrateFallbackElement: <PageSpinner/>,
+        errorElement: <RouteError/>,
         children: [
             {path: "/", element: <HomeRoute/>},
             {path: "/about", element: <AboutRoute/>},
